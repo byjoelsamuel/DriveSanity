@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +22,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,16 +39,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** One corner radius for every card, so they all match. */
-val CardShape = RoundedCornerShape(16.dp)
+/** The shape of every card and group of rows. */
+val CardShape = RoundedCornerShape(Radius.group)
 
-/** A rounded card with a hairline edge and an optional small title. */
+/** A card in the grouped style: a slightly lighter panel on the background, no outline, with an optional small title. */
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
@@ -55,26 +61,29 @@ fun InfoCard(
     Surface(
         modifier = modifier.fillMaxWidth().then(if (onClick != null) Modifier.clip(CardShape).clickable(onClick = onClick) else Modifier),
         shape = CardShape,
-        color = Ui.card,
-        border = BorderStroke(1.dp, Ui.line),
+        color = Ui.groupedCell,
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(Space.l)) {
             if (title != null) {
-                Text(title, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.6.sp), color = Ui.dim)
-                Spacer(Modifier.height(8.dp))
+                Text(title, style = Type.footnote, color = Ui.secondaryLabel)
+                Spacer(Modifier.height(Space.s))
             }
             content()
         }
     }
 }
 
+/**
+ * The small header above a group, in the grouped-list style: capitals, footnote size, secondary colour, lined up
+ * with the text inside the group.
+ */
 @Composable
 fun SectionTitle(text: String) {
     Text(
-        text,
-        style = MaterialTheme.typography.titleSmall.copy(letterSpacing = 0.3.sp),
-        color = Ui.fg,
-        modifier = Modifier.padding(top = 24.dp, bottom = 8.dp, start = 4.dp),
+        text.uppercase(),
+        style = Type.footnote.copy(letterSpacing = 0.5.sp),
+        color = Ui.secondaryLabel,
+        modifier = Modifier.padding(top = Space.xl, bottom = 6.dp, start = Space.l),
     )
 }
 
@@ -82,10 +91,10 @@ fun SectionTitle(text: String) {
 @Composable
 fun BigValue(value: String, unit: String, color: Color = Ui.fg, size: Int = 30) {
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(value, fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = color, lineHeight = size.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+        Text(value, fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = color, lineHeight = size.sp, style = TextStyle(fontFamily = Poppins, fontFeatureSettings = "tnum", letterSpacing = (-0.02 * size).sp))
         if (unit.isNotEmpty()) {
             Spacer(Modifier.width(4.dp))
-            Text(unit, style = MaterialTheme.typography.bodyMedium, color = Ui.dim, modifier = Modifier.padding(bottom = 3.dp))
+            Text(unit, style = Type.subheadline, color = Ui.secondaryLabel, modifier = Modifier.padding(bottom = 3.dp))
         }
     }
 }
@@ -112,39 +121,86 @@ fun StatusPill(text: String, color: Color, onClick: (() -> Unit)? = null) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .clip(CircleShape)
-                .background(Ui.card)
-                .border(1.dp, Ui.line, CircleShape)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .background(color.copy(alpha = 0.14f))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+            Box(Modifier.size(7.dp).clip(CircleShape).background(color))
             Spacer(Modifier.width(7.dp))
-            Text(text, style = MaterialTheme.typography.labelMedium, color = Ui.fg)
+            Text(text, style = Type.footnote, color = Ui.label)
         }
     }
 }
 
-/** A choice of a few options, one selected, as a row of rounded segments. */
+/**
+ * A segmented control: a few options side by side, the chosen one on a lighter thumb. For switching between views
+ * or picking one of two or three settings. A light tick is felt when it changes.
+ */
 @Composable
 fun Segments(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val haptics = LocalHapticFeedback.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ui.bg).border(1.dp, Ui.line, RoundedCornerShape(14.dp)).padding(4.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.control)).background(Ui.fill).padding(2.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (on) Ui.raised else Color.Transparent)
-                    .selectable(selected = on, onClick = { onSelect(i) }, role = Role.RadioButton)
-                    .heightIn(min = 40.dp)
-                    .padding(vertical = 10.dp),
+                    .clip(RoundedCornerShape(Radius.control - 2.dp))
+                    .background(if (on) Ui.fillSelected else Color.Transparent)
+                    .selectable(selected = on, onClick = {
+                        if (!on) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelect(i)
+                    }, role = Role.RadioButton)
+                    .heightIn(min = 36.dp)
+                    .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Ui.fg else Ui.dim)
+                Text(label, style = if (on) Type.subheadline.copy(fontWeight = FontWeight.SemiBold) else Type.subheadline, color = Ui.label)
             }
         }
+    }
+}
+
+/** The main action on a screen: a filled capsule in the tint colour. One per screen, at most. */
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = CircleShape,
+        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Ui.tint, contentColor = Ui.bg, disabledContainerColor = Ui.fill, disabledContentColor = Ui.tertiaryLabel),
+        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+    ) { Text(text, style = Type.headline) }
+}
+
+/** A secondary action: tint-coloured text on a grey capsule. */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, destructive: Boolean = false) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = CircleShape,
+        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Ui.fill,
+            contentColor = if (destructive) Ui.destructive else Ui.tint,
+            disabledContainerColor = Ui.fill,
+            disabledContentColor = Ui.tertiaryLabel,
+        ),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+    ) { Text(text, style = Type.callout.copy(fontWeight = FontWeight.SemiBold)) }
+}
+
+/** An action as plain tint-coloured text, for inside a card or after a list. */
+@Composable
+fun TintButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, destructive: Boolean = false) {
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = 44.dp)) {
+        Text(text, style = Type.callout.copy(fontWeight = FontWeight.SemiBold), color = if (destructive) Ui.destructive else Ui.tint)
     }
 }
 

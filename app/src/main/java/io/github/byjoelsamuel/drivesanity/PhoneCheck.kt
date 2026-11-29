@@ -90,7 +90,7 @@ object PhoneCheck {
                 Item(
                     false, "Car connection",
                     "Android Auto hasn't opened DriveSanity yet. Connect to the car and pick DriveSanity from its app list. If it isn't listed, check the steps.",
-                    Fix.INSTALL_HELP, "Show the steps",
+                    Fix.INSTALL_HELP, "Show the Steps",
                 ),
             )
         } else {
@@ -111,7 +111,7 @@ object PhoneCheck {
                 Item(
                     false, "Not installed for Android Auto",
                     "It was installed without the Google Play mark, so Android Auto won't list it. On the phone it works fine. For the car, start Shizuku and install again with UnknownAuto.",
-                    Fix.INSTALL_HELP, "Show the steps",
+                    Fix.INSTALL_HELP, "Show the Steps",
                 ),
             )
             null -> {}

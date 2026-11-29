@@ -209,13 +209,8 @@ private fun <T> tween() = androidx.compose.animation.core.tween<T>(durationMilli
 
 @Composable
 private fun PageFrame(title: String, onBack: () -> Unit, bottomRoom: Boolean, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        PageHeader(title, onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp)) {
-            Spacer(Modifier.height(4.dp))
-            content()
-            Spacer(Modifier.height(if (bottomRoom) 110.dp else 32.dp))
-        }
+    NavPage(title, backLabel = "Settings", onBack = onBack, bottomPadding = if (bottomRoom) 110.dp else Space.xxl) {
+        content()
     }
 }
 
@@ -241,14 +236,12 @@ private fun Home(
     val access = MediaWatcher.hasAccess(ctx)
     var confirmReset by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(14.dp))
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, color = Ui.fg, modifier = Modifier.padding(start = 4.dp))
-        Spacer(Modifier.height(14.dp))
+    TabScreen("Settings", bottomPadding = if (draft.dirty) 120.dp else Space.xxl) {
+        Spacer(Modifier.height(Space.l))
 
         // A summary of the car and whether everything is ready.
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Ui.card) {
-            Column(Modifier.padding(18.dp)) {
+        Surface(Modifier.fillMaxWidth(), shape = CardShape, color = Ui.groupedCell) {
+            Column(Modifier.padding(Space.l)) {
                 Text(car.name, style = MaterialTheme.typography.titleLarge, color = Ui.fg)
                 Text(car.subtitle, style = MaterialTheme.typography.bodyMedium, color = Ui.dim)
                 Spacer(Modifier.height(14.dp))
@@ -357,7 +350,6 @@ private fun Home(
         SettingsGroup(footer = "Puts the car, units, screens, map, alerts and startup settings back to how the app first came. Your adapter, calibration and recordings stay.") {
             SettingsRow(SettingsIcon.RESET, "Reset all settings", null, Ui.red) { confirmReset = true }
         }
-        Spacer(Modifier.height(if (draft.dirty) 120.dp else 28.dp))
     }
 
     if (confirmReset) {
@@ -388,7 +380,7 @@ private fun obdShort(name: String?): String = when (Obd.status.link) {
     Obd.Link.OFF -> "Not running"
 }
 
-/** "Reset to default" for one part of the settings, shown at the foot of its page. */
+/** "Reset to Default" for one part of the settings, shown at the foot of its page. */
 @Composable
 private fun ResetGroup(draft: SettingsDraft, group: SettingsDraft.Group) {
     SettingsGroup(footer = "Puts this page back to its default. It still needs Apply.") {
@@ -415,9 +407,9 @@ private fun CarPage(draft: SettingsDraft) {
                 Column(Modifier.weight(1f)) {
                     Text("%,d rpm".format(rpm.roundToInt()), style = MaterialTheme.typography.titleLarge, color = Ui.fg)
                 }
-                OutlinedButton(onClick = { draft.nudgeRedline(-100f) }) { Text("−") }
+                SecondaryButton("−", { draft.nudgeRedline(-100f) })
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { draft.nudgeRedline(100f) }) { Text("+") }
+                SecondaryButton("+", { draft.nudgeRedline(100f) })
             }
             if (!car.redlineChecked && v.redline == null && Prefs.redline(LocalContext.current, car.id) == null) {
                 Text(
@@ -452,7 +444,7 @@ private fun CalibrationPage(s: Snapshot, actions: PhoneActions) {
                 "Tap Calibrate and keep still for a second.",
             )
             Spacer(Modifier.height(14.dp))
-            Button(onClick = actions::calibrate, enabled = !s.calibrating) { Text("Calibrate") }
+            PrimaryButton("Calibrate", actions::calibrate, enabled = !s.calibrating)
         }
     }
 }
@@ -480,7 +472,7 @@ private fun AdapterPage(obdName: String?, tick: Long, actions: PhoneActions) {
             Text(obdSentence(), style = MaterialTheme.typography.bodyLarge, color = if (Obd.status.link == Obd.Link.LIVE) Ui.good else Ui.fg)
             Spacer(Modifier.height(12.dp))
             Row {
-                Button(onClick = actions::pickObd) { Text(if (obdName == null) "Choose adapter" else "Change adapter") }
+                PrimaryButton(if (obdName == null) "Choose Adapter" else "Change Adapter", actions::pickObd)
                 if (obdName != null) {
                     Spacer(Modifier.width(8.dp))
                     TextButton(onClick = { confirmForget = true }) { Text("Forget $obdName", color = Ui.clay) }
@@ -513,7 +505,7 @@ private fun AdapterPage(obdName: String?, tick: Long, actions: PhoneActions) {
                 color = Ui.dim,
             )
             Spacer(Modifier.height(10.dp))
-            Button(onClick = actions::probeCar, enabled = Obd.status.link == Obd.Link.LIVE && Prefs.advancedReads(ctx)) { Text("Ask the car for fuel and tires") }
+            PrimaryButton("Ask the Car for Fuel and Tires", actions::probeCar, enabled = Obd.status.link == Obd.Link.LIVE && Prefs.advancedReads(ctx))
         }
     }
     if (confirmForget) {
@@ -568,7 +560,7 @@ private fun FaultsPage(tick: Long, actions: PhoneActions) {
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Button(onClick = actions::readCodes, enabled = live || demo) { Text(if (report == null) "Read codes" else "Read codes again") }
+            PrimaryButton(if (report == null) "Read Codes" else "Read Codes Again", actions::readCodes, enabled = live || demo)
         }
     }
 }
@@ -666,9 +658,9 @@ private fun NavigationPage(draft: SettingsDraft, actions: PhoneActions) {
             )
             if (!granted) {
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = {
+                PrimaryButton("Allow Notification Access", {
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }) { Text("Allow notification access") }
+                })
             }
         }
     }
@@ -703,9 +695,9 @@ private fun MirrorGroup(actions: PhoneActions) {
             )
             Spacer(Modifier.height(12.dp))
             if (state is MapMirror.State.Sharing) {
-                OutlinedButton(onClick = actions::stopMapMirror) { Text("Stop sharing") }
+                SecondaryButton("Stop Sharing", actions::stopMapMirror)
             } else {
-                Button(onClick = actions::startMapMirror, enabled = state != MapMirror.State.Asking) { Text("Share Google Maps") }
+                PrimaryButton("Share Google Maps", actions::startMapMirror, enabled = state != MapMirror.State.Asking)
             }
         }
     }
@@ -747,10 +739,10 @@ private fun StartupPage(draft: SettingsDraft, actions: PhoneActions) {
             Segments(StartupSoundMode.entries.map { it.title }, mode.ordinal) { i -> draft.edit { it.copy(sound = StartupSoundMode.entries[i]) } }
             Spacer(Modifier.height(12.dp))
             Row {
-                OutlinedButton(onClick = { StartupSound.preview(ctx, mode) }) { Text("Play it") }
+                SecondaryButton("Play It", { StartupSound.preview(ctx, mode) })
                 if (mode == StartupSoundMode.CUSTOM) {
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = actions::chooseSoundFile) { Text("Choose file") }
+                    PrimaryButton("Choose File", actions::chooseSoundFile)
                 }
             }
         }
@@ -777,9 +769,9 @@ private fun MusicPage(tick: Long) {
                 color = if (granted) Ui.good else Ui.sand,
             )
             Spacer(Modifier.height(12.dp))
-            Button(onClick = {
+            PrimaryButton(if (granted) "Notification Access Settings" else "Allow Notification Access", {
                 runCatching { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }) { Text(if (granted) "Notification access settings" else "Allow notification access") }
+            })
         }
     }
     SettingsGroup("How it works") {
@@ -879,11 +871,11 @@ private fun DemoPage(s: Snapshot, tick: Long, actions: PhoneActions) {
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (s.demo) {
-                    Button(onClick = { actions.setDemo(false) }) { Text("Stop demo") }
+                    PrimaryButton("Stop Demo", { actions.setDemo(false) })
                     Spacer(Modifier.width(10.dp))
                     Text("Playing", style = MaterialTheme.typography.bodyMedium, color = Ui.good)
                 } else {
-                    Button(onClick = { actions.setDemo(true) }) { Text("Start demo") }
+                    PrimaryButton("Start Demo", { actions.setDemo(true) })
                 }
             }
         }
@@ -898,12 +890,12 @@ private fun DemoPage(s: Snapshot, tick: Long, actions: PhoneActions) {
             )
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { actions.setRawRecording(!rawOn) }) { Text(if (rawOn) "Stop recording" else "Start recording") }
+                PrimaryButton(if (rawOn) "Stop Recording" else "Start Recording", { actions.setRawRecording(!rawOn) })
                 val last = RawRecorder.file
                 if (!rawOn && last != null && last.exists()) {
                     Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = { actions.share(last) }) { Text("Share last") }
-                    TextButton(onClick = { actions.playRaw(last) }) { Text("Play it") }
+                    TintButton("Share Last", { actions.share(last) })
+                    TintButton("Play It", { actions.playRaw(last) })
                 }
             }
         }

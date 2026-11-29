@@ -34,7 +34,7 @@ class SettingsDraft(context: Context) {
         val advancedReads: Boolean,
     )
 
-    /** What each part of the draft covers, for "Reset to default". */
+    /** What each part of the draft covers, for "Reset to Default". */
     enum class Group { CAR, UNITS, SCREEN, NAV, ALERTS, STARTUP, BATTERY, ALL }
 
     class Change(val label: String, val from: String, val to: String)

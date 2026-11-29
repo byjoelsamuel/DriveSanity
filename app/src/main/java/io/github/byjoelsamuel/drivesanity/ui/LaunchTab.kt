@@ -36,10 +36,7 @@ fun LaunchTab(s: Snapshot, units: Units) {
     var countdown by remember { mutableStateOf(Prefs.launchCountdown(ctx)) }
     fun sec(ms: Long?) = if (ms == null) "–" else "%.2f s".format(java.util.Locale.US, ms / 1000.0)
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(12.dp))
-        Text("0–60", style = MaterialTheme.typography.titleLarge, color = Ui.fg)
-
+    TabScreen("0–60") {
         SectionTitle("Timer")
         InfoCard {
             Text(
@@ -55,62 +52,59 @@ fun LaunchTab(s: Snapshot, units: Units) {
                         Phase.TOO_EARLY -> "Too early. Wait for the GO."
                     }
                 },
-                style = MaterialTheme.typography.bodyLarge,
-                color = Ui.fg,
+                style = Type.title3,
+                color = Ui.label,
             )
             when (l?.phase) {
                 Phase.COUNTDOWN -> BigValue((l.count ?: 3).toString(), "", size = 56)
                 Phase.RUNNING -> BigValue(sec(l.liveMs), "", size = 44)
                 else -> {}
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (countdown) Button(onClick = { Launch.startCountdown() }) { Text("Start 3-2-1") }
-                OutlinedButton(onClick = { Launch.reset() }) { Text("Clear run") }
+            Spacer(Modifier.height(Space.l))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+                if (countdown) PrimaryButton("Start 3-2-1", { Launch.startCountdown() })
+                SecondaryButton("Clear Run", { Launch.reset() })
             }
-            Spacer(Modifier.height(14.dp))
-            Text("Countdown before a run", style = MaterialTheme.typography.labelLarge, color = Ui.dim)
-            Spacer(Modifier.height(6.dp))
-            Segments(listOf("Off", "On"), if (countdown) 1 else 0) {
-                countdown = it == 1
-                Prefs.setLaunchCountdown(ctx, countdown)
+        }
+        // A yes-or-no setting is a switch, as in iOS Settings.
+        SettingsGroup(
+            footer = "With it on, Start 3-2-1 (here, or the first button on the car's 0–60 screen) counts 3, 2, 1, GO. " +
+                "Moving off before the GO counts as too early. With it off, just launch: the clock starts when the car moves.",
+        ) {
+            SwitchRow("Countdown before a run", null, countdown) {
+                countdown = it
+                Prefs.setLaunchCountdown(ctx, it)
             }
-            Text(
-                "With it on, \"Start 3-2-1\" (here, or the first button on the car's 0–60 screen) counts 3, 2, 1, GO. Moving off before the GO is called too early. With it off, just launch: the clock starts when the car moves.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Ui.dim,
-                modifier = Modifier.padding(top = 8.dp),
-            )
         }
 
         SectionTitle("Last run")
         InfoCard {
             if (l?.hasResult != true) {
                 Text(
-                    "Stop the car, then launch. 0–60 mph and 0–100 km/h are timed on their own from the moment the car moves off. It uses the car's own speed when the OBD2 adapter is connected, and GPS, which is slower to react, when it isn't.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Ui.dim,
+                    "Stop the car, then launch. 0–60 mph and 0–100 km/h are timed separately from the moment the car moves off, " +
+                        "using the car's own speed when the OBD2 adapter is connected and GPS, which reacts more slowly, when it isn't.",
+                    style = Type.subheadline,
+                    color = Ui.secondaryLabel,
                 )
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
                     Column {
-                        Text("0–60 mph", style = MaterialTheme.typography.labelMedium, color = Ui.dim)
-                        BigValue(sec(l.to60Ms), "", color = if (l.to60Ms == null) Ui.dim else Ui.good, size = 34)
+                        Text("0–60 mph", style = Type.footnote, color = Ui.secondaryLabel)
+                        BigValue(sec(l.to60Ms), "", color = if (l.to60Ms == null) Ui.secondaryLabel else Ui.good, size = 34)
                     }
                     Column {
-                        Text("0–100 km/h", style = MaterialTheme.typography.labelMedium, color = Ui.dim)
-                        BigValue(sec(l.to100Ms), "", color = if (l.to100Ms == null) Ui.dim else Ui.good, size = 34)
+                        Text("0–100 km/h", style = Type.footnote, color = Ui.secondaryLabel)
+                        BigValue(sec(l.to100Ms), "", color = if (l.to100Ms == null) Ui.secondaryLabel else Ui.good, size = 34)
                     }
                 }
                 RunShare(l.to60Ms, l.to100Ms, units)
             }
-            Text(
-                "Do it somewhere safe and legal.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Ui.dim,
-                modifier = Modifier.padding(top = 8.dp),
-            )
         }
-        Spacer(Modifier.height(24.dp))
+        Text(
+            "Do it somewhere safe and legal.",
+            style = Type.footnote,
+            color = Ui.secondaryLabel,
+            modifier = Modifier.padding(start = Space.l, end = Space.l, top = 6.dp),
+        )
     }
 }

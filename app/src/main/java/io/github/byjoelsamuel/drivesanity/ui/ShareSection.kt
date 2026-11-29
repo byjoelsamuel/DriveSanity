@@ -110,7 +110,7 @@ fun RunShare(to60Ms: Long?, to100Ms: Long?, units: Units) {
         CardData.ofRun(to60Ms, to100Ms, SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date()).uppercase(), CarProfiles.byId(Prefs.carId(ctx)).name, units)
     }
     if (!open) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.padding(top = 8.dp)) { Text("Make a picture") }
+        SecondaryButton("Make a Picture", { open = true }, modifier = Modifier.padding(top = 8.dp))
     } else {
         Spacer(Modifier.height(8.dp))
         ShareEditor(data, "drivesanity-0-60-${System.currentTimeMillis() / 1000}") {}
@@ -168,8 +168,8 @@ private fun ShareEditor(data: CardData?, name: String, extras: @Composable Colum
 
         Text("Background", style = MaterialTheme.typography.labelLarge, color = Ui.dim, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(if (hasPhoto) "Change photo" else "Choose a photo") }
-            if (hasPhoto) TextButton(onClick = { ShareBackground.clear(ctx); photoVersion++ }) { Text("Remove", color = Ui.clay) }
+            PrimaryButton(if (hasPhoto) "Change Photo" else "Choose a Photo", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+            if (hasPhoto) TintButton("Remove", { ShareBackground.clear(ctx); photoVersion++ }, destructive = true)
         }
         if (hasPhoto) {
             Spacer(Modifier.height(8.dp))
@@ -194,7 +194,7 @@ private fun ShareEditor(data: CardData?, name: String, extras: @Composable Colum
                 val allOn = here.all { it in config.blocks }
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(genre.label, style = MaterialTheme.typography.titleSmall, color = Ui.fg, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { update(config.withGenre(genre, !allOn)) }) { Text(if (allOn) "Clear" else "Select all") }
+                    TextButton(onClick = { update(config.withGenre(genre, !allOn)) }) { Text(if (allOn) "Clear" else "Select All") }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (b in here) FilterChip(selected = b in config.blocks, onClick = { update(config.with(b, b !in config.blocks)) }, label = { Text(b.label) })
@@ -213,19 +213,19 @@ private fun ColumnScopeBox(content: @Composable ColumnScope.() -> Unit) = androi
 fun ShareButtons(bmp: Bitmap, name: String) {
     val ctx = LocalContext.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = {
+        PrimaryButton("Instagram", {
             val f = ShareImage.write(ctx, bmp, name)
             if (!ShareImage.toInstagram(ctx, f)) {
                 Toast.makeText(ctx, "Instagram isn't installed, so here's the share sheet", Toast.LENGTH_SHORT).show()
                 ShareImage.share(ctx, f)
             }
-        }) { Text("Instagram") }
-        OutlinedButton(onClick = { ShareImage.share(ctx, ShareImage.write(ctx, bmp, name)) }) { Text("Share…") }
+        })
+        SecondaryButton("Share…", { ShareImage.share(ctx, ShareImage.write(ctx, bmp, name)) })
         if (Build.VERSION.SDK_INT >= 29) {
-            OutlinedButton(onClick = {
+            SecondaryButton("Save", {
                 val ok = ShareImage.saveToPhotos(ctx, bmp, name)
                 Toast.makeText(ctx, if (ok) "Saved to Pictures/DriveSanity" else "Couldn't save it", Toast.LENGTH_SHORT).show()
-            }) { Text("Save") }
+            })
         }
     }
 }

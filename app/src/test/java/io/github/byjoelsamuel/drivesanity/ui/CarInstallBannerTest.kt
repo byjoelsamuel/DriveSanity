@@ -40,7 +40,7 @@ class CarInstallBannerTest {
         rule.setContent { DriveTheme { CarInstallBanner(false, true, { opened++ }, { steps++ }) } }
         rule.onNodeWithText("Android Auto can't see DriveSanity").assertExists()
         rule.onNodeWithText("Open UnknownAuto").performClick()
-        rule.onNodeWithText("Show the steps").performClick()
+        rule.onNodeWithText("Show the Steps").performClick()
         assertEquals(1, opened)
         assertEquals(1, steps)
     }
@@ -50,7 +50,7 @@ class CarInstallBannerTest {
         var steps = 0
         rule.setContent { DriveTheme { CarInstallBanner(false, false, {}, { steps++ }) } }
         rule.onAllNodesWithText("Open UnknownAuto").assertCountEquals(0)
-        rule.onNodeWithText("Show the steps").performClick()
+        rule.onNodeWithText("Show the Steps").performClick()
         assertEquals(1, steps)
     }
 }
