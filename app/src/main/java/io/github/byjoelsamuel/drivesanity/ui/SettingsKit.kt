@@ -185,6 +185,39 @@ fun Checkmark(color: Color) {
     }
 }
 
+/**
+ * A label on the left and its value on the right, in a group. With [onClick] it gets a chevron and opens something.
+ */
+@Composable
+fun ValueRow(label: String, value: String, valueColor: Color = Ui.secondaryLabel, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = Space.l, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = Type.body, color = Ui.label, modifier = Modifier.weight(1f))
+        Text(value, style = Type.body.copy(fontFeatureSettings = "tnum"), color = valueColor, maxLines = 1)
+        if (onClick != null) {
+            Spacer(Modifier.width(Space.s))
+            Chevron(Ui.tertiaryLabel, left = false)
+        }
+    }
+}
+
+/** An action as a row of tint-coloured text in a group; red when it deletes or resets something. */
+@Composable
+fun ActionRow(text: String, destructive: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Space.l, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = Type.body, color = if (destructive) Ui.destructive else Ui.tint)
+    }
+}
+
 /** Free text inside a group, padded to line up with the rows. */
 @Composable
 fun GroupBody(content: @Composable ColumnScope.() -> Unit) {
@@ -222,7 +255,7 @@ fun PageHeader(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Chevron(color: Color, left: Boolean) {
+internal fun Chevron(color: Color, left: Boolean) {
     Canvas(Modifier.size(if (left) 12.dp else 9.dp, if (left) 20.dp else 15.dp)) {
         val w = size.width
         val h = size.height
@@ -417,7 +450,7 @@ fun ApplyBar(count: Int, onDiscard: () -> Unit, onApply: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             androidx.compose.material3.TextButton(onClick = onDiscard) { Text("Discard", color = Ui.dim) }
-            androidx.compose.material3.Button(onClick = onApply) { Text("Apply") }
+            PrimaryButton("Apply", onApply)
         }
     }
 }
@@ -434,7 +467,7 @@ fun NoticePill(text: String) {
     }
 }
 
-/** "Reset to default" at the foot of a page. Greyed out when the page is already on its defaults. */
+/** "Reset to Default" at the foot of a page. Greyed out when the page is already on its defaults. */
 @Composable
 fun ResetRow(enabled: Boolean, onClick: () -> Unit) {
     Row(
@@ -442,6 +475,6 @@ fun ResetRow(enabled: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
-        Text("Reset to default", style = MaterialTheme.typography.bodyLarge, color = if (enabled) Ui.clay else Ui.dim.copy(alpha = 0.5f))
+        Text("Reset to Default", style = MaterialTheme.typography.bodyLarge, color = if (enabled) Ui.clay else Ui.dim.copy(alpha = 0.5f))
     }
 }

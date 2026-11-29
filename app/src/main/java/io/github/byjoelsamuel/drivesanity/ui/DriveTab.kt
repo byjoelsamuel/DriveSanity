@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,16 +27,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -109,7 +116,6 @@ fun DriveTab(s: Snapshot, units: Units, tick: Long, actions: PhoneActions, openS
         )
 
         // What the car is showing, live, and a way to change it without opening Settings.
-        Spacer(Modifier.height(12.dp))
         CarScreenCard(actions)
 
         if (!s.calibrated || s.calibrating) {
@@ -137,49 +143,44 @@ fun DriveTab(s: Snapshot, units: Units, tick: Long, actions: PhoneActions, openS
     }
 }
 
-/** The screen the car is showing, drawn live, with a chip for each screen so it can be changed right here. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The screen the car is showing, drawn live, and a row that opens a list of screens to switch to. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CarScreenCard(actions: PhoneActions) {
     Live.beat() // follows the car's own Screens button too
     val ctx = LocalContext.current
     val current = Prefs.layout(ctx)
-    InfoCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("On the car screen", style = MaterialTheme.typography.labelLarge, color = Ui.dim)
-                Text(current.title, style = MaterialTheme.typography.titleMedium, color = Ui.fg)
+    var picking by remember { mutableStateOf(false) }
+    SectionTitle("On the car screen")
+    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = Ui.groupedCell) {
+        Column {
+            AndroidView(
+                factory = { DashView(it) },
+                modifier = Modifier.padding(Space.m).fillMaxWidth().aspectRatio(2.3f).clip(RoundedCornerShape(Radius.control)),
+            )
+            RowDivider(indent = Space.l)
+            ValueRow("Screen", current.title, onClick = { picking = true })
+        }
+    }
+    Text(
+        "Android Auto shows this. The car's Screens button changes it too.",
+        style = Type.footnote,
+        color = Ui.secondaryLabel,
+        modifier = Modifier.padding(start = Space.l, end = Space.l, top = 6.dp),
+    )
+    if (picking) {
+        ModalBottomSheet(onDismissRequest = { picking = false }, containerColor = Ui.card) {
+            Text("Car screen", style = Type.headline, color = Ui.label, modifier = Modifier.padding(start = Space.l, bottom = Space.s))
+            Column(Modifier.padding(bottom = Space.xl)) {
+                Prefs.Layout.entries.forEachIndexed { i, l ->
+                    if (i > 0) RowDivider(indent = Space.l)
+                    ChoiceRow(l.title, null, selected = l == current) {
+                        actions.setCarLayout(l)
+                        picking = false
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        AndroidView(
-            factory = { DashView(it) },
-            modifier = Modifier.fillMaxWidth().aspectRatio(2.3f).clip(RoundedCornerShape(12.dp)).border(1.dp, Ui.line, RoundedCornerShape(12.dp)),
-        )
-        Spacer(Modifier.height(10.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (l in Prefs.Layout.entries) {
-                FilterChip(
-                    selected = l == current,
-                    onClick = { actions.setCarLayout(l) },
-                    label = { Text(l.title, style = MaterialTheme.typography.labelMedium) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = Ui.bg, labelColor = Ui.dim,
-                        selectedContainerColor = Ui.raised, selectedLabelColor = Ui.fg,
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true, selected = l == current,
-                        borderColor = Ui.line, selectedBorderColor = Ui.accent,
-                    ),
-                )
-            }
-        }
-        Text(
-            "This is what Android Auto shows. Tap another screen to switch to it; the car's own Screens button does the same.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Ui.dim,
-            modifier = Modifier.padding(top = 8.dp),
-        )
     }
 }
 
@@ -271,7 +272,7 @@ private fun CalibrateCallout(s: Snapshot, actions: PhoneActions) {
             color = Ui.fg,
         )
         Spacer(Modifier.height(12.dp))
-        Button(onClick = actions::calibrate, enabled = !s.calibrating) { Text("Calibrate") }
+        PrimaryButton("Calibrate", actions::calibrate, enabled = !s.calibrating)
     }
 }
 
@@ -293,7 +294,7 @@ private fun SpeedCard(s: Snapshot, units: Units, actions: PhoneActions) {
                     )
                     if (!s.gpsOn) {
                         Text("Speed comes from the phone's location.", style = MaterialTheme.typography.bodySmall, color = Ui.dim)
-                        TextButton(onClick = actions::askLocation) { Text("Allow location") }
+                        TintButton("Allow Location", actions::askLocation)
                     }
                 } else Row(verticalAlignment = Alignment.Bottom) {
                     Text(
@@ -341,9 +342,25 @@ private fun NavCard(units: Units, tick: Long, actions: PhoneActions) {
     val route = Nav.route
     val msg = Nav.message
     if (!Nav.active && msg == null) {
-        OutlinedButton(onClick = actions::navigate, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-            Text("Where to?", style = MaterialTheme.typography.titleSmall, color = Ui.dim, modifier = Modifier.weight(1f))
-            Text("Navigate", style = MaterialTheme.typography.labelLarge, color = Ui.accent)
+        // Looks like a search field, as Maps' "Search Maps" does; the whole bar opens the search.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(Radius.control))
+                .background(Ui.fill)
+                .clickable(onClick = actions::navigate)
+                .padding(horizontal = Space.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Canvas(Modifier.size(16.dp)) {
+                val st = Stroke(width = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawCircle(Ui.secondaryLabel, size.width * 0.34f, Offset(size.width * 0.42f, size.height * 0.42f), style = st)
+                drawLine(Ui.secondaryLabel, Offset(size.width * 0.68f, size.height * 0.68f), Offset(size.width * 0.95f, size.height * 0.95f), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            Spacer(Modifier.width(Space.s))
+            Text("Where to?", style = Type.body, color = Ui.secondaryLabel, modifier = Modifier.weight(1f))
+            Text("Navigate", style = Type.callout.copy(fontWeight = FontWeight.SemiBold), color = Ui.tint)
         }
         return
     }
@@ -367,7 +384,7 @@ private fun NavCard(units: Units, tick: Long, actions: PhoneActions) {
             Text(msg ?: "", style = MaterialTheme.typography.bodyLarge, color = Ui.fg)
         }
         if (Nav.active) {
-            TextButton(onClick = actions::endRoute) { Text("End route", color = Ui.clay) }
+            TintButton("End Route", actions::endRoute, destructive = true)
         }
     }
 }
@@ -432,7 +449,7 @@ private fun ConnectObdCard(actions: PhoneActions) {
             color = Ui.dim,
         )
         Spacer(Modifier.height(12.dp))
-        Button(onClick = actions::pickObd) { Text("Connect adapter") }
+        PrimaryButton("Connect Adapter", actions::pickObd)
     }
 }
 
@@ -566,22 +583,21 @@ private fun RecordButton(modifier: Modifier, tick: Long, actions: PhoneActions) 
     val rec = since != null
     Button(
         onClick = actions::toggleRecording,
-        modifier = modifier.fillMaxWidth().height(56.dp),
-        shape = RoundedCornerShape(28.dp),
+        modifier = modifier.fillMaxWidth().height(52.dp),
+        shape = CircleShape,
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-        border = BorderStroke(1.dp, if (rec) Ui.red else Ui.line),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (rec) Ui.red else Ui.raised,
-            contentColor = Ui.fg,
+            containerColor = if (rec) Ui.destructive else Ui.fillSelected,
+            contentColor = Ui.label,
         ),
     ) {
         if (rec) {
             val sec = (SystemClock.elapsedRealtime() - since!!) / 1000
-            Text("Stop recording  ·  %d:%02d".format(sec / 60, sec % 60), style = MaterialTheme.typography.titleSmall)
+            Text("Stop Recording  ·  %d:%02d".format(sec / 60, sec % 60), style = Type.headline.copy(fontFeatureSettings = "tnum"))
         } else {
-            Canvas(Modifier.size(12.dp)) { drawCircle(Ui.red, min(size.width, size.height) / 2) }
+            Canvas(Modifier.size(12.dp)) { drawCircle(Ui.destructive, min(size.width, size.height) / 2) }
             Spacer(Modifier.width(10.dp))
-            Text("Start recording", style = MaterialTheme.typography.titleSmall)
+            Text("Start Recording", style = Type.headline)
         }
     }
 }

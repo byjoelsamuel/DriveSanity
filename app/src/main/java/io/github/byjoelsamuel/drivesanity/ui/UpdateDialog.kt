@@ -46,8 +46,8 @@ fun UpdateDialog() {
             title = "Update available",
             onDismiss = later,
             confirm = "Update" to { Updater.download(ctx) },
-            dismiss = "Not now" to later,
-            extra = "Skip this version" to { Updater.skip(ctx, status.release) },
+            dismiss = "Not Now" to later,
+            extra = "Skip This Version" to { Updater.skip(ctx, status.release) },
         ) {
             Text(
                 "DriveSanity ${status.release.version} is out. You have ${BuildConfig.VERSION_NAME}.",
@@ -71,7 +71,7 @@ fun UpdateDialog() {
             onDismiss = later,
             confirm = null,
             dismiss = "Hide" to later,
-            extra = "Cancel download" to { Updater.cancelDownload() },
+            extra = "Cancel Download" to { Updater.cancelDownload() },
         ) {
             val f = if (status.total > 0) (status.done.toFloat() / status.total).coerceIn(0f, 1f) else 0f
             Bar(f, Ui.accent)
@@ -93,7 +93,7 @@ fun UpdateDialog() {
                     "Install" to { Updater.install(ctx, status.file) }
                 },
                 dismiss = "Later" to later,
-                extra = if (viaUnknownAuto) "Install another way…" to { Updater.install(ctx, status.file) } else "Send to another app…" to { Updater.share(ctx, status.file) },
+                extra = if (viaUnknownAuto) "Install Another Way…" to { Updater.install(ctx, status.file) } else "Send to Another App…" to { Updater.share(ctx, status.file) },
             ) {
                 Text("DriveSanity ${status.release.version} is downloaded.", style = MaterialTheme.typography.bodyLarge, color = Ui.fg)
                 Spacer(Modifier.height(10.dp))
@@ -101,7 +101,7 @@ fun UpdateDialog() {
                     if (viaUnknownAuto) {
                         "Tap Install in UnknownAuto. That keeps the Play mark, so Android Auto keeps listing the app. Installing it another way works on the phone, but the car stops showing it. A copy is also in your Downloads folder."
                     } else {
-                        "Using Android Auto? Install it with UnknownAuto, the way you did before, so Android Auto keeps listing the app: pick UnknownAuto when Android asks, or use \"Send to another app\". A copy is also in your Downloads folder."
+                        "Using Android Auto? Install it with UnknownAuto, the way you did before, so Android Auto keeps listing the app: pick UnknownAuto when Android asks, or use \"Send to Another App\". A copy is also in your Downloads folder."
                     },
                     style = MaterialTheme.typography.bodySmall, color = Ui.dim,
                 )
@@ -111,9 +111,9 @@ fun UpdateDialog() {
         is Status.Failed -> UpdateBox(
             title = "Couldn't update",
             onDismiss = later,
-            confirm = if (status.release != null) "Try again" to { Updater.download(ctx) } else null,
+            confirm = if (status.release != null) "Try Again" to { Updater.download(ctx) } else null,
             dismiss = "Close" to later,
-            extra = "Open the download page" to { openPage(status.release?.pageUrl ?: Updater.PAGE) },
+            extra = "Open the Download Page" to { openPage(status.release?.pageUrl ?: Updater.PAGE) },
         ) {
             Text(status.message, style = MaterialTheme.typography.bodyMedium, color = Ui.fg)
         }

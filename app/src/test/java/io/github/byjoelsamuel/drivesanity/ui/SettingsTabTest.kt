@@ -118,7 +118,7 @@ class SettingsTabTest {
         shot("page-google-maps-sharing-off")
         io.github.byjoelsamuel.drivesanity.mirror.MapMirror.state = io.github.byjoelsamuel.drivesanity.mirror.MapMirror.State.Sharing(0)
         rule.waitForIdle()
-        rule.onNodeWithText("Stop sharing").performScrollTo().performClick()
+        rule.onNodeWithText("Stop Sharing").performScrollTo().performClick()
         assertTrue("stopMapMirror" in called)
         io.github.byjoelsamuel.drivesanity.mirror.MapMirror.state = io.github.byjoelsamuel.drivesanity.mirror.MapMirror.State.Off
     }

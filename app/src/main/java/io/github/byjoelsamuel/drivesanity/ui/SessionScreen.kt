@@ -62,29 +62,36 @@ fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> U
         }
         if (s.points.isEmpty()) {
             Text("There's nothing in this recording.", style = MaterialTheme.typography.bodyMedium, color = Ui.dim, modifier = Modifier.padding(top = 12.dp))
-            Row { TextButton(onClick = onDelete) { Text("Delete", color = Ui.clay) } }
+            SettingsGroup { ActionRow("Delete Recording", destructive = true, onClick = onDelete) }
             return@NavPage
         }
 
-        SectionTitle("The drive")
-        InfoCard {
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column {
-                    Text("Distance", style = MaterialTheme.typography.labelMedium, color = Ui.dim)
-                    BigValue(oneDecimal(units.distance(s.distanceM)), units.distanceLabel)
-                }
-                Column {
-                    Text("Time", style = MaterialTheme.typography.labelMedium, color = Ui.dim)
-                    BigValue(hms(s.durationS), "")
+        SettingsGroup("The drive") {
+            GroupBody {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
+                    Column {
+                        Text("Distance", style = Type.footnote, color = Ui.secondaryLabel)
+                        BigValue(oneDecimal(units.distance(s.distanceM)), units.distanceLabel)
+                    }
+                    Column {
+                        Text("Time", style = Type.footnote, color = Ui.secondaryLabel)
+                        BigValue(hms(s.durationS), "")
+                    }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Stat("Top speed", "${units.speed(s.topKmh / 3.6f).roundToInt()} ${units.label}")
-            Stat("Average while moving", "${units.speed(s.avgMovingKmh / 3.6f).roundToInt()} ${units.label}")
-            Stat("Highest revs", if (s.maxRpm > 0) "%,d".format(s.maxRpm.roundToInt()) else "–")
-            Stat("Hardest braking", "%.2f g".format(s.peakBrakeG))
-            Stat("Hardest acceleration", "%.2f g".format(s.peakAccelG))
-            Stat("Hardest corner", "%.2f g".format(s.peakLatG))
+            for (
+            (label, value) in listOf(
+                "Top speed" to "${units.speed(s.topKmh / 3.6f).roundToInt()} ${units.label}",
+                "Average while moving" to "${units.speed(s.avgMovingKmh / 3.6f).roundToInt()} ${units.label}",
+                "Highest revs" to if (s.maxRpm > 0) "%,d".format(s.maxRpm.roundToInt()) else "–",
+                "Hardest braking" to "%.2f g".format(s.peakBrakeG),
+                "Hardest acceleration" to "%.2f g".format(s.peakAccelG),
+                "Hardest corner" to "%.2f g".format(s.peakLatG),
+            )
+            ) {
+                RowDivider(indent = Space.l)
+                ValueRow(label, value)
+            }
         }
 
         if (s.path.size > 1) {
@@ -112,9 +119,10 @@ fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> U
         SectionTitle("Share")
         SessionShare(file, s, units)
 
-        Row(Modifier.padding(top = 16.dp)) {
-            TextButton(onClick = onShare) { Text("Share spreadsheet") }
-            TextButton(onClick = onDelete) { Text("Delete", color = Ui.clay) }
+        SettingsGroup(footer = "The spreadsheet is the whole recording as a CSV file.") {
+            ActionRow("Share Spreadsheet", onClick = onShare)
+            RowDivider(indent = Space.l)
+            ActionRow("Delete Recording", destructive = true, onClick = onDelete)
         }
     }
 }
@@ -122,14 +130,6 @@ fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> U
 private fun pointAt(s: Session, at: Float): SessionPoint {
     val i = (at * (s.points.size - 1)).roundToInt().coerceIn(0, s.points.size - 1)
     return s.points[i]
-}
-
-@Composable
-private fun Stat(label: String, value: String) {
-    Row(Modifier.padding(vertical = 3.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Ui.dim, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Ui.fg)
-    }
 }
 
 @Composable

@@ -113,7 +113,7 @@ class LiveSettingsTest {
     fun resetToDefaultOnAPageIsStagedToo() {
         Prefs.setAlerts(ctx, false)
         open("Alerts and shift light")
-        rule.onNodeWithText("Reset to default").performClick()
+        rule.onNodeWithText("Reset to Default").performClick()
         frame()
         rule.onNodeWithText("1 unsaved change").assertIsDisplayed()
         assertEquals("not applied yet", false, Prefs.alerts(ctx))

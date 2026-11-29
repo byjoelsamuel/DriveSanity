@@ -1,12 +1,16 @@
 package io.github.byjoelsamuel.drivesanity.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -21,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.Session
@@ -50,58 +55,59 @@ fun TripsTab(units: Units, recordings: List<File>, tick: Long, actions: PhoneAct
     val showing = open?.takeIf { it.exists() }
 
     if (showing == null) TabScreen("Trips") {
-        SectionTitle("This trip")
-        InfoCard {
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column {
-                    Text("Distance", style = MaterialTheme.typography.labelMedium, color = Ui.dim)
-                    BigValue(oneDecimal(units.distance(st.distanceM)), units.distanceLabel)
-                }
-                Column {
-                    Text("Driving time", style = MaterialTheme.typography.labelMedium, color = Ui.dim)
-                    BigValue(hms(st.movingSec), "")
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Line("Average speed", "${units.speed(st.avgMovingSpeedMps).toInt()} ${units.label}")
-            Line("Top speed", "${units.speed(st.topSpeedMps).toInt()} ${units.label}")
-            Line("Hardest braking", "%.2f g".format(st.peakBrakeG))
-            Line("Hardest acceleration", "%.2f g".format(st.peakAccelG))
-            Line("Hardest turn", "%.2f g".format(st.peakTurnG))
-            Spacer(Modifier.height(10.dp))
+        val rows = buildList {
+            add("Average speed" to "${units.speed(st.avgMovingSpeedMps).toInt()} ${units.label}")
+            add("Top speed" to "${units.speed(st.topSpeedMps).toInt()} ${units.label}")
+            add("Hardest braking" to "%.2f g".format(st.peakBrakeG))
+            add("Hardest acceleration" to "%.2f g".format(st.peakAccelG))
+            add("Hardest turn" to "%.2f g".format(st.peakTurnG))
             if (DriveEngine.profile.petrol) {
                 val avg = DriveEngine.economy.tripLitresPer100Km
-                Line("Fuel economy (estimate)", units.economyText(avg, null))
-                Line("Fuel used (estimate)", if (avg == null) "–" else if (units == Units.MPH) "%.2f gal".format(DriveEngine.economy.litres / 3.78541) else "%.2f L".format(DriveEngine.economy.litres))
+                add("Fuel economy (estimate)" to units.economyText(avg, null))
+                add(
+                    "Fuel used (estimate)" to if (avg == null) "–" else if (units == Units.MPH) "%.2f gal".format(DriveEngine.economy.litres / 3.78541) else "%.2f L".format(DriveEngine.economy.litres),
+                )
             } else {
-                Line("Fuel economy", "Petrol engines only")
+                add("Fuel economy" to "Petrol engines only")
             }
-            Spacer(Modifier.height(10.dp))
-            Line("Hard brakes", st.hardBrakes.count.toString())
-            Line("Hard launches", st.hardLaunches.count.toString())
-            Line("Hard turns", st.hardTurns.count.toString())
-            Text(
-                "Counted while moving. \"Hard\" means over 0.4 g braking or turning, or 0.35 g speeding up.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Ui.dim,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            TextButton(onClick = { confirmReset = true }, modifier = Modifier.align(Alignment.End)) { Text("Reset trip") }
+            add("Hard brakes" to st.hardBrakes.count.toString())
+            add("Hard launches" to st.hardLaunches.count.toString())
+            add("Hard turns" to st.hardTurns.count.toString())
+        }
+        SettingsGroup("This trip", footer = "Counted while moving. \"Hard\" means over 0.4 g braking or turning, or 0.35 g speeding up.") {
+            GroupBody {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
+                    Column {
+                        Text("Distance", style = Type.footnote, color = Ui.secondaryLabel)
+                        BigValue(oneDecimal(units.distance(st.distanceM)), units.distanceLabel)
+                    }
+                    Column {
+                        Text("Driving time", style = Type.footnote, color = Ui.secondaryLabel)
+                        BigValue(hms(st.movingSec), "")
+                    }
+                }
+            }
+            for ((label, value) in rows) {
+                RowDivider(indent = Space.l)
+                ValueRow(label, value)
+            }
+            RowDivider(indent = Space.l)
+            ActionRow("Reset Trip", destructive = true) { confirmReset = true }
         }
 
-        SectionTitle("Recordings")
-        if (recordings.isEmpty()) {
-            InfoCard {
-                Text(
-                    "Nothing recorded yet. Tap Start recording on the Drive tab and the drive is saved here: tap it to see the path and graphs, or share it as a spreadsheet (CSV).",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Ui.dim,
-                )
+        SettingsGroup("Recordings", footer = if (recordings.isEmpty()) null else "Open a drive to see its path and graphs, share it as a spreadsheet, or delete it.") {
+            if (recordings.isEmpty()) {
+                GroupBody {
+                    Text(
+                        "Nothing recorded yet. Tap Start Recording on the Home tab and the drive is saved here.",
+                        style = Type.subheadline,
+                        color = Ui.secondaryLabel,
+                    )
+                }
             }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (f in recordings) {
-                RecordingCard(f, units, onOpen = { open = f }, onShare = { actions.share(f) }, onDelete = { deleting = f })
+            recordings.forEachIndexed { i, f ->
+                if (i > 0) RowDivider(indent = Space.l)
+                RecordingRow(f, units) { open = f }
             }
         }
     }
@@ -128,35 +134,29 @@ fun TripsTab(units: Units, recordings: List<File>, tick: Long, actions: PhoneAct
     }
 }
 
-/** One recording in the list: when, how far and how fast; tap it to open it. */
+/** One recording in the list: when, how far and how fast, and a chevron; tap it to open it. */
 @Composable
-private fun RecordingCard(f: File, units: Units, onOpen: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
+private fun RecordingRow(f: File, units: Units, onOpen: () -> Unit) {
     val session by produceState<Session?>(null, f) { value = withContext(Dispatchers.IO) { Session.read(f) } }
-    InfoCard(onClick = onOpen) {
-        Text(prettyName(f), style = MaterialTheme.typography.titleSmall, color = Ui.fg)
-        val s = session
-        Text(
-            if (s == null || s.points.isEmpty()) "%.1f KB".format(f.length() / 1000.0)
-            else buildString {
-                append("${oneDecimal(units.distance(s.distanceM))} ${units.distanceLabel} · ${hms(s.durationS)} · top ${units.speed(s.topKmh / 3.6f).roundToInt()} ${units.label}")
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = Ui.dim,
-        )
-        Row(Modifier.align(Alignment.End)) {
-            // The whole card opens the trip, but nothing on it said so; this does.
-            TextButton(onClick = onOpen) { Text("Open") }
-            TextButton(onClick = onShare) { Text("Share") }
-            TextButton(onClick = onDelete) { Text("Delete", color = Ui.clay) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("recording").clickable(onClick = onOpen).padding(horizontal = Space.l, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(prettyName(f), style = Type.body, color = Ui.label)
+            val s = session
+            Text(
+                if (s == null || s.points.isEmpty()) {
+                    "%.1f KB".format(f.length() / 1000.0)
+                } else {
+                    "${oneDecimal(units.distance(s.distanceM))} ${units.distanceLabel} · ${hms(s.durationS)} · top ${units.speed(s.topKmh / 3.6f).roundToInt()} ${units.label}"
+                },
+                style = Type.footnote,
+                color = Ui.secondaryLabel,
+            )
         }
-    }
-}
-
-@Composable
-private fun Line(label: String, value: String) {
-    Row(Modifier.padding(vertical = 3.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = Ui.dim, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Ui.fg)
+        Spacer(Modifier.width(Space.s))
+        Chevron(Ui.tertiaryLabel, left = false)
     }
 }
 

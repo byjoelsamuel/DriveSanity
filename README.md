@@ -106,19 +106,21 @@ Play mark, Home also shows a warning with a button that opens UnknownAuto. The o
 1. Mount the phone firmly, facing you or lying flat with its top pointing forward.
 2. Stop on level ground and tap **Calibrate** (Home tab, or in Settings). The app uses this to
    find which way is forward. Do it again if you move the mount.
-3. Drive. To record, tap **Start recording** on the Home tab. Recordings show up in **Trips**:
-   tap one to see its path and graphs, or share it as a spreadsheet (CSV).
+3. Drive. To record, tap **Start Recording** on the Home tab. Recordings show up in **Trips**:
+   tap one to see its path and graphs, share it as a spreadsheet (CSV), or delete it.
 
 Without an OBD2 adapter you still get speed, braking, g-force and trip stats.
 
-**No car handy?** **Settings → Demo and recordings → Start demo** plays a made-up drive
+**No car handy?** **Settings → Demo and recordings → Start Demo** plays a made-up drive
 through the whole app (all the screens, the car screen, the 0–60 timer), so you can try
 everything first.
 
 ## The screens
 
 The phone app has four tabs: **Home**, **0–60**, **Trips**
-(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live, with a chip for each screen so you can switch it right there (the car's own Screens button does the same). Under that: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the Record button.
+(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's own Screens button does the same). Under that: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the record button.
+
+The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
 The car shows one of seven
 full-screen dashboards. Pick it in Settings → Car screens, or with the **Screens** button at the top of the
@@ -147,7 +149,7 @@ numbers.
 **0–60**: one big thing at a time, with room around it. It says **READY** when the car is stopped,
 then the clock runs on its own from the moment the car moves off, and when you're done it shows your
 time to 60 mph and to 100 km/h. A row of thin ticks fills towards 60 mph (or 100 km/h) as the speed
-climbs. The **countdown is optional** (the **0–60** tab on the phone turns it on): with it on, the
+climbs. The **countdown is optional** (a switch on the phone's **0–60** tab turns it on): with it on, the
 first car button becomes **Start 3-2-1**, and the screen counts 3, 2, 1 and GO. Moving off before the
 GO is flagged **TOO EARLY**. The clock always starts when the car moves, never from the countdown.
 With the countdown off, that first button just clears the last run.
@@ -379,15 +381,15 @@ on, like the reader at a toll gate. Choose Off, **Reader**, Chime, Voice or **My
 ## Updates
 
 The app looks for a newer release on GitHub when it opens (at most every few hours, and you can turn
-that off in **Settings → About and updates**). If there is one, a box offers **Update**, **Not now** or
-**Skip this version**, with what's new. Update downloads it with a progress bar, checks it matches what
+that off in **Settings → About and updates**). If there is one, a box offers **Update**, **Not Now** or
+**Skip This Version**, with what's new. Update downloads it with a progress bar, checks it matches what
 GitHub published, and then hands it to Android to install; an app can't install itself silently. A copy is
 also saved in your Downloads folder.
 
 **With Android Auto,** install it the way you did before, with UnknownAuto. When UnknownAuto is on the phone,
 the button says **Open in UnknownAuto** and hands the file straight to it, so you only tap Install there
 (Shizuku needs to be running). If it isn't on the phone, pick UnknownAuto when Android asks what to open
-the file with, or use **Send to another app**. Installing through Android's own
+the file with, or use **Send to Another App**. Installing through Android's own
 installer replaces the app fine, but Android Auto stops listing it until it's installed with UnknownAuto
 again. **Check for updates** in the same place looks by hand.
 
