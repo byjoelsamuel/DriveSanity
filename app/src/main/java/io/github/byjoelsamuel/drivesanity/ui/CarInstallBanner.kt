@@ -30,10 +30,10 @@ fun CarInstallBanner(playMark: Boolean?, unknownAutoInstalled: Boolean, onOpenUn
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (unknownAutoInstalled) {
-                Button(onClick = onOpenUnknownAuto) { Text("Open UnknownAuto") }
-                TextButton(onClick = onSteps) { Text("Show the steps") }
+                PrimaryButton("Open UnknownAuto", onOpenUnknownAuto)
+                TintButton("Show the Steps", onSteps)
             } else {
-                Button(onClick = onSteps) { Text("Show the steps") }
+                PrimaryButton("Show the Steps", onSteps)
             }
         }
     }

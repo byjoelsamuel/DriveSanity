@@ -13,9 +13,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -155,42 +158,42 @@ class WalkthroughTest {
         shot("phone-2-drive-demo")
         shot("phone-2-drive-demo-full", 2300)
 
-        rule.onAllNodesWithText("0–60").onLast().performClick()
+        rule.onNodeWithTag("tab:0–60").performClick()
         shot("phone-3-launch")
         // The 0–60 result can be turned into a picture.
-        rule.onNodeWithText("Make a picture").performClick()
+        rule.onNodeWithText("Make a Picture").performClick()
         rule.mainClock.advanceTimeBy(800)
         shot("phone-3-launch-full", 2600)
 
-        rule.onAllNodesWithText("Trips").onFirst().performClick()
+        rule.onNodeWithTag("tab:Trips").performClick()
         shot("phone-4-trips-empty")
 
         // Record a short trip, then look at Trips and open it.
-        rule.onAllNodesWithText("Home").onFirst().performClick()
+        rule.onNodeWithTag("tab:Home").performClick()
         rule.waitForIdle()
         record(true)
         drive(70)
         rule.mainClock.advanceTimeBy(300)
         // The button has to say it's recording, and count up, while it is.
-        rule.onNodeWithText("Stop recording", substring = true).assertExists()
+        rule.onNodeWithText("Stop Recording", substring = true).assertExists()
         shot("phone-5-drive-recording")
         record(false)
         rule.mainClock.advanceTimeBy(300)
-        rule.onNodeWithText("Start recording").assertExists()
+        rule.onNodeWithText("Start Recording").assertExists()
         drive(2)
-        rule.onAllNodesWithText("Settings").onFirst().performClick()
+        rule.onNodeWithTag("tab:Settings").performClick()
         rule.mainClock.advanceTimeBy(600)
         rule.onNodeWithText("Tap to check the car").assertExists() // codes are only read when asked for
-        rule.onAllNodesWithText("Trips").onFirst().performClick()
+        rule.onNodeWithTag("tab:Trips").performClick()
         drive(2)
         shot("phone-6-trips-one")
         shot("phone-6-trips-one-full", 1800)
 
         // Open the trip, then its picture maker.
-        rule.onNodeWithText("Open").performClick()
+        rule.onAllNodesWithTag("recording").onFirst().performClick()
         drive(2)
         rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithText("‹ Trips").assertExists()
+        rule.onNodeWithContentDescription("Back").assertExists()
         shot("phone-7-trip-detail-full", 2600)
     }
 
@@ -235,48 +238,53 @@ class WalkthroughTest {
         // The empty state offers one way to do each thing, not two: Calibrate once, and no dead "– km/h".
         rule.onAllNodesWithText("Calibrate").assertCountEquals(1)
         rule.onNodeWithText("Not calibrated").assertDoesNotExist()
-        rule.onNodeWithText("Allow location").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
+        rule.onNodeWithText("Allow Location").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("OBD2 not connected").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
-        rule.onNodeWithText("Start recording").performClick()
+        rule.onNodeWithText("Start Recording").performClick()
         rule.mainClock.advanceTimeBy(300)
         org.junit.Assert.assertEquals(listOf("calibrate", "navigate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
-        rule.onAllNodesWithText("Settings").onFirst().performClick()
+        rule.onNodeWithTag("tab:Settings").performClick()
         rule.mainClock.advanceTimeBy(600)
         rule.onNodeWithText("Car and sensors", ignoreCase = true).assertExists()
 
         // 0–60: the countdown switch brings up the Start button, and both buttons press.
-        rule.onAllNodesWithText("0–60").onLast().performClick()
+        rule.onNodeWithTag("tab:0–60").performClick()
         rule.mainClock.advanceTimeBy(600)
-        rule.onNodeWithText("On").performClick()
+        rule.onNodeWithText("Countdown before a run").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         org.junit.Assert.assertTrue(Prefs.launchCountdown(ctx))
-        rule.onNodeWithText("Start 3-2-1").performClick()
-        rule.onNodeWithText("Clear run").performClick()
-        rule.onNodeWithText("Off").performClick()
+        rule.onNodeWithText("Start 3-2-1").performScrollTo().performClick()
+        rule.onNodeWithText("Clear Run").performScrollTo().performClick()
+        rule.onNodeWithText("Countdown before a run").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         org.junit.Assert.assertFalse(Prefs.launchCountdown(ctx))
 
         // Trips: a recording can be opened, and deleting asks first.
         Demo.start(ctx)
-        record(false) // the Start recording press above began one with nothing in it
+        record(false) // the Start Recording press above began one with nothing in it
         record(true)
         drive(20) // long enough to be kept
         record(false)
-        rule.onAllNodesWithText("Trips").onFirst().performClick()
+        rule.onNodeWithTag("tab:Trips").performClick()
         drive(2)
         rule.mainClock.advanceTimeBy(1200)
-        rule.onNodeWithText("Reset trip").performClick()
+        rule.onNodeWithText("Reset Trip").performClick()
         rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText("Cancel").performClick()
         rule.mainClock.advanceTimeBy(300)
         asked.clear()
-        // Two recordings are listed (the Start recording press made a short one), so take the first of each.
-        rule.onAllNodesWithText("Share").onFirst().performClick()
-        rule.onAllNodesWithText("Delete").onFirst().performClick()
+        // Two recordings are listed (the Start Recording press made a short one); open the first. Share and Delete are inside.
+        rule.onAllNodesWithTag("recording").onFirst().performClick()
+        drive(2)
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Share Spreadsheet").performScrollTo().performClick()
+        rule.mainClock.advanceTimeBy(300)
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete Recording").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText("Delete this recording?").assertExists()
         org.junit.Assert.assertEquals("nothing is deleted until it's confirmed", listOf("share"), asked)
-        rule.onAllNodesWithText("Delete").onLast().performClick()
+        rule.onNodeWithText("Delete").performClick()
         rule.mainClock.advanceTimeBy(300)
         org.junit.Assert.assertEquals(listOf("share", "delete"), asked)
     }

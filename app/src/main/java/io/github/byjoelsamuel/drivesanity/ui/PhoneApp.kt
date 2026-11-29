@@ -95,25 +95,11 @@ fun PhoneApp(actions: PhoneActions, startTab: Int = 0) {
         Scaffold(
             containerColor = Ui.bg,
             bottomBar = {
-                Column {
-                    HorizontalDivider(color = Ui.line)
-                    NavigationBar(containerColor = Ui.bg, tonalElevation = 0.dp) {
-                        listOf("Home" to TabIcon.DRIVE, "0–60" to TabIcon.LAUNCH, "Trips" to TabIcon.TRIPS, "Settings" to TabIcon.SETUP).forEachIndexed { i, (label, icon) ->
-                            val on = tab == i
-                            NavigationBarItem(
-                                selected = on,
-                                onClick = { tab = i },
-                                icon = { TabGlyph(icon, if (on) Ui.fg else Ui.dim) },
-                                label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = Ui.raised,
-                                    selectedTextColor = Ui.fg,
-                                    unselectedTextColor = Ui.dim,
-                                ),
-                            )
-                        }
-                    }
-                }
+                TabBar(
+                    listOf("Home" to TabIcon.DRIVE, "0–60" to TabIcon.LAUNCH, "Trips" to TabIcon.TRIPS, "Settings" to TabIcon.SETUP),
+                    selected = tab,
+                    onSelect = { tab = it },
+                )
             },
         ) { pad ->
             Box(Modifier.fillMaxSize().padding(pad)) {

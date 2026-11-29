@@ -75,7 +75,7 @@ private fun CheckRow(item: PhoneCheck.Item) {
             val fix = item.fix
             if (!item.ok && fix != null) {
                 Spacer(Modifier.height(6.dp))
-                OutlinedButton(onClick = { PhoneCheck.fix(ctx, fix) }) { Text(item.fixLabel) }
+                SecondaryButton(item.fixLabel, { PhoneCheck.fix(ctx, fix) })
             }
         }
     }

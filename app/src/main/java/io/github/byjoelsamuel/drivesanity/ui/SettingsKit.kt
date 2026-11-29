@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -34,11 +36,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -53,43 +58,33 @@ enum class SettingsIcon { CAR, CALIBRATE, UNITS, PLUG, CODES, SHIELD, PHONE, SCR
 /** A group of rows on one rounded card, with an optional small heading above it. */
 @Composable
 fun SettingsGroup(title: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    if (title != null) {
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = Ui.dim,
-            letterSpacing = 1.2.sp,
-            modifier = Modifier.padding(start = 6.dp, top = 22.dp, bottom = 8.dp),
-        )
-    } else {
-        Spacer(Modifier.height(16.dp))
-    }
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Ui.card) {
+    if (title != null) SectionTitle(title) else Spacer(Modifier.height(Space.xl))
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(Radius.group), color = Ui.groupedCell) {
         Column(content = content)
     }
     if (footer != null) {
         Text(
             footer,
-            style = MaterialTheme.typography.bodySmall,
-            color = Ui.dim,
-            modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp),
+            style = Type.footnote,
+            color = Ui.secondaryLabel,
+            modifier = Modifier.padding(start = Space.l, end = Space.l, top = 6.dp),
         )
     }
 }
 
-/** A thin line between two rows, starting under the text rather than under the icon. */
+/** A hairline between two rows, starting under the text rather than under the icon. */
 @Composable
-fun RowDivider() {
-    Box(Modifier.padding(start = 62.dp).fillMaxWidth().height(1.dp).background(Ui.line))
+fun RowDivider(indent: Dp = 58.dp) {
+    Box(Modifier.padding(start = indent).fillMaxWidth().height(0.5.dp).background(Ui.separator))
 }
 
 @Composable
 private fun IconTile(icon: SettingsIcon, tint: Color) {
     Box(
-        Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.16f)),
+        Modifier.size(30.dp).clip(RoundedCornerShape(Radius.tile)).background(tint),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(20.dp)) { drawSettingsIcon(icon, tint) }
+        Canvas(Modifier.size(18.dp)) { drawSettingsIcon(icon, Ui.bg) }
     }
 }
 
@@ -103,45 +98,59 @@ fun SettingsRow(
     valueColor: Color = Ui.dim,
     onClick: () -> Unit,
 ) {
+    // A short value sits on the right, as in iOS Settings; a longer one goes under the title so it isn't cut off.
+    val trailing = !value.isNullOrEmpty() && value.length <= TRAILING_MAX
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = Space.l, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon, tint)
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(Space.m))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = Ui.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!value.isNullOrEmpty()) {
-                Text(value, style = MaterialTheme.typography.bodySmall, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = Type.body, color = Ui.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!value.isNullOrEmpty() && !trailing) {
+                Text(value, style = Type.footnote, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Spacer(Modifier.width(8.dp))
-        Chevron(Ui.dim, left = false)
+        if (trailing) {
+            Spacer(Modifier.width(Space.s))
+            Text(value!!, style = Type.body, color = valueColor, maxLines = 1)
+        }
+        Spacer(Modifier.width(Space.s))
+        Chevron(Ui.tertiaryLabel, left = false)
     }
 }
+
+private const val TRAILING_MAX = 14
 
 /** A row with an on/off switch, for settings that are only ever one or the other. */
 @Composable
 fun SwitchRow(title: String, detail: String? = null, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val flip = { on: Boolean ->
+        haptics.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+        onChange(on)
+    }
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(checked, role = Role.Switch, onValueChange = flip).padding(horizontal = Space.l, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = Ui.fg)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = Ui.dim)
+            Text(title, style = Type.body, color = Ui.label)
+            if (detail != null) Text(detail, style = Type.footnote, color = Ui.secondaryLabel)
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Space.m))
+        // On is green, as on iOS; the thumb stays light in both positions.
         Switch(
             checked = checked,
-            onCheckedChange = onChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Ui.bg,
-                checkedTrackColor = Ui.accent,
-                checkedBorderColor = Ui.accent,
-                uncheckedThumbColor = Ui.dim,
-                uncheckedTrackColor = Ui.raised,
-                uncheckedBorderColor = Ui.line,
+                checkedThumbColor = Ui.label,
+                checkedTrackColor = Ui.good,
+                checkedBorderColor = Color.Transparent,
+                uncheckedThumbColor = Ui.label,
+                uncheckedTrackColor = Ui.fillSelected,
+                uncheckedBorderColor = Color.Transparent,
             ),
         )
     }
@@ -151,27 +160,68 @@ fun SwitchRow(title: String, detail: String? = null, checked: Boolean, onChange:
 @Composable
 fun ChoiceRow(title: String, detail: String? = null, selected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = Space.l, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (selected) Ui.fg else Ui.dim)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = Ui.dim)
+            Text(title, style = Type.body, color = Ui.label)
+            if (detail != null) Text(detail, style = Type.footnote, color = Ui.secondaryLabel)
         }
-        Spacer(Modifier.width(12.dp))
-        Box(
-            Modifier.size(20.dp).clip(CircleShape).background(if (selected) Ui.accent else Ui.line),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) Box(Modifier.size(8.dp).clip(CircleShape).background(Ui.bg))
+        Spacer(Modifier.width(Space.m))
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            if (selected) Checkmark(Ui.tint)
         }
+    }
+}
+
+/** The tick beside the chosen row. */
+@Composable
+fun Checkmark(color: Color) {
+    Canvas(Modifier.size(16.dp, 13.dp)) {
+        val w = size.width
+        val h = size.height
+        val p = Path().apply { moveTo(w * 0.06f, h * 0.55f); lineTo(w * 0.38f, h * 0.88f); lineTo(w * 0.94f, h * 0.1f) }
+        drawPath(p, color, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/**
+ * A label on the left and its value on the right, in a group. With [onClick] it gets a chevron and opens something.
+ */
+@Composable
+fun ValueRow(label: String, value: String, valueColor: Color = Ui.secondaryLabel, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = Space.l, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = Type.body, color = Ui.label, modifier = Modifier.weight(1f))
+        Text(value, style = Type.body.copy(fontFeatureSettings = "tnum"), color = valueColor, maxLines = 1)
+        if (onClick != null) {
+            Spacer(Modifier.width(Space.s))
+            Chevron(Ui.tertiaryLabel, left = false)
+        }
+    }
+}
+
+/** An action as a row of tint-coloured text in a group; red when it deletes or resets something. */
+@Composable
+fun ActionRow(text: String, destructive: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Space.l, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = Type.body, color = if (destructive) Ui.destructive else Ui.tint)
     }
 }
 
 /** Free text inside a group, padded to line up with the rows. */
 @Composable
 fun GroupBody(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), content = content)
+    Column(Modifier.fillMaxWidth().padding(Space.l), content = content)
 }
 
 /** A small tinted state chip, for the summary at the top of Settings. */
@@ -187,7 +237,7 @@ fun StateChip(text: String, color: Color, onClick: (() -> Unit)? = null) {
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(7.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium, color = Ui.fg)
+        Text(text, style = Type.footnote, color = Ui.label)
     }
 }
 
@@ -205,8 +255,8 @@ fun PageHeader(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Chevron(color: Color, left: Boolean) {
-    Canvas(Modifier.size(14.dp, 20.dp)) {
+internal fun Chevron(color: Color, left: Boolean) {
+    Canvas(Modifier.size(if (left) 12.dp else 9.dp, if (left) 20.dp else 15.dp)) {
         val w = size.width
         val h = size.height
         val p = Path().apply {
@@ -216,7 +266,7 @@ private fun Chevron(color: Color, left: Boolean) {
                 moveTo(w * 0.2f, h * 0.18f); lineTo(w * 0.8f, h * 0.5f); lineTo(w * 0.2f, h * 0.82f)
             }
         }
-        drawPath(p, color, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(p, color, style = Stroke(width = (if (left) 2.4 else 2.0).dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -400,7 +450,7 @@ fun ApplyBar(count: Int, onDiscard: () -> Unit, onApply: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             androidx.compose.material3.TextButton(onClick = onDiscard) { Text("Discard", color = Ui.dim) }
-            androidx.compose.material3.Button(onClick = onApply) { Text("Apply") }
+            PrimaryButton("Apply", onApply)
         }
     }
 }
@@ -417,7 +467,7 @@ fun NoticePill(text: String) {
     }
 }
 
-/** "Reset to default" at the foot of a page. Greyed out when the page is already on its defaults. */
+/** "Reset to Default" at the foot of a page. Greyed out when the page is already on its defaults. */
 @Composable
 fun ResetRow(enabled: Boolean, onClick: () -> Unit) {
     Row(
@@ -425,6 +475,6 @@ fun ResetRow(enabled: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
-        Text("Reset to default", style = MaterialTheme.typography.bodyLarge, color = if (enabled) Ui.clay else Ui.dim.copy(alpha = 0.5f))
+        Text("Reset to Default", style = MaterialTheme.typography.bodyLarge, color = if (enabled) Ui.clay else Ui.dim.copy(alpha = 0.5f))
     }
 }
