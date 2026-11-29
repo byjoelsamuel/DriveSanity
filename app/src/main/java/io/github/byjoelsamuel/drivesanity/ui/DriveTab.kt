@@ -77,69 +77,62 @@ import kotlinx.coroutines.withContext
 /** The phone's home screen: what the car is showing (and a way to change it), then what matters right now. */
 @Composable
 fun DriveTab(s: Snapshot, units: Units, tick: Long, actions: PhoneActions, openSetup: () -> Unit, recordings: List<File> = emptyList(), openTrips: () -> Unit = {}) {
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-        ) {
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("DriveSanity", style = MaterialTheme.typography.titleLarge, color = Ui.fg, modifier = Modifier.weight(1f))
-                Text(CarProfiles.byId(Prefs.carId(LocalContext.current)).name, style = MaterialTheme.typography.bodySmall, color = Ui.dim, modifier = Modifier.padding(bottom = 3.dp))
+    TabScreen(
+        "Home",
+        subtitle = CarProfiles.byId(Prefs.carId(LocalContext.current)).name,
+        bottomPadding = 100.dp, // room for the record button
+        overlay = {
+            // A soft fade under the button, so the cards slide away behind it instead of cutting off.
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Ui.bg.copy(alpha = 0.94f))))
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 28.dp),
+            ) {
+                RecordButton(Modifier, tick, actions)
             }
-            Spacer(Modifier.height(10.dp))
-            StatusRow(s, actions, openSetup)
+        },
+    ) {
+        Spacer(Modifier.height(10.dp))
+        StatusRow(s, actions, openSetup)
 
-            val ctx = LocalContext.current
-            // A debug build is always installed by hand, so only a release build says anything here.
-            val playMark = remember { if (BuildConfig.DEBUG) null else PhoneCheck.hasPlayMark(ctx) }
-            val hasUnknownAuto = remember { PhoneCheck.unknownAutoInstalled(ctx) }
-            if (playMark == false) Spacer(Modifier.height(12.dp))
-            CarInstallBanner(
-                playMark, hasUnknownAuto,
-                onOpenUnknownAuto = { PhoneCheck.openUnknownAuto(ctx) },
-                onSteps = { PhoneCheck.fix(ctx, PhoneCheck.Fix.INSTALL_HELP) },
-            )
+        val ctx = LocalContext.current
+        // A debug build is always installed by hand, so only a release build says anything here.
+        val playMark = remember { if (BuildConfig.DEBUG) null else PhoneCheck.hasPlayMark(ctx) }
+        val hasUnknownAuto = remember { PhoneCheck.unknownAutoInstalled(ctx) }
+        if (playMark == false) Spacer(Modifier.height(12.dp))
+        CarInstallBanner(
+            playMark, hasUnknownAuto,
+            onOpenUnknownAuto = { PhoneCheck.openUnknownAuto(ctx) },
+            onSteps = { PhoneCheck.fix(ctx, PhoneCheck.Fix.INSTALL_HELP) },
+        )
 
-            // What the car is showing, live, and a way to change it without opening Settings.
+        // What the car is showing, live, and a way to change it without opening Settings.
+        Spacer(Modifier.height(12.dp))
+        CarScreenCard(actions)
+
+        if (!s.calibrated || s.calibrating) {
             Spacer(Modifier.height(12.dp))
-            CarScreenCard(actions)
-
-            if (!s.calibrated || s.calibrating) {
-                Spacer(Modifier.height(12.dp))
-                CalibrateCallout(s, actions)
-            }
-            Spacer(Modifier.height(12.dp))
-            SpeedCard(s, units, actions)
-            AttentionCard(s, units)
-            Spacer(Modifier.height(12.dp))
-            NavCard(units, tick, actions)
-
-            SectionTitle("Engine")
-            if (s.obdLive) EngineCards(s, units) else ConnectObdCard(actions)
-
-            SectionTitle("This trip")
-            TripGlance(units, openTrips)
-            LastDriveCard(recordings, units, openTrips)
-
-            SectionTitle("Driving")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BrakeCard(s, Modifier.weight(1f))
-                GForceCard(s, Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(100.dp)) // room for the record button
+            CalibrateCallout(s, actions)
         }
-        // A soft fade under the button, so the cards slide away behind it instead of cutting off.
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Ui.bg.copy(alpha = 0.94f))))
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 28.dp),
-        ) {
-            RecordButton(Modifier, tick, actions)
+        Spacer(Modifier.height(12.dp))
+        SpeedCard(s, units, actions)
+        AttentionCard(s, units)
+        Spacer(Modifier.height(12.dp))
+        NavCard(units, tick, actions)
+
+        SectionTitle("Engine")
+        if (s.obdLive) EngineCards(s, units) else ConnectObdCard(actions)
+
+        SectionTitle("This trip")
+        TripGlance(units, openTrips)
+        LastDriveCard(recordings, units, openTrips)
+
+        SectionTitle("Driving")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BrakeCard(s, Modifier.weight(1f))
+            GForceCard(s, Modifier.weight(1f))
         }
     }
 }

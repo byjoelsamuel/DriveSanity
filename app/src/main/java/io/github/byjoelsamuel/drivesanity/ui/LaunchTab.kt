@@ -36,10 +36,7 @@ fun LaunchTab(s: Snapshot, units: Units) {
     var countdown by remember { mutableStateOf(Prefs.launchCountdown(ctx)) }
     fun sec(ms: Long?) = if (ms == null) "–" else "%.2f s".format(java.util.Locale.US, ms / 1000.0)
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(12.dp))
-        Text("0–60", style = MaterialTheme.typography.titleLarge, color = Ui.fg)
-
+    TabScreen("0–60") {
         SectionTitle("Timer")
         InfoCard {
             Text(
@@ -111,6 +108,5 @@ fun LaunchTab(s: Snapshot, units: Units) {
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-        Spacer(Modifier.height(24.dp))
     }
 }

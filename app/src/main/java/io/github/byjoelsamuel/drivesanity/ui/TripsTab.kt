@@ -49,12 +49,7 @@ fun TripsTab(units: Units, recordings: List<File>, tick: Long, actions: PhoneAct
     }
     val showing = open?.takeIf { it.exists() }
 
-    if (showing == null) Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-    ) {
-        Spacer(Modifier.height(12.dp))
-        Text("Trips", style = MaterialTheme.typography.titleLarge, color = Ui.fg)
-
+    if (showing == null) TabScreen("Trips") {
         SectionTitle("This trip")
         InfoCard {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -109,7 +104,6 @@ fun TripsTab(units: Units, recordings: List<File>, tick: Long, actions: PhoneAct
                 RecordingCard(f, units, onOpen = { open = f }, onShare = { actions.share(f) }, onDelete = { deleting = f })
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
 
     if (confirmReset) {

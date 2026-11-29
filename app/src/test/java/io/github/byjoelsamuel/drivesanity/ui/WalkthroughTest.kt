@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -155,18 +157,18 @@ class WalkthroughTest {
         shot("phone-2-drive-demo")
         shot("phone-2-drive-demo-full", 2300)
 
-        rule.onAllNodesWithText("0–60").onLast().performClick()
+        rule.onNodeWithTag("tab:0–60").performClick()
         shot("phone-3-launch")
         // The 0–60 result can be turned into a picture.
         rule.onNodeWithText("Make a picture").performClick()
         rule.mainClock.advanceTimeBy(800)
         shot("phone-3-launch-full", 2600)
 
-        rule.onAllNodesWithText("Trips").onFirst().performClick()
+        rule.onNodeWithTag("tab:Trips").performClick()
         shot("phone-4-trips-empty")
 
         // Record a short trip, then look at Trips and open it.
-        rule.onAllNodesWithText("Home").onFirst().performClick()
+        rule.onNodeWithTag("tab:Home").performClick()
         rule.waitForIdle()
         record(true)
         drive(70)
@@ -178,10 +180,10 @@ class WalkthroughTest {
         rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText("Start recording").assertExists()
         drive(2)
-        rule.onAllNodesWithText("Settings").onFirst().performClick()
+        rule.onNodeWithTag("tab:Settings").performClick()
         rule.mainClock.advanceTimeBy(600)
         rule.onNodeWithText("Tap to check the car").assertExists() // codes are only read when asked for
-        rule.onAllNodesWithText("Trips").onFirst().performClick()
+        rule.onNodeWithTag("tab:Trips").performClick()
         drive(2)
         shot("phone-6-trips-one")
         shot("phone-6-trips-one-full", 1800)
@@ -190,7 +192,7 @@ class WalkthroughTest {
         rule.onNodeWithText("Open").performClick()
         drive(2)
         rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithText("‹ Trips").assertExists()
+        rule.onNodeWithContentDescription("Back").assertExists()
         shot("phone-7-trip-detail-full", 2600)
     }
 
@@ -240,12 +242,12 @@ class WalkthroughTest {
         rule.onNodeWithText("Start recording").performClick()
         rule.mainClock.advanceTimeBy(300)
         org.junit.Assert.assertEquals(listOf("calibrate", "navigate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
-        rule.onAllNodesWithText("Settings").onFirst().performClick()
+        rule.onNodeWithTag("tab:Settings").performClick()
         rule.mainClock.advanceTimeBy(600)
         rule.onNodeWithText("Car and sensors", ignoreCase = true).assertExists()
 
         // 0–60: the countdown switch brings up the Start button, and both buttons press.
-        rule.onAllNodesWithText("0–60").onLast().performClick()
+        rule.onNodeWithTag("tab:0–60").performClick()
         rule.mainClock.advanceTimeBy(600)
         rule.onNodeWithText("On").performClick()
         rule.mainClock.advanceTimeBy(300)
@@ -262,7 +264,7 @@ class WalkthroughTest {
         record(true)
         drive(20) // long enough to be kept
         record(false)
-        rule.onAllNodesWithText("Trips").onFirst().performClick()
+        rule.onNodeWithTag("tab:Trips").performClick()
         drive(2)
         rule.mainClock.advanceTimeBy(1200)
         rule.onNodeWithText("Reset trip").performClick()

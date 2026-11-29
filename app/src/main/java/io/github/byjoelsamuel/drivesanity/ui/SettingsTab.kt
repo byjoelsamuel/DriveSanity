@@ -209,13 +209,8 @@ private fun <T> tween() = androidx.compose.animation.core.tween<T>(durationMilli
 
 @Composable
 private fun PageFrame(title: String, onBack: () -> Unit, bottomRoom: Boolean, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        PageHeader(title, onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp)) {
-            Spacer(Modifier.height(4.dp))
-            content()
-            Spacer(Modifier.height(if (bottomRoom) 110.dp else 32.dp))
-        }
+    NavPage(title, backLabel = "Settings", onBack = onBack, bottomPadding = if (bottomRoom) 110.dp else Space.xxl) {
+        content()
     }
 }
 
@@ -241,10 +236,8 @@ private fun Home(
     val access = MediaWatcher.hasAccess(ctx)
     var confirmReset by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(14.dp))
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, color = Ui.fg, modifier = Modifier.padding(start = 4.dp))
-        Spacer(Modifier.height(14.dp))
+    TabScreen("Settings", bottomPadding = if (draft.dirty) 120.dp else Space.xxl) {
+        Spacer(Modifier.height(Space.l))
 
         // A summary of the car and whether everything is ready.
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Ui.card) {
@@ -357,7 +350,6 @@ private fun Home(
         SettingsGroup(footer = "Puts the car, units, screens, map, alerts and startup settings back to how the app first came. Your adapter, calibration and recordings stay.") {
             SettingsRow(SettingsIcon.RESET, "Reset all settings", null, Ui.red) { confirmReset = true }
         }
-        Spacer(Modifier.height(if (draft.dirty) 120.dp else 28.dp))
     }
 
     if (confirmReset) {

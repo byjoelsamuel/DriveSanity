@@ -54,20 +54,16 @@ fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> U
     val session by produceState<Session?>(null, file) { value = withContext(Dispatchers.IO) { Session.read(file) } }
     var at by remember { mutableFloatStateOf(0f) } // 0..1 along the drive
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹ Trips", color = Ui.accent) }
-        }
-        Text(prettyName(file), style = MaterialTheme.typography.titleLarge, color = Ui.fg)
+    NavPage(prettyName(file), backLabel = "Trips", onBack = onBack) {
         val s = session
         if (s == null) {
             Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = Ui.dim, modifier = Modifier.padding(top = 12.dp))
-            return@Column
+            return@NavPage
         }
         if (s.points.isEmpty()) {
             Text("There's nothing in this recording.", style = MaterialTheme.typography.bodyMedium, color = Ui.dim, modifier = Modifier.padding(top = 12.dp))
             Row { TextButton(onClick = onDelete) { Text("Delete", color = Ui.clay) } }
-            return@Column
+            return@NavPage
         }
 
         SectionTitle("The drive")
@@ -120,7 +116,6 @@ fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> U
             TextButton(onClick = onShare) { Text("Share spreadsheet") }
             TextButton(onClick = onDelete) { Text("Delete", color = Ui.clay) }
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
