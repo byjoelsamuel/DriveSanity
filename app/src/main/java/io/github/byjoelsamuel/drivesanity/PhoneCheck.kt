@@ -26,7 +26,7 @@ object PhoneCheck {
     private const val PLAY = "com.android.vending"
     const val ANDROID_AUTO = "com.google.android.projection.gearhead"
     const val SHIZUKU_URL = "https://github.com/RikkaApps/Shizuku/releases/latest"
-    const val INSTALL_HELP_URL = "https://github.com/byjoelsamuel/DriveSanity#on-the-phone-and-in-the-car-android-auto"
+    const val INSTALL_HELP_URL = "https://github.com/byjoelsamuel/DriveSanity/blob/main/docs/guide/install.md#on-the-phone-and-in-the-car-android-auto"
 
     /** Whether the app was installed so Android Auto will list it (the Play mark). Null if it can't be told. */
     fun hasPlayMark(ctx: Context): Boolean? = runCatching {
