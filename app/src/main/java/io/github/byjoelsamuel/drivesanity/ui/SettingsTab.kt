@@ -580,7 +580,7 @@ private fun BatteryPage(draft: SettingsDraft) {
     }
     SettingsGroup(
         "The car's battery",
-        footer = "Asking a car questions keeps its computers awake, which drains the battery and can stop a dashcam from going into parking mode. With this on, the app stops asking once the engine has been off for a little while and only reads the adapter's own voltage, then wakes when you open the app, drive off, or the voltage shows the engine running. Leave it on.",
+        footer = "Asking a car questions keeps its computers awake, which drains the battery and can stop a dashcam from going into parking mode. With this on, the app stops asking once the engine has been off for 2 minutes and only reads the adapter's own voltage, then wakes when you open the app, drive off, or the voltage shows the engine running. Leave it on.",
     ) {
         SwitchRow("Let the car sleep", "Stop asking once the engine is off", v.letCarSleep) { on -> draft.edit { it.copy(letCarSleep = on) } }
     }
@@ -607,7 +607,7 @@ private fun BatteryPage(draft: SettingsDraft) {
 @Composable
 private fun ScreensPage(draft: SettingsDraft) {
     val layout = draft.values.layout
-    SettingsGroup(footer = "What Android Auto shows. The phone always uses this app view. In the car, the \"Screens\" button on the top row lists them.") {
+    SettingsGroup(footer = "What Android Auto shows. The phone app keeps its own layout. In the car, the \"Screens\" button on the top row lists them.") {
         Prefs.Layout.entries.forEachIndexed { i, l ->
             if (i > 0) RowDivider()
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
@@ -625,7 +625,7 @@ private fun ScreensPage(draft: SettingsDraft) {
 }
 
 private fun layoutNote(l: Prefs.Layout) = when (l) {
-    Prefs.Layout.GAUGES -> "Bar gauges for RPM, throttle, coolant and fuel, a huge gear number, speed, g-force and tire pressures."
+    Prefs.Layout.GAUGES -> "Bar gauges for RPM, throttle, coolant and fuel, a huge gear number, speed and tire pressures."
     Prefs.Layout.MAP -> "A live map with directions on the left, and what's playing on the right. No gauges."
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
@@ -676,7 +676,7 @@ private fun MirrorGroup(actions: PhoneActions) {
         "Google Maps on the car screen (experimental)",
         footer = "Copies the phone's screen to the car's Google Maps screen. It's view-only: taps on the car can't reach Google Maps, so search and change the route on the phone. " +
             "When Android asks what to share, choose \"A single app\" and Google Maps, not the whole screen, or your notifications and messages would show on the car screen too. " +
-            "Android shows its own recording indicator while this runs, and Google Maps has to stay open on the phone. Turn the phone sideways to fill the car screen; held upright, the picture is a narrow strip. Only use it while parked or as a passenger-set route, and keep your eyes on the road.",
+            "Android shows its own recording indicator while this runs, and Google Maps has to stay open on the phone. Turn the phone sideways to fill the car screen; held upright, the picture is a narrow strip. Set it up while parked, or have a passenger set the route, and keep your eyes on the road.",
     ) {
         GroupBody {
             Text(
@@ -721,14 +721,14 @@ private fun StartupPage(draft: SettingsDraft, actions: PhoneActions) {
     val mode = v.sound
     SettingsGroup(
         "Sound",
-        footer = "Reader is a real recording (credited under About). Chime is a sound I made in the same spirit. Or choose any sound file of your own under My file.",
+        footer = "Reader is a real recording (credited under About). Chime is a short synthesised tone in the same style. My file plays any sound file you choose.",
     ) {
         GroupBody {
             Text(
                 when (mode) {
                     StartupSoundMode.OFF -> "No sound."
                     StartupSoundMode.READER -> "A recording of a Japanese Toyota ETC card reader switching on. In the car it plays through the speakers."
-                    StartupSoundMode.CHIME -> "A short rising chime, in the spirit of a Japanese ETC card reader. In the car it plays through the speakers."
+                    StartupSoundMode.CHIME -> "A short synthesised rising chime, in the style of a Japanese ETC card reader. In the car it plays through the speakers."
                     StartupSoundMode.VOICE -> "The chime, then \"ETC card inserted\" in Japanese, spoken by your phone's Japanese voice if it has one. Without one you just get the chime."
                     StartupSoundMode.CUSTOM -> if (Prefs.customSound(ctx) == null) "Choose a sound file below." else "Plays the sound file you chose."
                 },
@@ -777,7 +777,7 @@ private fun MusicPage(tick: Long) {
     SettingsGroup("How it works") {
         GroupBody {
             Text(
-                "The Music screen shows what's playing in YouTube Music or any other music app, with the cover, the app's icon and a backdrop in the cover's colours. To read it, Android needs you to allow DriveSanity under notification access. The app only looks at what's playing: it doesn't read, keep or send your notifications.",
+                "The Music screen shows what's playing in YouTube Music or any other music app, with the cover, the app's icon and a backdrop in the cover's colours. To read it, Android needs you to allow DriveSanity under notification access. The app looks only at what's playing and, with Google Maps directions on, at Google Maps' navigation notification. It doesn't keep or send your notifications.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Ui.dim,
             )
@@ -810,7 +810,7 @@ private fun StoragePage(actions: PhoneActions) {
     val tiles = remember(rev) { Tiles.cacheBytes(ctx) }
     val recording = DriveEngine.recordingFile
 
-    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits and the check for a new version.") {
+    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits and app updates.") {
         StorageRow("Trips", "${trips.size} recorded · ${bytesText(trips.sumOf { it.length() })}", "Delete all", trips.isNotEmpty()) { confirm = "trips" }
         RowDivider()
         StorageRow("Raw recordings", "${raws.size} saved · ${bytesText(raws.sumOf { it.length() })}", "Delete all", raws.isNotEmpty() && !RawRecorder.on) { confirm = "raw" }
@@ -884,7 +884,7 @@ private fun DemoPage(s: Snapshot, tick: Long, actions: PhoneActions) {
     SettingsGroup("Raw recording") {
         GroupBody {
             Text(
-                "Writes everything the GPS, the motion sensor and the adapter report into a small file you can send me for a bug report, or play back as a demo. It's off until you start it.",
+                "Writes everything the GPS, the motion sensor and the adapter report into a small file you can attach to a bug report, or play back as a demo. It's off until you start it.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Ui.dim,
             )
@@ -970,7 +970,7 @@ private fun obdSentence(): String {
     return when (st.link) {
         Obd.Link.OFF -> "Not running."
         Obd.Link.NOT_SET -> "No adapter chosen yet."
-        Obd.Link.NO_PERMISSION -> "Needs the Nearby devices permission. Tap Choose adapter."
+        Obd.Link.NO_PERMISSION -> "Needs the Nearby devices permission. Tap Choose Adapter."
         Obd.Link.BLUETOOTH_OFF -> "Bluetooth is off."
         Obd.Link.CONNECTING -> "Connecting to ${st.detail}…"
         Obd.Link.LIVE -> "Connected: ${st.detail}"
@@ -988,7 +988,7 @@ private fun UpdatesGroup() {
     var auto by remember { mutableStateOf(Prefs.autoUpdateCheck(ctx)) }
     SettingsGroup(
         "Updates",
-        footer = "Looking only asks GitHub for the latest release's details. Nothing about you or the car is sent.",
+        footer = "Checking for updates only asks GitHub for the latest release's details. Nothing about you or the car is sent.",
     ) {
         GroupBody {
             Text(
