@@ -158,11 +158,15 @@ fun SwitchRow(title: String, detail: String? = null, checked: Boolean, onChange:
 
 /** A row where one of several is picked: a filled dot beside the chosen one. */
 @Composable
-fun ChoiceRow(title: String, detail: String? = null, selected: Boolean, onClick: () -> Unit) {
+fun ChoiceRow(title: String, detail: String? = null, selected: Boolean, leading: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = Space.l, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(Space.m))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = Type.body, color = Ui.label)
             if (detail != null) Text(detail, style = Type.footnote, color = Ui.secondaryLabel)
@@ -172,6 +176,12 @@ fun ChoiceRow(title: String, detail: String? = null, selected: Boolean, onClick:
             if (selected) Checkmark(Ui.tint)
         }
     }
+}
+
+/** A round sample of a car-screen colour preset, for the start of a choice row. */
+@Composable
+fun ThemeSwatch(theme: io.github.byjoelsamuel.drivesanity.CarTheme) {
+    Box(Modifier.size(26.dp).clip(CircleShape).background(Color(theme.light)))
 }
 
 /** The tick beside the chosen row. */

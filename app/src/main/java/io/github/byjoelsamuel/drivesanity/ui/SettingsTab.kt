@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.byjoelsamuel.drivesanity.BuildConfig
 import io.github.byjoelsamuel.drivesanity.CarProfiles
+import io.github.byjoelsamuel.drivesanity.CarTheme
 import io.github.byjoelsamuel.drivesanity.DashView
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.PhoneCheck
@@ -612,19 +613,29 @@ private fun ScreensPage(draft: SettingsDraft) {
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
         }
     }
+    val theme = draft.values.theme
+    SettingsGroup("Colours", footer = "The lights on the car screens: the rev bar, the gauge bars and the highlights. Warnings stay amber and red in every colour.") {
+        CarTheme.entries.forEachIndexed { i, t ->
+            if (i > 0) RowDivider()
+            ChoiceRow(t.title, null, t == theme, leading = { ThemeSwatch(t) }) { draft.edit { it.copy(theme = t) } }
+        }
+    }
     SettingsGroup("Preview") {
-        // Shows the screen you've just tapped, even before it's applied.
+        // Shows the screen and colour you've just tapped, even before they're applied.
         AndroidView(
             factory = { DashView(it) },
-            update = { it.layoutOverride = layout },
+            update = {
+                it.layoutOverride = layout
+                it.themeOverride = theme
+            },
             modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(20.dp)),
         )
     }
     ResetGroup(draft, SettingsDraft.Group.SCREEN)
 }
 
-private fun layoutNote(l: Prefs.Layout) = when (l) {
-    Prefs.Layout.GAUGES -> "Bar gauges for RPM, throttle, coolant and fuel, a huge gear number, speed and tire pressures."
+internal fun layoutNote(l: Prefs.Layout) = when (l) {
+    Prefs.Layout.GAUGES -> "After the GR86's track mode: a rev bar lit in your colour, a big gear and speed, oil and coolant beside them, and throttle, fuel, battery, trip and economy along the bottom."
     Prefs.Layout.MAP -> "A live map with directions on the left, and what's playing on the right. No gauges."
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
@@ -773,7 +784,7 @@ private fun StoragePage(actions: PhoneActions) {
     val tiles = remember(rev) { Tiles.cacheBytes(ctx) }
     val recording = DriveEngine.recordingFile
 
-    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits and app updates.") {
+    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits, the weather on the Clock screen and app updates.") {
         StorageRow("Trips", "${trips.size} recorded · ${bytesText(trips.sumOf { it.length() })}", "Delete all", trips.isNotEmpty()) { confirm = "trips" }
         RowDivider()
         StorageRow("Raw recordings", "${raws.size} saved · ${bytesText(raws.sumOf { it.length() })}", "Delete all", raws.isNotEmpty() && !RawRecorder.on) { confirm = "raw" }
@@ -908,7 +919,7 @@ private fun AboutPage() {
     SettingsGroup("Credits") {
         GroupBody {
             Text(
-                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass. Font: Poppins (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
+                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0). Font: Poppins (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Ui.dim,
             )
