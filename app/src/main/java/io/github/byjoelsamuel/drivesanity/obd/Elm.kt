@@ -28,7 +28,8 @@ enum class Pid(val code: Int, val bytes: Int, private val decode: (IntArray) -> 
     MAF(0x10, 2, { (it[0] * 256 + it[1]) / 100f }),       // g/s of air
     RUNTIME(0x1F, 2, { (it[0] * 256 + it[1]).toFloat() }), // seconds since the engine started
     LAMBDA(0x44, 2, { (it[0] * 256 + it[1]) / 32768f }),  // commanded air/fuel, 1.0 = ideal
-    AMBIENT(0x46, 1, { it[0] - 40f });                    // °C outside
+    AMBIENT(0x46, 1, { it[0] - 40f }),                    // °C outside
+    OIL(0x5C, 1, { it[0] - 40f });                        // °C engine oil, on cars that report it
 
     val command get() = "01%02X".format(code)
 

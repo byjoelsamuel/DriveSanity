@@ -1,0 +1,102 @@
+package io.github.byjoelsamuel.drivesanity
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.RectF
+import androidx.test.core.app.ApplicationProvider
+import io.github.byjoelsamuel.drivesanity.demo.Demo
+import io.github.byjoelsamuel.drivesanity.map.LatLon
+import io.github.byjoelsamuel.drivesanity.nav.Weather
+import java.io.File
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The Clock screen, its weather, and the colour presets of the car screens' lights. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class ClockAndThemesTest {
+    private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
+
+    // A trimmed answer from Open-Meteo, as it comes back for a place in local time.
+    private val sample = """
+        {"current":{"time":"2026-12-01T14:15","temperature_2m":8.4,"weather_code":2},
+         "hourly":{"time":["2026-12-01T13:00","2026-12-01T14:00","2026-12-01T15:00","2026-12-01T16:00","2026-12-01T17:00","2026-12-01T18:00","2026-12-01T19:00","2026-12-01T20:00"],
+                   "temperature_2m":[8.0,8.4,8.1,7.2,6.0,5.1,4.4,3.9],
+                   "weather_code":[1,2,3,61,61,3,0,0]},
+         "daily":{"temperature_2m_max":[9.2,7.5],"temperature_2m_min":[2.1,1.0]}}
+    """.trimIndent()
+
+    @After
+    fun tidy() {
+        Weather.setForTest(null)
+        Prefs.setCarTheme(ctx, CarTheme.CLASSIC)
+        Prefs.setLayout(ctx, Prefs.Layout.GAUGES)
+        Demo.stop()
+    }
+
+    @Test
+    fun theForecastIsReadFromOpenMeteo() {
+        val f = Weather.parse(sample, nowMs = 1_000)
+        assertNotNull(f)
+        f!!
+        assertEquals(8.4f, f.tempC, 0.01f)
+        assertEquals("Partly cloudy", Weather.words(f.code))
+        assertEquals(9.2f, f.highC!!, 0.01f)
+        assertEquals(2.1f, f.lowC!!, 0.01f)
+        // The next six hours start after the current one.
+        assertEquals(listOf(15, 16, 17, 18, 19, 20), f.hours.map { it.hour })
+        assertEquals("Rain", Weather.words(f.hours[1].code))
+        assertNull("not a forecast", Weather.parse("{\"error\":true}", 1_000))
+    }
+
+    @Test
+    fun onlyARoundedPositionIsSent() {
+        val url = Weather.url(LatLon(34.0522342, -118.2436849))
+        assertTrue(url, url.startsWith("https://api.open-meteo.com/v1/forecast?latitude=34.05&longitude=-118.24&"))
+    }
+
+    @Test
+    fun theSixPresetsChangeTheLightsButNotTheWarnings() {
+        assertEquals(6, CarTheme.entries.size)
+        assertEquals(CarTheme.CLASSIC, Prefs.carTheme(ctx)) // today's look until another is chosen
+        Prefs.setCarTheme(ctx, CarTheme.GR86)
+        assertEquals(CarTheme.GR86.light, Colors.LIGHT)
+        assertEquals(CarTheme.GR86.light, Colors.revLight(Revs.REDLINE * 0.5f))
+        assertEquals(Colors.RED, Colors.revLight(Revs.REDLINE)) // the redline is red in every preset
+        Prefs.setCarTheme(ctx, CarTheme.ICE)
+        assertEquals(CarTheme.ICE.light, Colors.revLight(Revs.REDLINE * 0.5f))
+    }
+
+    @Test
+    fun theClockAndGaugesScreensDrawInEveryPresetAndSize() {
+        Weather.setForTest(Weather.parse(sample, System.currentTimeMillis()))
+        Demo.start(ctx)
+        // Let the demo drive for a while, so the screens have revs, speed and temperatures to show.
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(40))
+        val painter = DashPainter(ctx)
+        for (theme in listOf(CarTheme.CLASSIC, CarTheme.GR86)) {
+            Prefs.setCarTheme(ctx, theme)
+            for ((w, h) in listOf(1280 to 480, 1920 to 720, 900 to 1600)) {
+                for (layout in listOf(Prefs.Layout.CLOCK, Prefs.Layout.GAUGES)) {
+                    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    val r = RectF(0f, 0f, w.toFloat(), h.toFloat())
+                    repeat(3) { painter.draw(Canvas(bmp), r, DriveEngine.snapshot(), Prefs.units(ctx), layout, r) }
+                    System.getenv("SHOTS_DIR")?.let { dir ->
+                        File(dir).mkdirs()
+                        File(dir, "theme-${theme.name.lowercase()}-${layout.name.lowercase()}-${w}x$h.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    }
+                }
+            }
+        }
+    }
+}

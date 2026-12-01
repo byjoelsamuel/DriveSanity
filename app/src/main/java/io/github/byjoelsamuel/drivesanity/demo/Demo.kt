@@ -70,7 +70,14 @@ object Demo {
 
     private fun apply(e: RawEvent) {
         when (e) {
-            is RawEvent.Obd -> Obd.inject(e.name, e.value)
+            is RawEvent.Obd -> {
+                Obd.inject(e.name, e.value)
+                // The recorded demo has no oil or outside temperature, so make up steady ones that follow the coolant.
+                if (e.name == "coolant") {
+                    Obd.inject("oil", e.value + 6f)
+                    Obd.inject("ambient", 17f)
+                }
+            }
             is RawEvent.G -> DriveEngine.demoG(e.lon, e.lat)
             is RawEvent.Fix -> {
                 val loc = Location("demo").apply {
