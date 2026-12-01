@@ -59,6 +59,7 @@ import io.github.byjoelsamuel.drivesanity.Alerts
 import io.github.byjoelsamuel.drivesanity.BrakeLevel
 import io.github.byjoelsamuel.drivesanity.BuildConfig
 import io.github.byjoelsamuel.drivesanity.CarProfiles
+import io.github.byjoelsamuel.drivesanity.CarTheme
 import io.github.byjoelsamuel.drivesanity.Colors
 import io.github.byjoelsamuel.drivesanity.DashView
 import io.github.byjoelsamuel.drivesanity.DriveEngine
@@ -151,6 +152,7 @@ private fun CarScreenCard(actions: PhoneActions) {
     val ctx = LocalContext.current
     val current = Prefs.layout(ctx)
     var picking by remember { mutableStateOf(false) }
+    var pickingColour by remember { mutableStateOf(false) }
     SectionTitle("On the car screen")
     Surface(Modifier.fillMaxWidth(), shape = CardShape, color = Ui.groupedCell) {
         Column {
@@ -160,10 +162,12 @@ private fun CarScreenCard(actions: PhoneActions) {
             )
             RowDivider(indent = Space.l)
             ValueRow("Screen", current.title, onClick = { picking = true })
+            RowDivider(indent = Space.l)
+            ValueRow("Colours", Prefs.carTheme(ctx).title, onClick = { pickingColour = true })
         }
     }
     Text(
-        "Android Auto shows this. The car's Screens button changes it too.",
+        "Android Auto shows this. The car's Screens button changes the screen too.",
         style = Type.footnote,
         color = Ui.secondaryLabel,
         modifier = Modifier.padding(start = Space.l, end = Space.l, top = 6.dp),
@@ -174,9 +178,24 @@ private fun CarScreenCard(actions: PhoneActions) {
             Column(Modifier.padding(bottom = Space.xl)) {
                 Prefs.Layout.entries.forEachIndexed { i, l ->
                     if (i > 0) RowDivider(indent = Space.l)
-                    ChoiceRow(l.title, null, selected = l == current) {
+                    ChoiceRow(l.title, layoutNote(l), selected = l == current) {
                         actions.setCarLayout(l)
                         picking = false
+                    }
+                }
+            }
+        }
+    }
+    if (pickingColour) {
+        val theme = Prefs.carTheme(ctx)
+        ModalBottomSheet(onDismissRequest = { pickingColour = false }, containerColor = Ui.card) {
+            Text("Colours", style = Type.headline, color = Ui.label, modifier = Modifier.padding(start = Space.l, bottom = Space.s))
+            Column(Modifier.padding(bottom = Space.xl)) {
+                CarTheme.entries.forEachIndexed { i, t ->
+                    if (i > 0) RowDivider(indent = Space.l)
+                    ChoiceRow(t.title, null, selected = t == theme, leading = { ThemeSwatch(t) }) {
+                        Prefs.setCarTheme(ctx, t)
+                        pickingColour = false
                     }
                 }
             }

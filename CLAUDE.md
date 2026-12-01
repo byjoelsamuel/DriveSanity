@@ -15,12 +15,13 @@ car screens, for a Mazda3. Read `README.md` for what it does; this file is for w
 
 ## Where things are (`app/src/main/java/io/github/byjoelsamuel/drivesanity/`)
 - `DashPainter` picks a screen by `Prefs.Layout`; each screen is a Canvas painter (`GaugesPainter`, `ClusterPainter`
-  for map/launch/music, `MusicPainter`, `DiagPainter`, `RetroPainter`, `LaunchPainter`). Painters take the safe area `r` and the
+  for map/launch/music, `MusicPainter`, `DiagPainter`, `RetroPainter`, `LaunchPainter`, `ClockPainter`). The lights' colour comes from
+  `CarTheme` (six presets, `Colors.LIGHT`); warnings use `Colors.SAND`/`RED` in every preset. Painters take the safe area `r` and the
   whole surface `full`.
 - `car/` is the Android Auto side (`DashScreen` draws onto the surface and builds the buttons). `ui/` is the phone app
   (Compose); settings are staged in `SettingsDraft` and only take effect on Apply.
 - `DriveEngine` (GPS, sensors, recording), `obd/` (read-only OBD2 over Bluetooth; `CommandGuard` blocks anything that writes),
-  `map/` and `nav/` (OpenStreetMap tiles, routing, search, Google Maps notification reader), `media/`, `update/` (in-app updates).
+  `map/` and `nav/` (OpenStreetMap tiles, routing, search, Google Maps notification reader, Open-Meteo weather), `media/`, `update/` (in-app updates).
 - A new car screen means a `Prefs.Layout` entry, a `DashPainter` branch, a line in `ScreenPickerScreen.blurb` and
   `SettingsTab.layoutNote`, and the README; the walkthrough test then draws it automatically.
 

@@ -52,16 +52,16 @@ class LaunchPainter(context: Context) {
         val (big, sub) = when {
             l == null || s.speedMps == null -> Triple("–", Colors.DIM, h * 0.3f) to "Waiting for the car's speed"
             else -> when (l.phase) {
-                Phase.READY -> Triple("READY", Colors.GOOD, h * 0.3f) to if (countdownOn) "Press Start 3-2-1, then go" else "Floor it when you're ready"
+                Phase.READY -> Triple("READY", Colors.LIGHT, h * 0.3f) to if (countdownOn) "Press Start 3-2-1, then go" else "Floor it when you're ready"
                 Phase.COUNTDOWN -> {
                     val col = when (l.count) { 3 -> Colors.SAND; 2 -> Colors.CLAY; else -> Colors.RED }
                     Triple((l.count ?: 3).toString(), col, h * (0.42f - 0.08f * l.frac)) to "Get ready"
                 }
-                Phase.GO -> Triple("GO", Colors.GOOD, h * 0.4f) to ""
+                Phase.GO -> Triple("GO", Colors.LIGHT, h * 0.4f) to ""
                 Phase.RUNNING -> Triple(secs(l.liveMs), PALE, h * 0.36f) to "${units.speed(s.speedMps).roundToInt()} ${units.label}"
                 Phase.DONE -> {
                     val t = if (metric) l.to100Ms else l.to60Ms
-                    Triple(if (t != null) secs(t) else "–", if (t != null) Colors.GOOD else Colors.DIM, h * 0.36f) to
+                    Triple(if (t != null) secs(t) else "–", if (t != null) Colors.LIGHT else Colors.DIM, h * 0.36f) to
                         (if (t != null) "${if (metric) "0–100 km/h" else "0–60 mph"}, done" else "Didn't get to ${if (metric) "100 km/h" else "60 mph"}")
                 }
                 Phase.MOVING -> Triple("STOP TO ARM", Colors.DIM, h * 0.17f) to "Come to a stop, then go"
@@ -86,7 +86,7 @@ class LaunchPainter(context: Context) {
         val bottom = r.top + h * 0.705f
         for (i in 0 until n) {
             val part = (f * n - i).coerceIn(0f, 1f)
-            val on = Colors.mix(Colors.GOOD, Colors.SAND, i / n.toFloat())
+            val on = Colors.mix(Colors.LIGHT, Colors.SAND, i / n.toFloat())
             fill.color = if (part >= 0.98f) on else if (part > 0.02f) Colors.mix(Colors.GRID, on, part) else Colors.GRID
             val x = barL + i * pitch
             c.drawRect(x + pitch * 0.2f, top, x + pitch * 0.8f, bottom, fill)

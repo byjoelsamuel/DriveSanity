@@ -88,7 +88,7 @@ class ClusterPainter(context: Context) {
             cool == null -> Colors.DIM
             cool > 105f -> Colors.RED
             cool < 60f -> Colors.ACCENT // still cold: go easy
-            else -> Colors.GOOD
+            else -> Colors.LIGHT
         }
         barRow(c, row(2), "COOLANT", tempText(cool, units), cool?.let { (it - 40f) / 80f }, 14, { coolColor })
         val fuel = s.fuelPct
@@ -96,7 +96,7 @@ class ClusterPainter(context: Context) {
             fuel == null -> Colors.DIM
             fuel < 12.5f -> Colors.RED
             fuel < 25f -> Colors.SAND
-            else -> Colors.GOOD
+            else -> Colors.LIGHT
         }
         if (fuel != null) {
             barRow(c, row(3), "FUEL", "${fuel.roundToInt()}%", fuel / 100f, 14, { fuelColor })
@@ -124,7 +124,7 @@ class ClusterPainter(context: Context) {
             v == null -> Colors.DIM
             v < 11.8f || v > 15.2f -> Colors.RED
             v < 12.2f -> Colors.SAND
-            else -> Colors.GOOD
+            else -> Colors.LIGHT
         }
         barRow(c, row(0), "BATTERY", v?.let { "%.1f V".format(it) } ?: "–", v?.let { (it - 11f) / 4.5f }, 14, { voltColor })
         barRow(c, row(1), "INTAKE", tempText(s.intakeC, units), s.intakeC?.let { (it + 10f) / 70f }, 14, ::rampColor)
@@ -206,7 +206,7 @@ class ClusterPainter(context: Context) {
 
     /** Sage while it's easy, then sand, clay and red as it climbs. */
     private fun rampColor(f: Float) = when {
-        f < 0.62f -> Colors.GOOD
+        f < 0.62f -> Colors.LIGHT
         f < 0.85f -> Colors.SAND
         f < 0.95f -> Colors.CLAY
         else -> Colors.RED
@@ -216,7 +216,7 @@ class ClusterPainter(context: Context) {
         // Sage up to about 70 % of the redline, then sand, clay and red.
         val rpm = f * Revs.MAX
         return when {
-            rpm < Revs.REDLINE * 0.71f -> Colors.GOOD
+            rpm < Revs.REDLINE * 0.71f -> Colors.LIGHT
             rpm < Revs.REDLINE * 0.95f -> Colors.SAND
             rpm < Revs.REDLINE -> Colors.CLAY
             else -> Colors.RED
