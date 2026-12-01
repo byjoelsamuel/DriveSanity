@@ -55,9 +55,23 @@ object Prefs {
         DIAG("OBD2"),
         LAUNCH("0–60"),
         MUSIC("Music"),
-        MIRROR("Google Maps");
+        CLOCK("Clock");
 
         val next get() = entries[(ordinal + 1) % entries.size]
+    }
+
+    @Volatile private var theme: CarTheme? = null
+
+    /** The colour preset of the car screens' lights. */
+    fun carTheme(ctx: Context): CarTheme = theme ?: run {
+        val saved = prefs(ctx).getString("car_theme", null)
+        (CarTheme.entries.firstOrNull { it.name == saved } ?: CarTheme.CLASSIC).also { theme = it }
+    }
+
+    fun setCarTheme(ctx: Context, t: CarTheme) {
+        theme = t
+        CarTheme.current = t
+        prefs(ctx).edit().putString("car_theme", t.name).apply()
     }
 
     @Volatile private var layout: Layout? = null

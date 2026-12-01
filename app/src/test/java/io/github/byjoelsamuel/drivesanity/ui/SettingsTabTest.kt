@@ -108,22 +108,6 @@ class SettingsTabTest {
     }
 
     @Test
-    fun googleMapsCanBeSharedAndStoppedFromItsPage() {
-        show()
-        rule.onAllNodesWithText("Google Maps directions").onFirst().performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Not sharing.").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Share Google Maps").performScrollTo().performClick()
-        assertTrue("startMapMirror" in called)
-        shot("page-google-maps-sharing-off")
-        io.github.byjoelsamuel.drivesanity.mirror.MapMirror.state = io.github.byjoelsamuel.drivesanity.mirror.MapMirror.State.Sharing(0)
-        rule.waitForIdle()
-        rule.onNodeWithText("Stop Sharing").performScrollTo().performClick()
-        assertTrue("stopMapMirror" in called)
-        io.github.byjoelsamuel.drivesanity.mirror.MapMirror.state = io.github.byjoelsamuel.drivesanity.mirror.MapMirror.State.Off
-    }
-
-    @Test
     fun systemBackReturnsToTheList() {
         show()
         rule.onNodeWithText("Units").performClick()

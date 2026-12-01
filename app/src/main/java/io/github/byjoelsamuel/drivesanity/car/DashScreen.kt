@@ -32,7 +32,6 @@ import io.github.byjoelsamuel.drivesanity.RetroPainter
 import io.github.byjoelsamuel.drivesanity.StartupPainter
 import io.github.byjoelsamuel.drivesanity.StartupSound
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
-import io.github.byjoelsamuel.drivesanity.mirror.MapMirror
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.track.Launch
 
@@ -103,13 +102,11 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         val onDiag = now == Prefs.Layout.DIAG
         val onLaunch = now == Prefs.Layout.LAUNCH
         val onMap = now == Prefs.Layout.MAP
-        val onMirror = now == Prefs.Layout.MIRROR && MapMirror.state is MapMirror.State.Sharing
         val countdown = Prefs.launchCountdown(carContext)
         val first = Action.Builder()
             .setTitle(
                 when {
                     onMap -> "Search"
-                    onMirror -> "Stop sharing"
                     onDiag -> "Read codes"
                     onLaunch -> if (countdown) "Start 3-2-1" else "Clear run"
                     DriveEngine.snapshot().calibrating -> "Calibrating…"
@@ -117,10 +114,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
                 },
             )
             .setOnClickListener {
-                if (onMirror) {
-                    MapMirror.stop(carContext)
-                    CarToast.makeText(carContext, "Stopped sharing Google Maps", CarToast.LENGTH_SHORT).show()
-                } else if (onMap) {
+                if (onMap) {
                     // The map has no gauges to calibrate; its first button is "Where to?" (keyboard and voice).
                     screenManager.push(SearchScreen(carContext))
                 } else if (onDiag) {

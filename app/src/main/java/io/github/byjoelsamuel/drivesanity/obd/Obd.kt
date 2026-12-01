@@ -183,6 +183,8 @@ object Obd {
     val speedLiveKmh get() = value("speed", 1_200)
     val coolantC get() = value("coolant", 15_000)
     val intakeC get() = value("intake", 15_000)
+    val oilC get() = value("oil", 30_000)
+    val ambientC get() = value("ambient", 60_000)
     val throttlePct get() = value("throttle")
 
     // The pedal: the car's own pedal reading when it has one, otherwise the throttle valve rescaled.
@@ -356,6 +358,9 @@ object Obd {
             if (now >= slowAt) {
                 put("fuel", tolerate { s.read(Pid.FUEL) })
                 put("volts", tolerate { s.volts() })
+                // Oil and outside temperature change slowly, so every 10 s is plenty; only on cars that report them.
+                if (s.supports(Pid.OIL)) put("oil", tolerate { s.read(Pid.OIL) })
+                if (s.supports(Pid.AMBIENT)) put("ambient", tolerate { s.read(Pid.AMBIENT) })
                 slowAt = now + 10_000
             }
             // Fault codes are read when someone asks (the Read codes button), never by themselves.
