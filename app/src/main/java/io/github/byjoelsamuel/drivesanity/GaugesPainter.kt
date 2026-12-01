@@ -13,13 +13,14 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The first car screen, "Gauges", built like a sports car's display and with no round dials:
+ * The first car screen, "Gauges", after the track mode of the Toyota GR86's digital cluster, with no round dials:
  *
- *   - across the top, one long rev bar of leaning ticks that grow taller towards the redline, with a
- *     marker that holds the highest recent revs;
- *   - in the middle, the gear in a leaning frame, a very large speed, and the trip and fuel economy;
- *   - along the bottom, the throttle and the engine load as two wide bars, then the coolant, intake,
- *     battery, fuel and tire pressures in a row.
+ *   - across the top, one long rev bar of leaning ticks that grow taller towards the redline, lit in the chosen
+ *     colour preset and turning red near the redline, with a marker that holds the highest recent revs;
+ *   - in the middle, the gear in a leaning frame, a very large speed, and the oil and coolant temperatures;
+ *   - along the bottom, the throttle as a wide bar, then fuel, battery, trip and fuel economy.
+ *
+ * Labels are large and few, so it can be read at a glance in daylight.
  *
  * Everything on it comes from the car (OBD2) and the GPS speed, none of it from the phone's motion sensor.
  *
@@ -78,7 +79,7 @@ class GaugesPainter(context: Context) {
         val sideW = w * 0.24f
         gear(c, RectF(middle.left, middle.top, middle.left + gearW, middle.bottom), s)
         speed(c, RectF(middle.left + gearW + colGap, middle.top, middle.right - sideW - colGap, middle.bottom), s, units)
-        tripAndEconomy(c, RectF(middle.right - sideW, middle.top, middle.right, middle.bottom), s, units)
+        engineTemps(c, RectF(middle.right - sideW, middle.top, middle.right, middle.bottom), s, units)
         lower(c, bottom, s, units)
     }
 
@@ -89,7 +90,7 @@ class GaugesPainter(context: Context) {
         val rpm = s.rpm
         // The line above the bar: the number on the left, how the car is talking to us on the right.
         val headH = h * 0.36f
-        number(headH * 0.95f, if (rpm == null) Colors.DIM else Colors.rpm(rpm))
+        number(headH * 0.95f, if (rpm == null) Colors.DIM else if (rpm >= Revs.REDLINE) Colors.RED else Colors.FG)
         val value = rpm?.let { "%,d".format((it / 10f).roundToInt() * 10) } ?: if (s.obdLive) "–" else "no OBD2"
         c.drawText(value, b.left, b.top + headH * 0.88f, text)
         val vw = text.measureText(value)
@@ -112,7 +113,7 @@ class GaugesPainter(context: Context) {
             val lit = (pos - i).coerceIn(0f, 1f)
             val atRpm = (i + 0.5f) / n * Revs.MAX
             val inRed = i + 0.5f >= redFrom
-            val on = Colors.rpm(atRpm)
+            val on = Colors.revLight(atRpm)
             fill.color = when {
                 lit >= 0.98f -> on
                 lit > 0.02f -> Colors.mix(if (inRed) Colors.RED_DIM else Colors.GRID, on, lit)
@@ -132,7 +133,7 @@ class GaugesPainter(context: Context) {
             val x = b.left + f * usable + lean * (Look.REV_RAMP + (1f - Look.REV_RAMP) * f) * 0.5f
             val tallHere = barH * (Look.REV_RAMP + (1f - Look.REV_RAMP) * f)
             val tipY = barBottom - tallHere - barH * 0.06f
-            fill.color = Colors.ACCENT
+            fill.color = Colors.LIGHT
             path.reset()
             path.moveTo(x - barH * 0.12f, tipY - barH * 0.2f)
             path.lineTo(x + barH * 0.12f, tipY - barH * 0.2f)
@@ -144,7 +145,7 @@ class GaugesPainter(context: Context) {
         }
 
         // Thousands under the bar, and the redline as a thin line.
-        label(h * 0.1f)
+        label(h * 0.12f)
         var k = 0
         while (k * 1000f <= Revs.MAX) {
             val x = b.left + (k * 1000f / Revs.MAX) * usable
@@ -169,7 +170,7 @@ class GaugesPainter(context: Context) {
 
     private fun gear(c: Canvas, b: RectF, s: Snapshot) {
         val h = b.height()
-        label(h * 0.09f)
+        label(h * 0.1f)
         c.drawText(if (s.gearless) "NO FIXED GEARS" else "GEAR", b.left, b.top + h * 0.09f, text)
         // A leaning frame, the way a race car's shift display is boxed.
         val frame = RectF(b.left, b.top + h * 0.16f, b.right, b.bottom)
@@ -184,7 +185,7 @@ class GaugesPainter(context: Context) {
             fill.color = Colors.BOX
             c.drawPath(path, fill)
         }
-        stroke.color = if (s.gear == null) Colors.GRID else Colors.DIM
+        stroke.color = if (s.gear == null) Colors.GRID else Colors.LIGHT
         stroke.strokeWidth = max(2f, h * 0.012f)
         c.drawPath(path, stroke)
         val size = frame.height() * (if (s.gear == null) 0.5f else 0.8f)
@@ -240,21 +241,27 @@ class GaugesPainter(context: Context) {
         return if (units == Units.MPH) units.speed(mps) > l.inMph() + 5 else units.speed(mps) > l.inKmh() + 8
     }
 
-    // ---- trip and economy --------------------------------------------------------------------
+    // ---- oil and coolant ----------------------------------------------------------------------
 
-    /** The distance this trip, and how thirsty the car is right now (an estimate from the air flow). */
-    private fun tripAndEconomy(c: Canvas, b: RectF, s: Snapshot, units: Units) {
-        val h = b.height()
-        val half = h / 2f
-        stat(c, RectF(b.left, b.top, b.right, b.top + half), "TRIP", "%.1f".format(units.distance(s.tripM)), units.distanceLabel, true)
-        val econ = units.economyText(s.fuelLper100, s.fuelLph)
-        stat(c, RectF(b.left, b.top + half, b.right, b.bottom), "ECONOMY", econ, "", econ != "–")
+    /** The two temperatures a driver watches when pushing: oil on top, coolant under it, each with a bar. */
+    private fun engineTemps(c: Canvas, b: RectF, s: Snapshot, units: Units) {
+        val half = b.height() / 2f
+        val oil = s.oilC
+        readout(
+            c, RectF(b.left, b.top, b.right, b.top + half * 0.9f), "OIL", tempText(oil, units), oil?.let { (it - 40f) / 100f },
+            when { oil == null -> Colors.DIM; oil >= 130f -> Colors.RED; oil < 60f -> Colors.ACCENT; else -> Colors.LIGHT },
+        )
+        val cool = s.coolantC
+        readout(
+            c, RectF(b.left, b.top + half, b.right, b.bottom - half * 0.1f), "COOLANT", tempText(cool, units), cool?.let { (it - 40f) / 80f },
+            when { cool == null -> Colors.DIM; cool > 105f -> Colors.RED; cool < 60f -> Colors.ACCENT; else -> Colors.LIGHT },
+        )
     }
 
     /** A caption over a big value, with its unit small beside it. */
     private fun stat(c: Canvas, b: RectF, name: String, value: String, unit: String, known: Boolean) {
         val h = b.height()
-        label(h * 0.15f)
+        label(h * 0.22f)
         c.drawText(name, b.left, b.top + h * 0.2f, text)
         number(h * 0.42f, if (known) Colors.FG else Colors.DIM)
         c.drawText(value, b.left, b.top + h * 0.72f, text)
@@ -269,49 +276,35 @@ class GaugesPainter(context: Context) {
 
     private fun lower(c: Canvas, b: RectF, s: Snapshot, units: Units) {
         val w = b.width()
-        val pedalsW = w * 0.34f
-        val gap = w * 0.025f
-        pedals(c, RectF(b.left, b.top, b.left + pedalsW, b.bottom), s)
+        val throttleW = w * 0.3f
+        val gap = w * 0.03f
+        val thr = s.throttlePct
+        pedalRow(c, RectF(b.left, b.top, b.left + throttleW, b.bottom), "THROTTLE", thr?.let { "${it.roundToInt()}%" } ?: "–", thr?.div(100f)) { Colors.LIGHT }
 
-        val cells = RectF(b.left + pedalsW + gap, b.top, b.right, b.bottom)
-        val n = 5
-        val cellGap = cells.width() * 0.02f
+        val cells = RectF(b.left + throttleW + gap, b.top, b.right, b.bottom)
+        val n = 4
+        val cellGap = cells.width() * 0.03f
         val cw = (cells.width() - cellGap * (n - 1)) / n
         fun cell(i: Int) = RectF(cells.left + i * (cw + cellGap), cells.top, cells.left + i * (cw + cellGap) + cw, cells.bottom)
 
-        val cool = s.coolantC
-        readout(
-            c, cell(0), "COOLANT", tempText(cool, units), cool?.let { (it - 40f) / 80f },
-            when { cool == null -> Colors.DIM; cool > 105f -> Colors.RED; cool < 60f -> Colors.ACCENT; else -> Colors.GOOD },
-        )
-        readout(c, cell(1), "INTAKE", tempText(s.intakeC, units), s.intakeC?.let { (it + 10f) / 70f }, Colors.COOLANT)
-        val v = s.volts
-        readout(
-            c, cell(2), "BATTERY", v?.let { "%.1f V".format(it) } ?: "–", v?.let { (it - 11f) / 4.5f },
-            when { v == null -> Colors.DIM; v < 11.8f || v > 15.2f -> Colors.RED; v < 12.2f -> Colors.SAND; else -> Colors.GOOD },
-        )
         val fuel = s.fuelPct
         readout(
-            c, cell(3), "FUEL", fuel?.let { "${it.roundToInt()}%" } ?: "–", fuel?.div(100f),
-            when { fuel == null -> Colors.DIM; fuel < 12.5f -> Colors.RED; fuel < 25f -> Colors.SAND; else -> Colors.GOOD },
+            c, cell(0), "FUEL", fuel?.let { "${it.roundToInt()}%" } ?: "–", fuel?.div(100f),
+            when { fuel == null -> Colors.DIM; fuel < 12.5f -> Colors.RED; fuel < 25f -> Colors.SAND; else -> Colors.LIGHT },
         )
-        tires(c, cell(4), s, units)
-    }
-
-    /** Throttle over engine load: two wide bars, both read from the car. */
-    private fun pedals(c: Canvas, b: RectF, s: Snapshot) {
-        val h = b.height()
-        val rowH = h / 2f
-        val ramp = { f: Float -> when { f < 0.62f -> Colors.GOOD; f < 0.85f -> Colors.SAND; f < 0.95f -> Colors.CLAY; else -> Colors.RED } }
-        val thr = s.throttlePct
-        pedalRow(c, RectF(b.left, b.top, b.right, b.top + rowH * 0.94f), "THROTTLE", thr?.let { "${it.roundToInt()}%" } ?: "–", thr?.div(100f), ramp)
-        val load = s.loadPct
-        pedalRow(c, RectF(b.left, b.top + rowH, b.right, b.bottom), "ENGINE LOAD", load?.let { "${it.roundToInt()}%" } ?: "–", load?.div(100f), ramp)
+        val v = s.volts
+        readout(
+            c, cell(1), "BATTERY", v?.let { "%.1f V".format(it) } ?: "–", v?.let { (it - 11f) / 4.5f },
+            when { v == null -> Colors.DIM; v < 11.8f || v > 15.2f -> Colors.RED; v < 12.2f -> Colors.SAND; else -> Colors.LIGHT },
+        )
+        stat(c, cell(2), "TRIP", "%.1f".format(units.distance(s.tripM)), units.distanceLabel, true)
+        val econ = units.economyText(s.fuelLper100, s.fuelLph)
+        stat(c, cell(3), "ECONOMY", econ, "", econ != "–")
     }
 
     private fun pedalRow(c: Canvas, b: RectF, name: String, value: String, frac: Float?, colorOf: (Float) -> Int) {
         val h = b.height()
-        label(h * 0.33f)
+        label(h * 0.2f)
         c.drawText(name, b.left, b.top + h * 0.34f, text)
         number(h * 0.42f, if (frac == null) Colors.DIM else Colors.FG, Paint.Align.RIGHT)
         c.drawText(value, b.right, b.top + h * 0.4f, text)
@@ -332,7 +325,7 @@ class GaugesPainter(context: Context) {
     /** A caption, a value and a short bar of ticks under it. */
     private fun readout(c: Canvas, b: RectF, name: String, value: String, frac: Float?, color: Int) {
         val h = b.height()
-        label(h * 0.2f)
+        label(h * 0.22f)
         c.drawText(name, b.left, b.top + h * 0.2f, text)
         number(h * 0.42f, if (frac == null) Colors.DIM else Colors.FG)
         c.drawText(value, b.left, b.top + h * 0.68f, text)
@@ -344,29 +337,6 @@ class GaugesPainter(context: Context) {
             val part = (pos - i).coerceIn(0f, 1f)
             fill.color = if (part >= 0.98f) color else if (part > 0.02f) Colors.mix(Colors.GRID, color, part) else Colors.GRID
             c.drawRect(b.left + i * pitch + pitch * 0.15f, barTop, b.left + i * pitch + pitch * 0.85f, b.bottom, fill)
-        }
-    }
-
-    /** The four tire pressures, two by two, coloured when one is low. Dashes until the car can tell us. */
-    private fun tires(c: Canvas, b: RectF, s: Snapshot, units: Units) {
-        val h = b.height()
-        label(h * 0.2f)
-        c.drawText("TIRES ${Tpms.unit(units)}", b.left, b.top + h * 0.2f, text)
-        val cw = b.width() / 2f
-        for (i in 0 until 4) {
-            val psi = s.tires.getOrNull(i)
-            val color = when {
-                psi == null -> Colors.DIM
-                Tpms.level(psi) == 2 -> Colors.RED
-                Tpms.level(psi) == 1 -> Colors.SAND
-                else -> Colors.FG
-            }
-            val x = b.left + (i % 2) * cw
-            val y = b.top + h * (if (i < 2) 0.56f else 0.94f)
-            number(h * 0.3f, color)
-            c.drawText(Tpms.text(psi, units), x + cw * 0.38f, y, text)
-            label(h * 0.16f, Colors.DIM)
-            c.drawText(Tpms.NAMES[i], x, y, text)
         }
     }
 

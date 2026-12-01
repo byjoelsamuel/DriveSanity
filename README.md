@@ -126,13 +126,26 @@ The car shows one of seven
 full-screen dashboards. Pick it in Settings → Car screens, or with the **Screens** button at the top of the
 car screen, which lists all seven.
 
-**Gauges**: built like a sports car's display, with no round dials. One long rev bar of leaning ticks
-runs across the top, growing taller towards the redline, with a marker that holds your highest recent
-revs. In the middle: the gear in a leaning frame, a very large speed, and the trip and fuel economy.
-Along the bottom: the throttle and the engine load as two wide bars, then coolant, intake air, battery,
-fuel and the four tire pressures. Everything on it comes from the car and the GPS speed; nothing from the
-phone's motion sensor. Everything is sized from the space it's given, so it fills
-any shape of screen. The numbers meant for restyling it are together at the top of `GaugesPainter.kt`.
+**Colours**: the lights on the car screens (the rev bar, the gauge bars and the highlights) come in six
+presets: Classic green, GR86 orange, Ice blue, Track red, White and Violet. Change them on the Home tab
+(**Colours** under the car preview) or in **Settings → Car screens**, which previews the choice before you
+apply it. Warnings stay amber and red in every preset. Retro keeps its own green.
+
+**Gauges**: after the track mode of the Toyota GR86's digital cluster, with no round dials. One long rev bar
+of leaning ticks runs across the top, growing taller towards the redline; it lights in your colour and turns
+red over the last stretch before the redline, with a marker that holds your highest recent revs. In the
+middle: the gear in a frame outlined in your colour, a very large speed, and the oil and coolant
+temperatures with bars. Along the bottom: the throttle as a wide bar, then fuel, battery, trip and fuel
+economy. Everything on it comes from the car and the GPS speed; nothing from the phone's motion sensor.
+Everything is sized from the space it's given, so it fills any shape of screen. The numbers meant for
+restyling it are together at the top of `GaugesPainter.kt`.
+
+**Clock**: the time and date on the left, the weather where you are in the middle (now, today's high and
+low, and the next six hours), and the oil, coolant, intake and outside temperatures on the right. Oil and
+outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46); otherwise
+they show a dash. The weather is from [Open-Meteo](https://open-meteo.com), which needs no account: the app
+sends your position rounded to two decimal places (about 1 km) at most every 15 minutes while the Clock
+screen is showing, and shows "Needs an internet connection" when it can't reach it.
 
 ![The Gauges screen, with sample data](docs/car-screen.png)
 
@@ -411,22 +424,6 @@ are Google's own figures, which include traffic. The roads on the map aren't col
 Google doesn't publish what that notification looks like, so if a Google Maps update changes it the box
 simply doesn't show. Turn it off in **Settings → Google Maps directions**.
 
-**Google Maps itself on the car screen (experimental).** There's no way to put Google Maps' own map inside
-this app, so the one trick left is copying the phone's screen. Under **Settings → Google Maps directions →
-Google Maps on the car screen**, tap **Share Google Maps**. Android asks what to share (choose **A single app**
-and Google Maps, not the whole screen, or your notifications would show on the car too), then opens Google
-Maps. Pick the **Google Maps** screen on the car and it shows what's on the phone. Things to know:
-
-- It's view-only. Taps on the car screen can't reach Google Maps, so search and change the route on the phone.
-- Google Maps has to stay open on the phone, with the screen on. Android shows its own recording indicator and
-  a notification with a Stop button while it runs. Nothing is saved or sent anywhere; the pictures only go to
-  the car screen.
-- Held upright, a phone's screen is a narrow strip on a wide car screen. Turn the phone sideways and the copy
-  follows, filling the car screen.
-- It stops when the car disconnects, when you tap Stop, or from the car's **Stop sharing** button.
-- It uses more battery, and it's untested in a real car. Only set it up while parked, and keep your eyes on
-  the road.
-
 **On the phone**, tap **Where to?** on the Home tab and type an address.
 
 **On the car screen**, show the Map screen and tap the magnifying glass over the map. Android
@@ -456,8 +453,9 @@ The free services below ask apps to keep traffic light, so they suit personal us
 | [Nominatim](https://nominatim.org) | Address search |
 | [OSRM, run by FOSSGIS](https://routing.openstreetmap.de) | Directions |
 | [Overpass API](https://overpass-api.de) | Speed limits |
+| [Open-Meteo](https://open-meteo.com) | The weather on the Clock screen |
 
-Map data © OpenStreetMap contributors.
+Map data © OpenStreetMap contributors. Weather data by Open-Meteo.com (CC BY 4.0).
 
 ## Things to know
 
