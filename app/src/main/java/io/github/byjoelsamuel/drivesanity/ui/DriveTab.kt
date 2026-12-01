@@ -548,7 +548,7 @@ private fun EngineCards(s: Snapshot, units: Units) {
             }
             if (s.tires.all { it == null }) {
                 Text(
-                    "Not readable from this car yet. Settings → OBD2 adapter has a test that can help.",
+                    "Not readable from this car yet. Try Ask the Car for Fuel and Tires under Settings → OBD2 adapter.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Ui.dim,
                     modifier = Modifier.padding(top = 8.dp),

@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
 
     override fun probeCar() {
         Obd.requestProbe()
-        toast("Asking the car. The answer shows in Setup in a few seconds.")
+        toast("Asking the car. The answer shows under Diagnostics in a few seconds.")
     }
 
     override fun forgetObd() {
