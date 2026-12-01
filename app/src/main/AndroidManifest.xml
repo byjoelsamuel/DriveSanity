@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- So an update downloaded by the app can be handed to Android's installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Shizuku lets the app start the installer so Android Auto lists it. -->
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -44,9 +46,9 @@
         <package android:name="com.apple.android.music" />
         <package android:name="com.amazon.mp3" />
         <package android:name="com.google.android.youtube" />
-        <!-- So Settings can tell whether Android Auto and UnknownAuto are there, and updates can go straight to UnknownAuto. -->
+        <!-- So Settings can tell whether Android Auto and Shizuku are there. -->
         <package android:name="com.google.android.projection.gearhead" />
-        <package android:name="com.mag.unknownauto" />
+        <package android:name="moe.shizuku.privileged.api" />
         <package android:name="com.google.android.apps.maps" />
     </queries>
 
@@ -113,5 +115,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- Receives the Shizuku connection so the app can use it. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true" />
     </application>
 </manifest>
