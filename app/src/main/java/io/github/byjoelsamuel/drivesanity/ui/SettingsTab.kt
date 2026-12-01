@@ -881,7 +881,7 @@ private fun AutoPage() {
     SettingsGroup {
         GroupBody {
             Text(
-                "Android Auto only shows this app if it was installed through UnknownAuto, so install every update that way too. The bar on the left with the clock belongs to Android Auto and can't be hidden.",
+                "Android Auto only shows this app if it was installed with the Google Play mark. DriveSanity does that itself through Shizuku, so install updates from the update box here. The bar on the left with the clock belongs to Android Auto and can't be hidden.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Ui.dim,
             )
@@ -919,7 +919,7 @@ private fun AboutPage() {
     SettingsGroup("Credits") {
         GroupBody {
             Text(
-                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0). Font: Poppins (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
+                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0). Font: Chakra Petch (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Ui.dim,
             )

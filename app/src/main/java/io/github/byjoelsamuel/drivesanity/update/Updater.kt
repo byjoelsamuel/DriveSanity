@@ -1,6 +1,5 @@
 package io.github.byjoelsamuel.drivesanity.update
 
-import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -13,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import io.github.byjoelsamuel.drivesanity.BuildConfig
-import io.github.byjoelsamuel.drivesanity.PhoneCheck
 import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.nav.Http
 import java.io.File
@@ -251,7 +249,7 @@ object Updater {
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** A copy in Downloads, so it can also be opened from UnknownAuto's own file picker. Skipped on old Android. */
+    /** A copy in Downloads, so it can also be opened from a file manager. Skipped on old Android. */
     private fun saveToDownloads(app: Context, file: File) {
         if (Build.VERSION.SDK_INT < 29) return
         try {
@@ -269,31 +267,13 @@ object Updater {
 
     // --- installing -------------------------------------------------------------------------
 
-    /** Hands the APK to Android's installer, or to any other app the person picks (UnknownAuto, say). */
+    /** Hands the APK to Android's installer, or to any other app the person picks. */
     fun install(ctx: Context, file: File) {
         val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
         val view = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(Intent.createChooser(view, "Install DriveSanity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-
-    /**
-     * Opens the APK straight in UnknownAuto, which installs it with the Play mark Android Auto needs.
-     * False if UnknownAuto isn't there, so the caller can fall back to the usual chooser.
-     */
-    fun installWithUnknownAuto(ctx: Context, file: File): Boolean {
-        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
-        val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "application/vnd.android.package-archive")
-            .setPackage(PhoneCheck.UNKNOWN_AUTO)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try {
-            ctx.startActivity(view)
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        }
     }
 
     /** Sends the APK file to another app, for the people who install with one that takes shared files. */
