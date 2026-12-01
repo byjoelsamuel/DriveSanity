@@ -13,9 +13,12 @@ class DashView(context: Context) : View(context) {
     /** A screen to show instead of the one that's applied, for previews of a choice that hasn't been applied yet. */
     var layoutOverride: Prefs.Layout? = null
 
+    /** A colour preset to show instead of the saved one, for previewing a choice before it's applied. */
+    var themeOverride: CarTheme? = null
+
     override fun onDraw(canvas: Canvas) {
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        painter.draw(canvas, rect, DriveEngine.snapshot(), Prefs.units(context), layoutOverride ?: Prefs.layout(context))
+        painter.draw(canvas, rect, DriveEngine.snapshot(), Prefs.units(context), layoutOverride ?: Prefs.layout(context), theme = themeOverride)
         postInvalidateDelayed(33)
     }
 }

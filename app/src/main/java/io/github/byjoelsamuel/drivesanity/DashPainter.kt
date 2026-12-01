@@ -19,7 +19,9 @@ import kotlin.math.roundToInt
 object Colors {
     val BG = Color.rgb(18, 20, 22)
     val FG = Color.rgb(232, 230, 225)
-    val DIM = Color.rgb(128, 132, 138)
+
+    // Brighter than it was, so small labels stay readable on a car screen in daylight (about 7:1 on BG).
+    val DIM = Color.rgb(150, 154, 160)
     val GRID = Color.rgb(43, 47, 51)
     val BOX = Color.rgb(26, 29, 32)
     val ACCENT = Color.rgb(143, 179, 194)   // dusty blue: the g-meter dot, a cold engine
@@ -28,6 +30,9 @@ object Colors {
     val CLAY = Color.rgb(208, 139, 99)
     val RED = Color.rgb(201, 96, 90)
     val RED_DIM = Color.rgb(59, 42, 42)
+
+    /** The lights: lit ticks and bars in the chosen colour preset. */
+    val LIGHT get() = CarTheme.current.light
     val REC = RED
 
     // Quiet tints that tell the four boxes apart.
@@ -48,6 +53,16 @@ object Colors {
     fun rpm(rpm: Float): Int {
         val h = Revs.heat(rpm)
         return if (h <= 1f) mix(FG, SAND, h) else mix(SAND, RED, h - 1f)
+    }
+
+    /** A rev tick's colour: the lights' colour, turning red over the last stretch before the redline. */
+    fun revLight(rpm: Float): Int {
+        val f = rpm / Revs.REDLINE
+        return when {
+            f < 0.82f -> LIGHT
+            f < 1f -> mix(LIGHT, RED, (f - 0.82f) / 0.18f)
+            else -> RED
+        }
     }
 
     fun mix(a: Int, b: Int, t: Float): Int {
@@ -92,15 +107,16 @@ class DashPainter(context: Context) {
     private val gauges = GaugesPainter(context)
 
     private val diag = DiagPainter(context)
-    private val mirror = MirrorPainter(context)
+    private val clock = ClockPainter(context)
 
     private val appContext = context.applicationContext
 
     private val smooth = Smoother()
 
     /** [r] is the area Android Auto says is clear; [full] is the whole surface, for backdrops that should reach its edges. */
-    fun draw(c: Canvas, r: RectF, s: Snapshot, units: Units, layout: Prefs.Layout = Prefs.Layout.GAUGES, full: RectF = r) {
+    fun draw(c: Canvas, r: RectF, s: Snapshot, units: Units, layout: Prefs.Layout = Prefs.Layout.GAUGES, full: RectF = r, theme: CarTheme? = null) {
         smooth.frame()
+        CarTheme.current = theme ?: Prefs.carTheme(appContext)
         drawScreen(c, r, eased(s), units, layout, full)
         // Warnings go by the real readings, not the eased ones.
         if (Prefs.alerts(appContext)) drawAlerts(c, r, s, units, layout)
@@ -156,7 +172,7 @@ class DashPainter(context: Context) {
     private fun drawScreen(c: Canvas, r: RectF, s: Snapshot, units: Units, layout: Prefs.Layout, full: RectF) {
         if (layout == Prefs.Layout.RETRO) return retro.draw(c, r, s, units)
         if (layout == Prefs.Layout.DIAG) return diag.draw(c, r, s, units)
-        if (layout == Prefs.Layout.MIRROR) return mirror.draw(c, r, s, units, full)
+        if (layout == Prefs.Layout.CLOCK) return clock.draw(c, r, s, units, full)
         if (r.width() > r.height() * 1.2f) {
             when (layout) {
                 Prefs.Layout.MAP -> cluster.drawMap(c, r, s, units, full)
@@ -377,7 +393,7 @@ class DashPainter(context: Context) {
             val from = i * step
             val lit = rpm != null && rpm > from
             fill.color = when {
-                lit -> Colors.rpm(from + step / 2)
+                lit -> Colors.revLight(from + step / 2)
                 from + step > Revs.REDLINE -> Colors.RED_DIM
                 else -> Colors.GRID
             }

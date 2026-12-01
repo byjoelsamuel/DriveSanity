@@ -63,7 +63,7 @@ class CarProfilesTest {
         assertEquals(7, Prefs.Layout.entries.size)
         assertEquals(Prefs.Layout.LAUNCH, Prefs.Layout.DIAG.next)
         assertEquals(Prefs.Layout.MUSIC, Prefs.Layout.LAUNCH.next)
-        assertEquals(Prefs.Layout.MIRROR, Prefs.Layout.MUSIC.next)
-        assertEquals(Prefs.Layout.GAUGES, Prefs.Layout.MIRROR.next)
+        assertEquals(Prefs.Layout.CLOCK, Prefs.Layout.MUSIC.next)
+        assertEquals(Prefs.Layout.GAUGES, Prefs.Layout.CLOCK.next)
     }
 }

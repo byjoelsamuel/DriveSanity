@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.byjoelsamuel.drivesanity.BuildConfig
 import io.github.byjoelsamuel.drivesanity.CarProfiles
+import io.github.byjoelsamuel.drivesanity.CarTheme
 import io.github.byjoelsamuel.drivesanity.DashView
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.PhoneCheck
@@ -61,7 +62,6 @@ import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.demo.RawRecorder
 import io.github.byjoelsamuel.drivesanity.map.Tiles
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
-import io.github.byjoelsamuel.drivesanity.mirror.MapMirror
 import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import io.github.byjoelsamuel.drivesanity.obd.Dtc
 import io.github.byjoelsamuel.drivesanity.obd.Obd
@@ -613,25 +613,35 @@ private fun ScreensPage(draft: SettingsDraft) {
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
         }
     }
+    val theme = draft.values.theme
+    SettingsGroup("Colours", footer = "The lights on the car screens: the rev bar, the gauge bars and the highlights. Warnings stay amber and red in every colour.") {
+        CarTheme.entries.forEachIndexed { i, t ->
+            if (i > 0) RowDivider()
+            ChoiceRow(t.title, null, t == theme, leading = { ThemeSwatch(t) }) { draft.edit { it.copy(theme = t) } }
+        }
+    }
     SettingsGroup("Preview") {
-        // Shows the screen you've just tapped, even before it's applied.
+        // Shows the screen and colour you've just tapped, even before they're applied.
         AndroidView(
             factory = { DashView(it) },
-            update = { it.layoutOverride = layout },
+            update = {
+                it.layoutOverride = layout
+                it.themeOverride = theme
+            },
             modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(20.dp)),
         )
     }
     ResetGroup(draft, SettingsDraft.Group.SCREEN)
 }
 
-private fun layoutNote(l: Prefs.Layout) = when (l) {
-    Prefs.Layout.GAUGES -> "Bar gauges for RPM, throttle, coolant and fuel, a huge gear number, speed and tire pressures."
+internal fun layoutNote(l: Prefs.Layout) = when (l) {
+    Prefs.Layout.GAUGES -> "After the GR86's track mode: a rev bar lit in your colour, a big gear and speed, oil and coolant beside them, and throttle, fuel, battery, trip and economy along the bottom."
     Prefs.Layout.MAP -> "A live map with directions on the left, and what's playing on the right. No gauges."
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
     Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. The countdown is on the 0–60 tab."
     Prefs.Layout.MUSIC -> "The cover's colours as a soft backdrop, the song, and a waveform of how far through you are."
-    Prefs.Layout.MIRROR -> "Google Maps itself, copied from the phone's screen (experimental). Start it under Google Maps directions."
+    Prefs.Layout.CLOCK -> "The time and date, the weather where you are, and the oil, coolant, intake and outside temperatures. The weather needs an internet connection."
 }
 
 @Composable
@@ -664,43 +674,7 @@ private fun NavigationPage(draft: SettingsDraft, actions: PhoneActions) {
             }
         }
     }
-    MirrorGroup(actions)
     ResetGroup(draft, SettingsDraft.Group.NAV)
-}
-
-/** Starting and stopping Google Maps on the car screen. Not a saved setting: Android asks each time you start. */
-@Composable
-private fun MirrorGroup(actions: PhoneActions) {
-    val state = MapMirror.state
-    SettingsGroup(
-        "Google Maps on the car screen (experimental)",
-        footer = "Copies the phone's screen to the car's Google Maps screen. It's view-only: taps on the car can't reach Google Maps, so search and change the route on the phone. " +
-            "When Android asks what to share, choose \"A single app\" and Google Maps, not the whole screen, or your notifications and messages would show on the car screen too. " +
-            "Android shows its own recording indicator while this runs, and Google Maps has to stay open on the phone. Turn the phone sideways to fill the car screen; held upright, the picture is a narrow strip. Set it up while parked, or have a passenger set the route, and keep your eyes on the road.",
-    ) {
-        GroupBody {
-            Text(
-                when (state) {
-                    MapMirror.State.Off -> "Not sharing."
-                    MapMirror.State.Asking -> "Waiting for you to answer Android's question…"
-                    is MapMirror.State.Sharing -> "Sharing. Pick the Google Maps screen on the car, and keep Google Maps open on the phone."
-                    is MapMirror.State.Failed -> state.message
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = when (state) {
-                    is MapMirror.State.Sharing -> Ui.good
-                    is MapMirror.State.Failed -> Ui.red
-                    else -> Ui.dim
-                },
-            )
-            Spacer(Modifier.height(12.dp))
-            if (state is MapMirror.State.Sharing) {
-                SecondaryButton("Stop Sharing", actions::stopMapMirror)
-            } else {
-                PrimaryButton("Share Google Maps", actions::startMapMirror, enabled = state != MapMirror.State.Asking)
-            }
-        }
-    }
 }
 
 @Composable
@@ -810,7 +784,7 @@ private fun StoragePage(actions: PhoneActions) {
     val tiles = remember(rev) { Tiles.cacheBytes(ctx) }
     val recording = DriveEngine.recordingFile
 
-    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits and app updates.") {
+    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits, the weather on the Clock screen and app updates.") {
         StorageRow("Trips", "${trips.size} recorded · ${bytesText(trips.sumOf { it.length() })}", "Delete all", trips.isNotEmpty()) { confirm = "trips" }
         RowDivider()
         StorageRow("Raw recordings", "${raws.size} saved · ${bytesText(raws.sumOf { it.length() })}", "Delete all", raws.isNotEmpty() && !RawRecorder.on) { confirm = "raw" }
@@ -945,7 +919,7 @@ private fun AboutPage() {
     SettingsGroup("Credits") {
         GroupBody {
             Text(
-                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass. Font: Poppins (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
+                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0). Font: Poppins (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Ui.dim,
             )

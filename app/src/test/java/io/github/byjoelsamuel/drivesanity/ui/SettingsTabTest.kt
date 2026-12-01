@@ -108,22 +108,6 @@ class SettingsTabTest {
     }
 
     @Test
-    fun googleMapsCanBeSharedAndStoppedFromItsPage() {
-        show()
-        rule.onAllNodesWithText("Google Maps directions").onFirst().performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Not sharing.").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Share Google Maps").performScrollTo().performClick()
-        assertTrue("startMapMirror" in called)
-        shot("page-google-maps-sharing-off")
-        io.github.byjoelsamuel.drivesanity.mirror.MapMirror.state = io.github.byjoelsamuel.drivesanity.mirror.MapMirror.State.Sharing(0)
-        rule.waitForIdle()
-        rule.onNodeWithText("Stop Sharing").performScrollTo().performClick()
-        assertTrue("stopMapMirror" in called)
-        io.github.byjoelsamuel.drivesanity.mirror.MapMirror.state = io.github.byjoelsamuel.drivesanity.mirror.MapMirror.State.Off
-    }
-
-    @Test
     fun systemBackReturnsToTheList() {
         show()
         rule.onNodeWithText("Units").performClick()
@@ -142,7 +126,7 @@ class SettingsTabTest {
         val pages = listOf(
             "My car" to "Redline", "Calibration" to "Calibrate", "Units" to "km/h · °C · km",
             "OBD2 adapter" to "Setting up", "Fault codes" to "Read codes",
-            "Battery and read-only" to "Let the car sleep", "Car screens" to "Preview",
+            "Battery and read-only" to "Let the car sleep", "Car screens" to "Gauges",
             "Google Maps directions" to "no screen recording", "Alerts and shift light" to "banner for a hot engine",
             "Startup" to "Startup animation", "Music" to "How it works", "Storage and data" to "Map cache", "Demo and recordings" to "Start demo",
             "Android Auto" to "UnknownAuto", "About and updates" to "Check for updates",
