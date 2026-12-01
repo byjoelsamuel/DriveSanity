@@ -13,6 +13,7 @@ import kotlin.system.exitProcess
  * (MIT, (c) 2026 GitMag, see licenses/UnknownAuto-MIT.txt), trimmed to what installing one APK needs.
  * Shizuku tries the (Context) constructor first, then the empty one.
  */
+@Suppress("SpreadOperator") // Method.invoke takes its arguments as varargs
 class ShellService() : IShellService.Stub() {
     @Suppress("UNUSED_PARAMETER")
     constructor(context: Context) : this()
@@ -20,7 +21,7 @@ class ShellService() : IShellService.Stub() {
     override fun destroy() = exitProcess(0)
 
     override fun run(cmd: Array<String>): String? = try {
-        val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+        val p = ProcessBuilder(cmd.toList()).redirectErrorStream(true).start()
         val out = p.inputStream.use { it.readBytes() }.take(MAX_OUTPUT).toByteArray().toString(Charsets.UTF_8)
         val code = p.waitFor()
         if (code == 0) out else "$out\n[exit $code]"

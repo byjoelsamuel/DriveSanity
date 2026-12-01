@@ -2,8 +2,8 @@ package io.github.byjoelsamuel.drivesanity.install
 
 import android.app.Activity
 import android.content.ComponentName
-import android.content.ContextWrapper
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.ApplicationInfo
@@ -17,8 +17,8 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.github.byjoelsamuel.drivesanity.BuildConfig
 import io.github.byjoelsamuel.drivesanity.PhoneCheck
-import rikka.shizuku.Shizuku
 import java.io.File
+import rikka.shizuku.Shizuku
 
 /**
  * Installs an APK so Android Auto will list the app, with no other app in between. Android Auto only
