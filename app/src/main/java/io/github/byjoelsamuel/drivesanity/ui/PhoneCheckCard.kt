@@ -46,7 +46,7 @@ fun PhoneCheckCard(tick: Long) {
     }
 }
 
-/** How the car side is doing: Android Auto, UnknownAuto, whether the car has opened the app, and any error it hit. */
+/** How the car side is doing: Android Auto, Shizuku, whether the car has opened the app, and any error it hit. */
 @Composable
 fun CarCheckCard(tick: Long) {
     val ctx = LocalContext.current

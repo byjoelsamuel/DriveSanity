@@ -23,40 +23,41 @@ That's all. The car screen won't show up this way.
 ### On the phone and in the car (Android Auto)
 
 Android Auto only lists apps that were installed from Google Play, so a normal install
-doesn't appear in the car. [UnknownAuto](https://github.com/GitMag/UnknownAuto/releases) installs the
-app so Android Auto accepts it. It needs a helper app called **Shizuku**, which you set up once.
+doesn't appear in the car. DriveSanity can fix that for itself: it installs itself again so Android
+sees the Google Play mark. It needs a helper app called **Shizuku**, which you set up once. No other
+installer app is needed.
 
 **Set up once** (about five minutes, Android 11 or newer, needs Wi-Fi but not internet):
 
-1. Install **UnknownAuto**. Open it and allow it to install unknown apps when it asks.
-2. In UnknownAuto, tap **Install Shizuku**, or get Shizuku from Google Play.
-3. Turn on Developer options: Settings → About phone → tap **Build number** seven times.
-4. Open Shizuku and, under **Start via Wireless debugging**, tap **Pairing**. Allow
+1. Install the app normally, as above, and get **Shizuku** from Google Play or its
+   [releases page](https://github.com/RikkaApps/Shizuku/releases).
+2. Turn on Developer options: Settings → About phone → tap **Build number** seven times.
+3. Open Shizuku and, under **Start via Wireless debugging**, tap **Pairing**. Allow
    notifications.
-5. Open Settings → Developer options → **Wireless debugging**, turn it on, then tap
+4. Open Settings → Developer options → **Wireless debugging**, turn it on, then tap
    **Pair device with pairing code**. Leave that box open.
-6. Pull down the notification from Shizuku, tap **Enter pairing code**, and type the six
+5. Pull down the notification from Shizuku, tap **Enter pairing code**, and type the six
    digits.
-7. Back in Shizuku, tap **Start**. The screen should say **Shizuku is running**.
+6. Back in Shizuku, tap **Start**. The screen should say **Shizuku is running**.
 
-**Install DriveSanity:**
+**Then in DriveSanity:**
 
-1. Open UnknownAuto → **Load APK or XAPK…** → pick the `DriveSanity.apk` you downloaded.
-2. Tap **Install DriveSanity for Android Auto** and confirm. The first time, Shizuku asks to
-   let UnknownAuto in: choose **Allow all the time**.
-3. UnknownAuto shows a green tick when Android Auto will accept the app.
-4. Open Android Auto on the car screen. DriveSanity is in the app list.
+1. On Home, tap **Enable for Android Auto**. The first time, Shizuku asks to let DriveSanity in: choose
+   **Allow all the time**.
+2. Android's installer opens. Tap **Update** (or **Install**).
+3. Open Android Auto on the car screen. DriveSanity is in the app list.
+
+The installer step is adapted from [UnknownAuto](https://github.com/GitMag/UnknownAuto) (MIT), whose code
+this app now includes, so you no longer need it.
 
 ### Updating
 
-New versions are on the [Releases page](https://github.com/byjoelsamuel/DriveSanity/releases).
-The app doesn't update itself.
+New versions are on the [Releases page](https://github.com/byjoelsamuel/DriveSanity/releases), and the app
+offers them when it opens. If you use the car screen, tap **Install for Android Auto** in the update box. It
+installs over the old one and keeps your settings. Otherwise download the new `DriveSanity.apk` and install it
+the normal way.
 
-1. Download the new `DriveSanity.apk` from the same link as above.
-2. Install it the same way you did the first time (UnknownAuto, if you use the car screen).
-   It installs over the old one and keeps your settings.
-
-After a phone restart, Shizuku has to be started again before you can install: turn
+After a phone restart, Shizuku has to be started again before you can install for Android Auto: turn
 **Wireless debugging** back on and tap **Start** in Shizuku. No new code is needed.
 
 ### Phone settings that stop the app running
@@ -68,11 +69,11 @@ mark that Android Auto wants. Phone makers add their own battery savers on top o
 the check shows steps for Samsung, OnePlus, Oppo, Realme, Xiaomi, Huawei and Vivo when it sees
 one.
 
-Below it, a **Car** section says how the car side is doing: whether Android Auto and UnknownAuto are on
-the phone, when Android Auto last opened DriveSanity (and how many times), and the last error the car
+Below it, a **Car** section says how the car side is doing: whether Android Auto and Shizuku are ready
+on the phone, when Android Auto last opened DriveSanity (and how many times), and the last error the car
 screen hit. If a car screen ever fails to draw, it says so on the screen and carries on instead of
 closing the app; the error shows here, with a **Clear** button. If the copy was installed without the
-Play mark, Home also shows a warning with a button that opens UnknownAuto. The ones that matter most:
+Play mark, Home also shows a warning with an **Enable for Android Auto** button. The ones that matter most:
 
 - **Samsung:** Settings → Battery → Background usage limits → turn off "Put unused apps to
   sleep" and add DriveSanity to "Never sleeping apps".
@@ -81,15 +82,15 @@ Play mark, Home also shows a warning with a button that opens UnknownAuto. The o
 
 ### If something goes wrong
 
-- **"Installed, but without the Google Play mark"** (red message in UnknownAuto, mentioning
-  "installer started as shell"): Shizuku isn't running. Open Shizuku, make sure it says
+- **"The installer did not start"** (a message on the phone): Shizuku isn't running. Open Shizuku, make sure it says
   **Shizuku is running** (turn on Wireless debugging and tap **Start** if not), then tap
-  Install in UnknownAuto again. If you haven't set Shizuku up yet, do the steps above.
+  **Enable for Android Auto** again. If you haven't set Shizuku up yet, do the steps above.
 - **Shizuku won't pair:** keep the pairing box open, stay on Wi-Fi, allow notifications for
   Shizuku, and set its battery use to unrestricted.
-- **Installed fine, but not in the car:** first, the UnknownAuto message must be green. If it
-  says "without the Play mark", Shizuku wasn't running (see above). If it's green, try these in
+- **Installed fine, but not in the car:** first, Home must no longer show the "Android Auto can't see
+  DriveSanity" warning. If it does, tap **Enable for Android Auto** (Shizuku has to be running). If it's gone, try these in
   order:
+
   1. In Android Auto's settings, tap **Version** about 10 times, open the three-dot menu →
      **Developer settings** and turn on **Unknown sources**.
   2. In Android Auto's settings, open **Customize launcher** and make sure DriveSanity is
@@ -99,8 +100,6 @@ Play mark, Home also shows a warning with a button that opens UnknownAuto. The o
   5. Open DriveSanity once on the phone and allow location.
 - **Phone says it can't install over the old version:** the old one was installed a different
   way. Uninstall DriveSanity and install it again.
-- **Other trouble with UnknownAuto:** its own page has more help.
-
 ## First drive
 
 1. Mount the phone firmly, facing you or lying flat with its top pointing forward.
@@ -204,7 +203,7 @@ also shows the speed limit.
 stand-in. In the app the map is the real OpenStreetMap.*
 
 The bars are rows of thin, close-set ticks, like the bars on an old LED tachometer, and the one
-a reading is partway through fades in so they fill smoothly. Everything is set in Poppins.
+a reading is partway through fades in so they fill smoothly. Everything is set in Chakra Petch.
 
 Everything glides: bars and numbers ease to their new values between readings instead of
 jumping, and the car screen redraws about 30 times a second.
@@ -399,12 +398,10 @@ that off in **Settings → About and updates**). If there is one, a box offers *
 GitHub published, and then hands it to Android to install; an app can't install itself silently. A copy is
 also saved in your Downloads folder.
 
-**With Android Auto,** install it the way you did before, with UnknownAuto. When UnknownAuto is on the phone,
-the button says **Open in UnknownAuto** and hands the file straight to it, so you only tap Install there
-(Shizuku needs to be running). If it isn't on the phone, pick UnknownAuto when Android asks what to open
-the file with, or use **Send to Another App**. Installing through Android's own
-installer replaces the app fine, but Android Auto stops listing it until it's installed with UnknownAuto
-again. **Check for updates** in the same place looks by hand.
+**With Android Auto,** tap **Install for Android Auto** instead. DriveSanity hands the file to Android's installer
+through Shizuku (running, and allowed for DriveSanity), so the Play mark stays and the car keeps listing the app.
+Without Shizuku, the button is a plain **Install**: that replaces the app fine, but Android Auto stops listing it
+until it's installed for Android Auto again. **Check for updates** in the same place looks by hand.
 
 ## The map
 
@@ -492,5 +489,5 @@ libraries. See `SECURITY.md` for reporting a problem.
 The built-in demo drive comes from `tools/make_demo.py`; run it to rebuild `demo.dsr`. The tests
 include one that plays the whole demo through the app (`DemoFlowTest`) and checks the car is shown as live, it moves, and the 0–100 time comes out.
 
-The font is [Poppins](https://fonts.google.com/specimen/Poppins), used under the SIL Open Font
-License (see `licenses/Poppins-OFL.txt`).
+The font is [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch), used under the SIL Open Font
+License (see `licenses/ChakraPetch-OFL.txt`).

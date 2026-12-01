@@ -2,6 +2,7 @@ package io.github.byjoelsamuel.drivesanity
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import io.github.byjoelsamuel.drivesanity.install.PlayInstaller
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -84,18 +85,19 @@ class CarHealthTest {
     }
 
     @Test
-    fun updatesAreOfferedStraightToUnknownAutoOnlyWhenItIsInstalled() {
-        assertFalse(PhoneCheck.unknownAutoInstalled(ctx))
+    fun shizukuIsMissingUntilItIsInstalledAndItsLineNeedsItOrThePlayMark() {
+        assertEquals(PlayInstaller.State.MISSING, PlayInstaller.state(ctx))
+        assertFalse(PhoneCheck.carItems(ctx).first { it.title == "Shizuku" }.ok)
         val pm = org.robolectric.Shadows.shadowOf(ctx.packageManager)
         val info = android.content.pm.PackageInfo().apply {
-            packageName = PhoneCheck.UNKNOWN_AUTO
-            versionName = "1.6"
-            applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = PhoneCheck.UNKNOWN_AUTO }
+            packageName = PlayInstaller.SHIZUKU
+            versionName = "13.6"
+            applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = PlayInstaller.SHIZUKU }
         }
         pm.installPackage(info)
-        assertTrue(PhoneCheck.unknownAutoInstalled(ctx))
-        assertEquals("1.6", PhoneCheck.versionOf(ctx, PhoneCheck.UNKNOWN_AUTO))
-        // With it installed, its line is fine whether or not the Play mark is there.
-        assertTrue(PhoneCheck.carItems(ctx).first { it.title == "UnknownAuto" }.ok)
+        assertEquals("13.6", PhoneCheck.versionOf(ctx, PlayInstaller.SHIZUKU))
+        // Installed but not started: there is no Shizuku binder in a test, so the app must say to start it.
+        assertEquals(PlayInstaller.State.STOPPED, PlayInstaller.state(ctx))
+        assertFalse(PhoneCheck.carItems(ctx).first { it.title == "Shizuku" }.ok)
     }
 }

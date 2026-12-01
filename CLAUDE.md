@@ -21,16 +21,16 @@ car screens, for a Mazda3. Read `README.md` for what it does; this file is for w
 - `car/` is the Android Auto side (`DashScreen` draws onto the surface and builds the buttons). `ui/` is the phone app
   (Compose); settings are staged in `SettingsDraft` and only take effect on Apply.
 - `DriveEngine` (GPS, sensors, recording), `obd/` (read-only OBD2 over Bluetooth; `CommandGuard` blocks anything that writes),
-  `map/` and `nav/` (OpenStreetMap tiles, routing, search, Google Maps notification reader, Open-Meteo weather), `media/`, `update/` (in-app updates).
+  `map/` and `nav/` (OpenStreetMap tiles, routing, search, Google Maps notification reader, Open-Meteo weather), `media/`, `update/` (in-app updates), `install/` (Shizuku-driven install with the Play mark; `ShellService` runs as the shell user).
 - A new car screen means a `Prefs.Layout` entry, a `DashPainter` branch, a line in `ScreenPickerScreen.blurb` and
   `SettingsTab.layoutNote`, and the README; the walkthrough test then draws it automatically.
 
 ## Working rules
-- Style: calm, non-vibrant palette; Poppins; thin LED-tick bars; no round dials. README and PR text in plain language.
+- Style: calm, non-vibrant palette; Chakra Petch; thin LED-tick bars; no round dials. README and PR text in plain language.
 - OBD2 stays read-only. No API keys or secrets in the repo (map data is OpenStreetMap only). Phone sensors (g-force) are
   not trusted as car data.
 - Be honest about what is untested: nothing here has been verified in a real car unless the user says so.
-- Android Auto only lists the app if it was installed with the Google Play mark (UnknownAuto + Shizuku); installing through Android's
+- Android Auto only lists the app if it was installed with the Google Play mark (the app installs itself through Shizuku, `install/PlayInstaller`, ported from UnknownAuto, MIT); installing through Android's
   own installer drops it. See the README's "If something goes wrong".
 
 ## Git and releases
