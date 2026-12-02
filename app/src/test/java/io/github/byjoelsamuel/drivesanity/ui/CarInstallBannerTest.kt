@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.github.byjoelsamuel.drivesanity.install.PlayInstaller.State
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,30 +27,30 @@ class CarInstallBannerTest {
     fun saysNothingWhenThePlayMarkIsThereOrCantBeTold() {
         rule.setContent {
             DriveTheme {
-                CarInstallBanner(true, true, {}, {})
-                CarInstallBanner(null, true, {}, {})
+                CarInstallBanner(true, State.READY, {}, {})
+                CarInstallBanner(null, State.READY, {}, {})
             }
         }
         rule.onAllNodesWithText("Android Auto can't see DriveSanity").assertCountEquals(0)
     }
 
     @Test
-    fun explainsAndOpensUnknownAutoWhenItIsInstalled() {
-        var opened = 0
+    fun offersToInstallItselfWhenShizukuIsReady() {
+        var enabled = 0
         var steps = 0
-        rule.setContent { DriveTheme { CarInstallBanner(false, true, { opened++ }, { steps++ }) } }
+        rule.setContent { DriveTheme { CarInstallBanner(false, State.READY, { enabled++ }, { steps++ }) } }
         rule.onNodeWithText("Android Auto can't see DriveSanity").assertExists()
-        rule.onNodeWithText("Open UnknownAuto").performClick()
+        rule.onNodeWithText("Enable for Android Auto").performClick()
         rule.onNodeWithText("Show the Steps").performClick()
-        assertEquals(1, opened)
+        assertEquals(1, enabled)
         assertEquals(1, steps)
     }
 
     @Test
-    fun pointsToTheStepsWhenUnknownAutoIsMissing() {
+    fun pointsToTheStepsWhenShizukuIsNotRunning() {
         var steps = 0
-        rule.setContent { DriveTheme { CarInstallBanner(false, false, {}, { steps++ }) } }
-        rule.onAllNodesWithText("Open UnknownAuto").assertCountEquals(0)
+        rule.setContent { DriveTheme { CarInstallBanner(false, State.STOPPED, {}, { steps++ }) } }
+        rule.onAllNodesWithText("Enable for Android Auto").assertCountEquals(0)
         rule.onNodeWithText("Show the Steps").performClick()
         assertEquals(1, steps)
     }

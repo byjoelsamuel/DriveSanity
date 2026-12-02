@@ -1,6 +1,7 @@
 package io.github.byjoelsamuel.drivesanity.ui
 
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -71,6 +72,7 @@ import io.github.byjoelsamuel.drivesanity.Snapshot
 import io.github.byjoelsamuel.drivesanity.Tpms
 import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.hms
+import io.github.byjoelsamuel.drivesanity.install.PlayInstaller
 import io.github.byjoelsamuel.drivesanity.map.MapPainter
 import io.github.byjoelsamuel.drivesanity.map.MapView
 import io.github.byjoelsamuel.drivesanity.nav.Nav
@@ -108,11 +110,11 @@ fun DriveTab(s: Snapshot, units: Units, tick: Long, actions: PhoneActions, openS
         val ctx = LocalContext.current
         // A debug build is always installed by hand, so only a release build says anything here.
         val playMark = remember { if (BuildConfig.DEBUG) null else PhoneCheck.hasPlayMark(ctx) }
-        val hasUnknownAuto = remember { PhoneCheck.unknownAutoInstalled(ctx) }
+        val shizuku = remember { PlayInstaller.state(ctx) }
         if (playMark == false) Spacer(Modifier.height(12.dp))
         CarInstallBanner(
-            playMark, hasUnknownAuto,
-            onOpenUnknownAuto = { PhoneCheck.openUnknownAuto(ctx) },
+            playMark, shizuku,
+            onEnable = { PlayInstaller.start(ctx) { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() } },
             onSteps = { PhoneCheck.fix(ctx, PhoneCheck.Fix.INSTALL_HELP) },
         )
 

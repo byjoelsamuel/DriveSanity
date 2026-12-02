@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import io.github.byjoelsamuel.drivesanity.install.PlayInstaller
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 
 /**
@@ -18,15 +19,14 @@ import io.github.byjoelsamuel.drivesanity.obd.Obd
  * what usually stops the app from running with the screen off or in the background.
  */
 object PhoneCheck {
-    enum class Fix { APP_SETTINGS, NOTIFICATIONS, BATTERY, INSTALL_HELP, GET_UNKNOWN_AUTO, CLEAR_CAR_ERROR }
+    enum class Fix { APP_SETTINGS, NOTIFICATIONS, BATTERY, INSTALL_HELP, GET_SHIZUKU, CLEAR_CAR_ERROR }
 
     data class Item(val ok: Boolean, val title: String, val detail: String, val fix: Fix?, val fixLabel: String = "Fix")
 
     private const val PLAY = "com.android.vending"
-    const val UNKNOWN_AUTO = "com.mag.unknownauto"
     const val ANDROID_AUTO = "com.google.android.projection.gearhead"
-    const val UNKNOWN_AUTO_URL = "https://github.com/GitMag/UnknownAuto/releases/latest"
-    const val INSTALL_HELP_URL = "https://github.com/byjoelsamuel/DriveSanity#on-the-phone-and-in-the-car-android-auto"
+    const val SHIZUKU_URL = "https://github.com/RikkaApps/Shizuku/releases/latest"
+    const val INSTALL_HELP_URL = "https://github.com/byjoelsamuel/DriveSanity/blob/main/docs/guide/install.md#on-the-phone-and-in-the-car-android-auto"
 
     /** Whether the app was installed so Android Auto will list it (the Play mark). Null if it can't be told. */
     fun hasPlayMark(ctx: Context): Boolean? = runCatching {
@@ -45,21 +45,8 @@ object PhoneCheck {
         ctx.packageManager.getPackageInfo(pkg, 0).versionName ?: "installed"
     }.getOrNull()
 
-    fun unknownAutoInstalled(ctx: Context): Boolean = versionOf(ctx, UNKNOWN_AUTO) != null
-
-    /** Opens UnknownAuto, if it's installed. */
-    fun openUnknownAuto(ctx: Context): Boolean {
-        val launch = ctx.packageManager.getLaunchIntentForPackage(UNKNOWN_AUTO) ?: return false
-        return try {
-            ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        }
-    }
-
     /**
-     * How the car side is doing, one line each: Android Auto itself, the tool that installs the app for it,
+     * How the car side is doing, one line each: Android Auto itself, Shizuku, which lets the app install itself for it,
      * whether Android Auto has ever opened the app, and the last error the car screen hit.
      */
     fun carItems(ctx: Context, now: Long = System.currentTimeMillis()): List<Item> = buildList {
@@ -71,17 +58,19 @@ object PhoneCheck {
                 null,
             ),
         )
-        val ua = versionOf(ctx, UNKNOWN_AUTO)
+        val shizuku = PlayInstaller.state(ctx)
         val mark = hasPlayMark(ctx)
         add(
             Item(
-                ua != null || mark == true, "UnknownAuto",
+                shizuku == PlayInstaller.State.READY || mark == true, "Shizuku",
                 when {
-                    ua != null -> "Version $ua. Install DriveSanity updates with it so the car keeps listing the app."
-                    mark == true -> "Not on this phone, but DriveSanity already has the Play mark."
-                    else -> "Not on this phone. It installs DriveSanity so Android Auto accepts it."
+                    shizuku == PlayInstaller.State.READY -> "Running. DriveSanity can install itself for Android Auto."
+                    mark == true -> "Not running, but DriveSanity already has the Play mark."
+                    shizuku == PlayInstaller.State.MISSING -> "Not on this phone. DriveSanity needs it once, to install itself so Android Auto accepts it."
+                    shizuku == PlayInstaller.State.STOPPED -> "Installed but not running. Open it and tap Start."
+                    else -> "Running. Tap Enable for Android Auto on Home and allow DriveSanity."
                 },
-                Fix.GET_UNKNOWN_AUTO, "Get UnknownAuto",
+                Fix.GET_SHIZUKU, "Get Shizuku",
             ),
         )
         val h = CarHealth.read(ctx)
@@ -110,7 +99,7 @@ object PhoneCheck {
             false -> add(
                 Item(
                     false, "Not installed for Android Auto",
-                    "It was installed without the Google Play mark, so Android Auto won't list it. On the phone it works fine. For the car, start Shizuku and install again with UnknownAuto.",
+                    "It was installed without the Google Play mark, so Android Auto won't list it. On the phone it works fine. For the car, start Shizuku, then tap Enable for Android Auto on Home.",
                     Fix.INSTALL_HELP, "Show the Steps",
                 ),
             )
@@ -179,7 +168,7 @@ object PhoneCheck {
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg),
             )
             Fix.INSTALL_HELP -> listOf(Intent(Intent.ACTION_VIEW, Uri.parse(INSTALL_HELP_URL)))
-            Fix.GET_UNKNOWN_AUTO -> listOf(Intent(Intent.ACTION_VIEW, Uri.parse(UNKNOWN_AUTO_URL)))
+            Fix.GET_SHIZUKU -> listOf(Intent(Intent.ACTION_VIEW, Uri.parse(SHIZUKU_URL)))
             Fix.CLEAR_CAR_ERROR -> { CarHealth.clearError(ctx); return }
         }
         for (i in tries) {

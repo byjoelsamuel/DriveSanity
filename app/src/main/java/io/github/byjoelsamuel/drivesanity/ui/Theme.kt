@@ -79,20 +79,20 @@ object Radius {
     val tile = 7.dp
 }
 
-val Poppins = FontFamily(
-    Font(R.font.poppins_medium, FontWeight.Normal),
-    Font(R.font.poppins_medium, FontWeight.Medium),
-    Font(R.font.poppins_semibold, FontWeight.SemiBold),
-    Font(R.font.poppins_semibold, FontWeight.Bold),
+val ChakraPetch = FontFamily(
+    Font(R.font.chakra_petch_medium, FontWeight.Normal),
+    Font(R.font.chakra_petch_medium, FontWeight.Medium),
+    Font(R.font.chakra_petch_semibold, FontWeight.SemiBold),
+    Font(R.font.chakra_petch_semibold, FontWeight.Bold),
 )
 
 /**
- * Apple's text styles (Large Title down to Caption 2), sized for Poppins, which runs wider than SF Pro, so each is a
- * point or so smaller than Apple's. No extra letter-spacing: Material adds it, and it made Poppins look loose.
+ * Apple's text styles (Large Title down to Caption 2), sized for Chakra Petch, a squared face that runs wider than SF Pro, so each is a
+ * point or so smaller than Apple's. No extra letter-spacing: Material adds it, and it made the face look loose.
  */
 object Type {
     private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, tracking: Double = 0.0) =
-        TextStyle(fontFamily = Poppins, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = tracking.sp)
+        TextStyle(fontFamily = ChakraPetch, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = tracking.sp)
 
     val largeTitle = style(32, 40, FontWeight.SemiBold, -0.4)
     val title1 = style(26, 32, FontWeight.SemiBold, -0.2)

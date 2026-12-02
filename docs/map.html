@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DriveSanity map</title>
+<style>
+  :root { --bg:#121416; --fg:#e8e6e1; --dim:#8a8e94; --line:#2b2f33; --accent:#8fb3c2; --sand:#d4b577; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 14px/1.4 "Chakra Petch", system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
+  canvas.over { cursor: pointer; }
+  header { position: fixed; top: 16px; left: 16px; right: 16px; pointer-events: none; }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  p { margin: 4px 0 0; color: var(--dim); max-width: 36ch; }
+  #tip { position: fixed; left: 16px; bottom: 16px; right: 16px; color: var(--dim); min-height: 20px; pointer-events: none; }
+  #tip b { color: var(--fg); font-weight: 600; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Map of the DriveSanity guide. Each dot is a page; click one to open it."></canvas>
+<header>
+  <h1>DriveSanity map</h1>
+  <p>Drag a dot, hover to see what it connects to, click to open the page.</p>
+</header>
+<div id="tip"></div>
+<noscript><p style="position:fixed;top:80px;left:16px">This map needs JavaScript. The pages are listed in the <a href="../README.md">README</a>.</p></noscript>
+<script>
+// Pages: id, label, group, one-line summary. Files live in guide/<id>.md.
+const G = { setup: "Set up", screens: "Screens", data: "Car data", trips: "Trips", know: "Know more" };
+const pages = [
+  ["install", "Install", "setup", "Phone only, or phone and Android Auto"],
+  ["first-drive", "First drive", "setup", "Mount, calibrate, record"],
+  ["updates", "Updates", "setup", "Getting new versions"],
+  ["screens", "Screens", "screens", "Every car and phone screen"],
+  ["zero-to-sixty", "0–60", "screens", "Timed launches"],
+  ["map", "Map", "screens", "Maps and directions on the car screen"],
+  ["startup", "Startup", "screens", "Animation and sound"],
+  ["obd2", "OBD2", "data", "Reading the car, read-only"],
+  ["your-car", "Your car", "data", "Car profile and units"],
+  ["throttle-pedal", "Throttle", "data", "Pedal readings"],
+  ["fuel-tires-economy", "Fuel and tires", "data", "Economy and pressures"],
+  ["alerts", "Alerts", "data", "Shift light and warnings"],
+  ["trips", "Trips", "trips", "Recordings, graphs, CSV"],
+  ["sharing", "Sharing", "trips", "Cards for Instagram"],
+  ["demo", "Demo", "trips", "Sample drive, raw recordings"],
+  ["things-to-know", "Things to know", "know", "Limits worth reading"],
+  ["developers", "Developers", "know", "Build, test, credits"],
+];
+// Extra links between pages that point at each other.
+const cross = [["install","updates"],["install","first-drive"],["first-drive","your-car"],["obd2","your-car"],
+  ["obd2","alerts"],["obd2","throttle-pedal"],["screens","map"],["screens","startup"],["zero-to-sixty","trips"],
+  ["demo","trips"],["fuel-tires-economy","obd2"],["alerts","screens"],["things-to-know","obd2"]];
+
+const nodes = [{ id: "hub", label: "DriveSanity", r: 11, hub: true, link: "../README.md", info: "Start here" }];
+const edges = [];
+const groups = {};
+for (const k in G) { groups[k] = { id: "g-" + k, label: G[k], r: 7, group: k, info: "" }; nodes.push(groups[k]); edges.push(["hub", "g-" + k]); }
+for (const [id, label, g, info] of pages) { nodes.push({ id, label, r: 5, group: g, link: "guide/" + id + ".md", info }); edges.push(["g-" + g, id]); }
+for (const e of cross) edges.push(e);
+const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+const links = edges.map(([a, b]) => ({ a: byId[a], b: byId[b] }));
+const nbr = Object.fromEntries(nodes.map(n => [n.id, new Set([n.id])]));
+for (const l of links) { nbr[l.a.id].add(l.b.id); nbr[l.b.id].add(l.a.id); }
+
+const cv = document.getElementById("c"), cx = cv.getContext("2d"), tip = document.getElementById("tip");
+let W, H, dpr, hover = null, drag = null, heat = 1;
+function resize() {
+  dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); heat = Math.max(heat, 0.3);
+}
+addEventListener("resize", resize); resize();
+nodes.forEach((n, i) => { const a = i * 2.4; n.x = W / 2 + Math.cos(a) * 40 * (1 + i / 6); n.y = H / 2 + Math.sin(a) * 40 * (1 + i / 6); n.vx = n.vy = 0; });
+
+function step() {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = Math.max(dx * dx + dy * dy, 30), d = Math.sqrt(d2);
+    const f = 2600 / d2; dx /= d; dy /= d; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+  }
+  for (const { a, b } of links) {
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1, len = a.hub || b.hub ? 90 : 70, f = (d - len) * 0.02;
+    a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f;
+  }
+  for (const n of nodes) {
+    n.vx += (W / 2 - n.x) * 0.004; n.vy += (H / 2 - n.y) * 0.004;
+    if (n !== drag) { n.x += n.vx * heat; n.y += n.vy * heat; }
+    n.vx *= 0.82; n.vy *= 0.82;
+    n.x = Math.min(W - 40, Math.max(40, n.x)); n.y = Math.min(H - 60, Math.max(70, n.y));
+  }
+  heat = reduce ? 0 : Math.max(heat * 0.995, drag ? 1 : 0.02);
+}
+const col = n => n.hub ? "#e8e6e1" : n.group === "data" ? "#d4b577" : n.group === "trips" ? "#8fae8b" : n.group === "screens" ? "#8fb3c2" : n.group === "know" ? "#8a8e94" : "#d08b63";
+
+function draw() {
+  cx.clearRect(0, 0, W, H);
+  for (const { a, b } of links) {
+    const on = hover && nbr[hover.id].has(a.id) && nbr[hover.id].has(b.id) && (a === hover || b === hover);
+    cx.strokeStyle = on ? "#8fb3c2" : "#2b2f33"; cx.lineWidth = on ? 1.5 : 1;
+    cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
+  }
+  cx.textAlign = "center"; cx.font = '13px "Chakra Petch", system-ui, sans-serif';
+  for (const n of nodes) {
+    const dim = hover && !nbr[hover.id].has(n.id);
+    cx.globalAlpha = dim ? 0.25 : 1; cx.fillStyle = col(n);
+    cx.beginPath(); cx.arc(n.x, n.y, n.r + (n === hover ? 2 : 0), 0, 6.283); cx.fill();
+    cx.fillStyle = n.hub || n === hover ? "#e8e6e1" : "#8a8e94"; cx.fillText(n.label, n.x, n.y + n.r + 15);
+  }
+  cx.globalAlpha = 1;
+}
+function loop() { step(); draw(); requestAnimationFrame(loop); }
+loop();
+
+const pick = (x, y) => nodes.find(n => (n.x - x) ** 2 + (n.y - y) ** 2 < (n.r + 8) ** 2) || null;
+let moved = false;
+cv.addEventListener("pointermove", e => {
+  if (drag) { drag.x = e.clientX; drag.y = e.clientY; moved = true; return; }
+  hover = pick(e.clientX, e.clientY); cv.classList.toggle("over", !!(hover && hover.link));
+  tip.innerHTML = hover ? "<b>" + hover.label + "</b>" + (hover.info ? " · " + hover.info : "") : "";
+});
+cv.addEventListener("pointerdown", e => { drag = pick(e.clientX, e.clientY); moved = false; if (drag) cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointerup", () => { if (drag && !moved && drag.link) location.href = drag.link; drag = null; });
+</script>
+</body>
+</html>

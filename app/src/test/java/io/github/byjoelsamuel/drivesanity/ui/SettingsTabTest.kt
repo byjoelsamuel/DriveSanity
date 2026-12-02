@@ -129,7 +129,7 @@ class SettingsTabTest {
             "Battery and read-only" to "Let the car sleep", "Car screens" to "Gauges",
             "Google Maps directions" to "no screen recording", "Alerts and shift light" to "banner for a hot engine",
             "Startup" to "Startup animation", "Music" to "How it works", "Storage and data" to "Map cache", "Demo and recordings" to "Start demo",
-            "Android Auto" to "UnknownAuto", "About and updates" to "Check for updates",
+            "Android Auto" to "Shizuku", "About and updates" to "Check for updates",
         )
         for ((row, marker) in pages) {
             rule.onNodeWithText(row).performScrollTo().performClick()
