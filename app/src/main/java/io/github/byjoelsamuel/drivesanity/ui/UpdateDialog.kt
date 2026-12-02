@@ -2,6 +2,7 @@ package io.github.byjoelsamuel.drivesanity.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.byjoelsamuel.drivesanity.BuildConfig
-import io.github.byjoelsamuel.drivesanity.PhoneCheck
+import io.github.byjoelsamuel.drivesanity.install.PlayInstaller
 import io.github.byjoelsamuel.drivesanity.update.Updater
 import io.github.byjoelsamuel.drivesanity.update.Updater.Status
 
@@ -83,25 +84,26 @@ fun UpdateDialog() {
         }
 
         is Status.Ready -> {
-            val viaUnknownAuto = remember { PhoneCheck.unknownAutoInstalled(ctx) }
+            val forCar = remember { PlayInstaller.state(ctx).let { it == PlayInstaller.State.READY || it == PlayInstaller.State.NEEDS_PERMISSION } }
+            val say = { msg: String -> Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show() }
             UpdateBox(
                 title = "Ready to install",
                 onDismiss = later,
-                confirm = if (viaUnknownAuto) {
-                    "Open in UnknownAuto" to { if (!Updater.installWithUnknownAuto(ctx, status.file)) Updater.install(ctx, status.file) }
+                confirm = if (forCar) {
+                    "Install for Android Auto" to { PlayInstaller.start(ctx, status.file, say) }
                 } else {
                     "Install" to { Updater.install(ctx, status.file) }
                 },
                 dismiss = "Later" to later,
-                extra = if (viaUnknownAuto) "Install Another Way…" to { Updater.install(ctx, status.file) } else "Send to Another App…" to { Updater.share(ctx, status.file) },
+                extra = if (forCar) "Install Another Way…" to { Updater.install(ctx, status.file) } else "Send to Another App…" to { Updater.share(ctx, status.file) },
             ) {
                 Text("DriveSanity ${status.release.version} is downloaded.", style = MaterialTheme.typography.bodyLarge, color = Ui.fg)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    if (viaUnknownAuto) {
-                        "Tap Install in UnknownAuto. That keeps the Play mark, so Android Auto keeps listing the app. Installing it another way works on the phone, but the car stops showing it. A copy is also in your Downloads folder."
+                    if (forCar) {
+                        "This keeps the Play mark, so Android Auto keeps listing the app. Installing it another way works on the phone, but the car stops showing it. A copy is also in your Downloads folder."
                     } else {
-                        "Using Android Auto? Install it with UnknownAuto, the way you did before, so Android Auto keeps listing the app: pick UnknownAuto when Android asks, or use \"Send to Another App\". A copy is also in your Downloads folder."
+                        "Using Android Auto? Start Shizuku first, then come back: DriveSanity can install itself so the car keeps listing it. A plain install works on the phone only. A copy is also in your Downloads folder."
                     },
                     style = MaterialTheme.typography.bodySmall, color = Ui.dim,
                 )

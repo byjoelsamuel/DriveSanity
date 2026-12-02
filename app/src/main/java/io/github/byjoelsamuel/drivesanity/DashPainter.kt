@@ -90,7 +90,7 @@ class DashPainter(context: Context) {
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // Labels in Poppins Medium with a little tracking; numbers in Poppins SemiBold.
+    // Labels in Chakra Petch Medium with a little tracking; numbers in Chakra Petch SemiBold.
     private fun asLabel() {
         text.typeface = labels
         text.letterSpacing = 0.06f
@@ -598,18 +598,18 @@ internal fun hms(sec: Double): String {
     return "%d:%02d:%02d".format(t / 3600, (t / 60) % 60, t % 60)
 }
 
-/** Poppins, bundled in res/font (SIL Open Font License, see licenses/Poppins-OFL.txt). */
+/** Chakra Petch, bundled in res/font (SIL Open Font License, see licenses/ChakraPetch-OFL.txt). */
 object Fonts {
     @Volatile private var medium: Typeface? = null
 
     @Volatile private var semibold: Typeface? = null
 
-    /** The type the dashboards use: Poppins, the same as the rest of the app. */
+    /** The type the dashboards use: Chakra Petch, the same as the rest of the app. */
     fun dashLabels(ctx: Context): Typeface = medium(ctx)
     fun dashNumbers(ctx: Context): Typeface = semibold(ctx)
 
-    fun medium(ctx: Context): Typeface = medium ?: load(ctx, R.font.poppins_medium).also { medium = it }
-    fun semibold(ctx: Context): Typeface = semibold ?: load(ctx, R.font.poppins_semibold).also { semibold = it }
+    fun medium(ctx: Context): Typeface = medium ?: load(ctx, R.font.chakra_petch_medium).also { medium = it }
+    fun semibold(ctx: Context): Typeface = semibold ?: load(ctx, R.font.chakra_petch_semibold).also { semibold = it }
 
     private fun load(ctx: Context, id: Int): Typeface =
         runCatching { ResourcesCompat.getFont(ctx.applicationContext, id) }.getOrNull() ?: Typeface.DEFAULT_BOLD
