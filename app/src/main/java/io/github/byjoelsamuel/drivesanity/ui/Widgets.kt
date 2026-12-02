@@ -74,14 +74,14 @@ fun InfoCard(
 }
 
 /**
- * The small header above a group, in the grouped-list style: capitals, footnote size, secondary colour, lined up
+ * The small header above a group, in the grouped-list style: sentence case, footnote size, secondary colour, lined up
  * with the text inside the group.
  */
 @Composable
 fun SectionTitle(text: String) {
     Text(
-        text.uppercase(),
-        style = Type.footnote.copy(letterSpacing = 0.5.sp),
+        text,
+        style = Type.footnote,
         color = Ui.secondaryLabel,
         modifier = Modifier.padding(top = Space.xl, bottom = 6.dp, start = Space.l),
     )
@@ -91,7 +91,7 @@ fun SectionTitle(text: String) {
 @Composable
 fun BigValue(value: String, unit: String, color: Color = Ui.fg, size: Int = 30) {
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(value, fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = color, lineHeight = size.sp, style = TextStyle(fontFamily = Poppins, fontFeatureSettings = "tnum", letterSpacing = (-0.02 * size).sp))
+        Text(value, fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = color, lineHeight = size.sp, style = TextStyle(fontFamily = ChakraPetch, fontFeatureSettings = "tnum", letterSpacing = (-0.02 * size).sp))
         if (unit.isNotEmpty()) {
             Spacer(Modifier.width(4.dp))
             Text(unit, style = Type.subheadline, color = Ui.secondaryLabel, modifier = Modifier.padding(bottom = 3.dp))

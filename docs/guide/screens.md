@@ -1,0 +1,94 @@
+# The screens
+
+The phone app has four tabs: **Home**, **0–60**, **Trips**
+(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's own Screens button does the same). Under that: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the record button.
+
+The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
+
+The car shows one of seven
+full-screen dashboards. Pick it in Settings → Car screens, or with the **Screens** button at the top of the
+car screen, which lists all seven.
+
+**Colours**: the lights on the car screens (the rev bar, the gauge bars and the highlights) come in six
+presets: Classic green, GR86 orange, Ice blue, Track red, White and Violet. Change them on the Home tab
+(**Colours** under the car preview) or in **Settings → Car screens**, which previews the choice before you
+apply it. Warnings stay amber and red in every preset. Retro keeps its own green.
+
+**Gauges**: after the track mode of the Toyota GR86's digital cluster, with no round dials. One long rev bar
+of leaning ticks runs across the top, growing taller towards the redline; it lights in your colour and turns
+red over the last stretch before the redline, with a marker that holds your highest recent revs. In the
+middle: the gear in a frame outlined in your colour, a very large speed, and the oil and coolant
+temperatures with bars. Along the bottom: the throttle as a wide bar, then fuel, battery, trip and fuel
+economy. Everything on it comes from the car and the GPS speed; nothing from the phone's motion sensor.
+Everything is sized from the space it's given, so it fills any shape of screen. The numbers meant for
+restyling it are together at the top of `GaugesPainter.kt`.
+
+**Clock**: the time and date on the left, the weather where you are in the middle (now, today's high and
+low, and the next six hours), and the oil, coolant, intake and outside temperatures on the right. Oil and
+outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46); otherwise
+they show a dash. The weather is from [Open-Meteo](https://open-meteo.com), which needs no account: the app
+sends your position rounded to two decimal places (about 1 km) at most every 15 minutes while the Clock
+screen is showing, and shows "Needs an internet connection" when it can't reach it.
+
+![The Gauges screen, with sample data](../car-screen.png)
+
+**Map**: the map takes the left half of the screen, with the next turn in a box over its top edge. On
+the right is a large player card, laid out differently from the Music screen but in the same style: the
+cover's colours as a blurred backdrop (which also spills as a soft glow onto the map), the cover on the
+left with the time in big numbers beside it and whether it's playing, then the song and artist across the
+card and the waveform under them. Long names slide sideways. **Search** is the first button on the top
+row, and previous, play/pause and next appear at the corner when you turn the knob. No gauges or driving
+numbers.
+
+![The map screen, with sample data](../map-screen.png)
+
+**0–60**: one big thing at a time, with room around it. It says **READY** when the car is stopped,
+then the clock runs on its own from the moment the car moves off, and when you're done it shows your
+time to 60 mph and to 100 km/h. A row of thin ticks fills towards 60 mph (or 100 km/h) as the speed
+climbs. The **countdown is optional** (a switch on the phone's **0–60** tab turns it on): with it on, the
+first car button becomes **Start 3-2-1**, and the screen counts 3, 2, 1 and GO. Moving off before the
+GO is flagged **TOO EARLY**. The clock always starts when the car moves, never from the countdown.
+With the countdown off, that first button just clears the last run.
+
+![The 0–60 screen, with sample data](../launch-screen.png)
+
+**Music**: only what's playing. The whole screen, right to its edges, takes the colours of the album cover as a soft blur,
+with the cover in a rounded square on top, then the music app's icon and name, the song and artist,
+and the song's length as a waveform that fills in as it plays (the bars near the playhead move while it
+plays). A song or artist name too long to fit slides sideways so you can read all of it. It reads
+whatever the phone is playing, so YouTube Music, Spotify or a podcast app all work.
+
+**The buttons.** Previous, play/pause and next are Android Auto's own buttons, not part of the picture.
+They appear at the corner of the screen when you turn the knob or touch the screen, and go away again,
+which is how Android Auto shows an app's buttons on every car. The picture itself has no buttons on it,
+so the cover, the song and the waveform get the whole screen. (Buttons drawn in the picture, or kept on
+screen beside it, were tried: a knob can't press the first, and the second took half the screen.)
+
+![The Music screen, with a stand-in song](../music-screen.png)
+
+To read what's playing, Android needs you to allow DriveSanity under **notification access**
+(Settings → Music → Allow notification access). That's how any app is allowed to see another app's
+playback. The app only looks at what's playing: it doesn't read, keep or send your notifications, and
+nothing leaves the phone.
+
+**Retro**: everything in Saab green, after early-2000s dashboards.
+
+![The retro screen, with sample data](../retro-screen.png)
+
+**OBD2**: the check-engine lamp, fault codes, live engine readings and facts about the car.
+For parked moments.
+
+![The OBD2 screen, with sample data](../obd-screen.png)
+
+Speed counts up and down smoothly, with digits that roll like an odometer. The map screen
+also shows the speed limit.
+
+*The map picture was made where the map server can't be reached, so its streets are a
+stand-in. In the app the map is the real OpenStreetMap.*
+
+The bars are rows of thin, close-set ticks, like the bars on an old LED tachometer, and the one
+a reading is partway through fades in so they fill smoothly. Everything is set in Chakra Petch.
+
+Everything glides: bars and numbers ease to their new values between readings instead of
+jumping, and the car screen redraws about 30 times a second.
+
