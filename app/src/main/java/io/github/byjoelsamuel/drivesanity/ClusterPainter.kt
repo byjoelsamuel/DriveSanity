@@ -144,12 +144,12 @@ class ClusterPainter(context: Context) {
         // Gear: the biggest thing on the screen.
         number(
             h * (if (s.gear == null) 0.3f else 0.52f),
-            when { s.gearless -> Colors.DIM; s.gear == null -> Colors.GRID; else -> Colors.FG },
+            if (s.gear == null) Colors.GRID else Colors.FG,
             Paint.Align.CENTER,
         )
         c.drawText(s.gearText, cx, b.top + h * 0.43f, text)
         label(h * 0.06f, Colors.DIM, Paint.Align.CENTER)
-        c.drawText(if (s.gearless) "NO FIXED GEARS" else "GEAR", cx, b.top + h * 0.5f, text)
+        c.drawText("GEAR", cx, b.top + h * 0.5f, text)
         fill.color = Colors.GRID
         val lineH = max(2f, h * 0.006f)
         c.drawRect(cx - b.width() * 0.3f, b.top + h * 0.53f, cx + b.width() * 0.3f, b.top + h * 0.53f + lineH, fill)
@@ -350,7 +350,7 @@ class ClusterPainter(context: Context) {
         val rpm = s.rpm
         number(h * 0.4f, if (rpm == null) Colors.DIM else if (rpm >= Revs.REDLINE) Colors.RED else Colors.FG)
         c.drawText(rpm?.let { "%,d".format((it / 50f).roundToInt() * 50) } ?: "–", b.left, b.top + h * 0.66f, text)
-        number(h * 0.62f, when { s.gearless -> Colors.DIM; s.gear == null -> Colors.GRID; else -> Colors.FG }, Paint.Align.RIGHT)
+        number(h * 0.62f, if (s.gear == null) Colors.GRID else Colors.FG, Paint.Align.RIGHT)
         c.drawText(s.gearText, b.right, b.top + h * 0.72f, text)
         // Leaning ticks, lit in the lights' colour and red at the redline.
         val n = 24

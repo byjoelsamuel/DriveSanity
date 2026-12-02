@@ -173,7 +173,7 @@ class GaugesPainter(context: Context) {
     private fun gear(c: Canvas, b: RectF, s: Snapshot) {
         val h = b.height()
         label(max(h * 0.1f, g.minText))
-        c.drawText(if (s.gearless) "NO FIXED GEARS" else "GEAR", b.left, b.top + h * 0.09f, text)
+        c.drawText("GEAR", b.left, b.top + h * 0.09f, text)
         // A leaning frame, the way a race car's shift display is boxed.
         val frame = RectF(b.left, b.top + h * 0.16f, b.right, b.bottom)
         val lean = frame.height() * 0.16f
@@ -191,7 +191,7 @@ class GaugesPainter(context: Context) {
         stroke.strokeWidth = max(2f, h * 0.012f)
         c.drawPath(path, stroke)
         val size = frame.height() * (if (s.gear == null) 0.5f else 0.8f)
-        number(size, when { s.gearless -> Colors.DIM; s.gear == null -> Colors.GRID; else -> Colors.FG }, Paint.Align.CENTER)
+        number(size, if (s.gear == null) Colors.GRID else Colors.FG, Paint.Align.CENTER)
         italic(c, s.gearText, frame.centerX(), frame.bottom - frame.height() * 0.2f)
     }
 
