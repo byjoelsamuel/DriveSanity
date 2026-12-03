@@ -58,6 +58,16 @@ and the song's length as a waveform that fills in as it plays (the bars near the
 plays). A song or artist name too long to fit slides sideways so you can read all of it. It reads
 whatever the phone is playing, so YouTube Music, Spotify or a podcast app all work.
 
+**Lyrics.** Press **Lyrics**, the first button on the Music screen's top row, or turn on **Settings → Music →
+Lyrics on the Music screen**. The cover moves left with the song's short title under it in small type (no
+"(feat. …)" or "Remaster"), and the words run beside it three lines at a time: the line being sung in full white
+and a little bigger, the previous and next lines smaller and faded. When the song moves on, the lines glide up
+and the next one grows into place, eased the same way as the speed; a seek or a new song jumps straight to the
+right line. Gaps in the singing show as ♪. **Hide lyrics** puts the usual screen back. The lyrics come from
+[LRCLIB](https://lrclib.net), an open database that needs no account: with lyrics on, the app sends each
+song's title, artist, album and length there once. Songs it has no timed lyrics for say "No timed lyrics for
+this song", and without internet it says so.
+
 **The buttons.** Previous, play/pause and next are Android Auto's own buttons, not part of the picture.
 They appear at the corner of the screen when you turn the knob or touch the screen, and go away again,
 which is how Android Auto shows an app's buttons on every car. The picture itself has no buttons on it,

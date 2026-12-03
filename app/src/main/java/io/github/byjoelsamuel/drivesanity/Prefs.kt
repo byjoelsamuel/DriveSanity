@@ -60,6 +60,16 @@ object Prefs {
         val next get() = entries[(ordinal + 1) % entries.size]
     }
 
+    @Volatile private var lyrics: Boolean? = null
+
+    /** Whether the Music screen shows the song's lyrics beside the cover. */
+    fun lyrics(ctx: Context): Boolean = lyrics ?: prefs(ctx).getBoolean("lyrics", false).also { lyrics = it }
+
+    fun setLyrics(ctx: Context, on: Boolean) {
+        lyrics = on
+        prefs(ctx).edit().putBoolean("lyrics", on).apply()
+    }
+
     @Volatile private var theme: CarTheme? = null
 
     /** The colour preset of the car screens' lights. */

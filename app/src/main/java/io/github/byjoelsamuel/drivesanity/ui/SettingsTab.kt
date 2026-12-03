@@ -763,6 +763,17 @@ private fun MusicPage(tick: Long) {
             )
         }
     }
+    var lyricsOn by remember { mutableStateOf(Prefs.lyrics(ctx)) }
+    SettingsGroup(
+        "Lyrics",
+        footer = "Shows the words beside the cover, three lines at a time, in step with the song. The car's Lyrics button on the Music screen does the same. " +
+            "They come from LRCLIB (lrclib.net): turning this on sends each song's title, artist, album and length there, and nothing else. Songs it has no timed lyrics for say so.",
+    ) {
+        SwitchRow("Lyrics on the Music screen", null, lyricsOn) {
+            lyricsOn = it
+            Prefs.setLyrics(ctx, it)
+        }
+    }
 }
 
 // --- More -------------------------------------------------------------------------------------
@@ -784,7 +795,7 @@ private fun StoragePage(actions: PhoneActions) {
     val tiles = remember(rev) { Tiles.cacheBytes(ctx) }
     val recording = DriveEngine.recordingFile
 
-    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits, the weather on the Clock screen and app updates.") {
+    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits, the weather on the Clock screen, lyrics when they're on, and app updates.") {
         StorageRow("Trips", "${trips.size} recorded · ${bytesText(trips.sumOf { it.length() })}", "Delete all", trips.isNotEmpty()) { confirm = "trips" }
         RowDivider()
         StorageRow("Raw recordings", "${raws.size} saved · ${bytesText(raws.sumOf { it.length() })}", "Delete all", raws.isNotEmpty() && !RawRecorder.on) { confirm = "raw" }
@@ -919,7 +930,7 @@ private fun AboutPage() {
     SettingsGroup("Credits") {
         GroupBody {
             Text(
-                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0). Font: Chakra Petch (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
+                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0), lyrics from LRCLIB. Font: Chakra Petch (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Ui.dim,
             )

@@ -46,6 +46,7 @@ The free services below ask apps to keep traffic light, so they suit personal us
 | [OSRM, run by FOSSGIS](https://routing.openstreetmap.de) | Directions |
 | [Overpass API](https://overpass-api.de) | Speed limits |
 | [Open-Meteo](https://open-meteo.com) | The weather on the Clock screen |
+| [LRCLIB](https://lrclib.net) | Lyrics on the Music screen, when they're on |
 
 Map data © OpenStreetMap contributors. Weather data by Open-Meteo.com (CC BY 4.0).
 
