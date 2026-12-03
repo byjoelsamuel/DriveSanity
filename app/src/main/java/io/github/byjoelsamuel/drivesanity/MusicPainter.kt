@@ -17,9 +17,13 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.graphics.PathParser
 import io.github.byjoelsamuel.drivesanity.media.CoverLook
+import io.github.byjoelsamuel.drivesanity.media.Lyrics
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
 import io.github.byjoelsamuel.drivesanity.media.NowPlaying
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -85,8 +89,10 @@ class MusicPainter(context: Context) {
         // The room: the left edge, a strip kept free at the right for the car's own buttons, and the top.
         val left = r.left + w * 0.05f
         val rightEdge = r.right - w * 0.11f
-        val art = min(h * 0.74f, (rightEdge - left) * 0.36f)
-        val top = r.top + (h - art) / 2 + h * 0.02f
+        // With lyrics on, the cover is a little smaller to leave room for the title under it.
+        val lyricsOn = np != null && Prefs.lyrics(app)
+        val art = if (lyricsOn) min(h * 0.6f, (rightEdge - left) * 0.34f) else min(h * 0.74f, (rightEdge - left) * 0.36f)
+        val top = if (lyricsOn) r.top + (h - art - h * 0.12f) / 2 else r.top + (h - art) / 2 + h * 0.02f
         val artRect = RectF(left, top, left + art, top + art)
 
         if (cover == null && np != null) {
@@ -116,10 +122,18 @@ class MusicPainter(context: Context) {
             glyph(c, noteGlyph, RectF(artRect).apply { inset(art * 0.3f, art * 0.3f) }, Colors.DIM)
         }
 
+        val soft = Color.argb(215, 236, 236, 236)
+        if (lyricsOn && np != null) {
+            // The short title in small type under the cover, and the lyrics beside it.
+            label(h * 0.05f, soft, Paint.Align.CENTER)
+            c.drawText(fit(Lyrics.shortTitle(np.title), art), artRect.centerX(), artRect.bottom + h * 0.085f, text)
+            lyrics(c, RectF(artRect.right + w * 0.05f, r.top + h * 0.06f, rightEdge, r.bottom - h * 0.06f), np, clockMs)
+            return
+        }
+
         // The words.
         val tx = artRect.right + w * 0.045f
         val tw = rightEdge - tx
-        val soft = Color.argb(215, 236, 236, 236)
         val icon = art * 0.105f
         if (np?.appIcon != null) {
             val ir = RectF(tx, top, tx + icon, top + icon)
@@ -153,6 +167,66 @@ class MusicPainter(context: Context) {
         marquee(c, if (np.album.isNotEmpty() && np.artist.isNotEmpty()) "${np.artist} · ${np.album}" else np.artist.ifEmpty { np.album }, tx, top + art * 0.46f + low, tw, clockMs)
 
         waves(c, np, tx, tw, top + art * 0.595f + low * 2.6f, art * 0.11f, h, accent, clockMs)
+    }
+
+    // Where the lyrics have scrolled to, in lines; it eases towards the line being sung, like the speedo's digits.
+    private var lyricsKey: String? = null
+    private var scroll = 0f
+    private var lastLyricsMs = 0L
+
+    /**
+     * Three lines of the lyrics, centred in [b]: the one being sung, bigger and in full white, with the previous and
+     * next lines smaller and faded above and below. When the song moves on, the lines glide up and the next one grows
+     * into the middle; a jump in the song (a seek, a new song) snaps straight to the right line.
+     */
+    private fun lyrics(c: Canvas, b: RectF, np: NowPlaying, clockMs: Long) {
+        val h = b.height()
+        val lines = when (val st = Lyrics.stateFor(np)) {
+            is Lyrics.State.Ready -> st.lines
+            Lyrics.State.Loading -> return lyricsNote(c, b, "Finding lyrics…")
+            Lyrics.State.None -> return lyricsNote(c, b, "No timed lyrics for this song")
+            Lyrics.State.Failed -> return lyricsNote(c, b, "Lyrics need an internet connection")
+        }
+        val target = Lyrics.indexAt(lines, np.positionNow()).toFloat()
+        val key = Lyrics.key(np)
+        val dt = (clockMs - lastLyricsMs).coerceIn(0L, 100L)
+        lastLyricsMs = clockMs
+        if (key != lyricsKey || abs(target - scroll) > 2.5f) {
+            lyricsKey = key
+            scroll = target
+        } else {
+            scroll += (target - scroll) * (1f - exp(-dt / 140f))
+        }
+
+        val big = min(h * 0.16f, b.width() * 0.08f)
+        val small = big * 0.7f
+        val gap = big * 1.6f
+        c.save()
+        c.clipRect(b)
+        for (i in floor(scroll).toInt() - 2..ceil(scroll).toInt() + 2) {
+            if (i !in lines.indices) continue
+            val d = i - scroll
+            val far = abs(d)
+            if (far > 1.9f) continue
+            val t = min(1f, far)
+            var size = big + (small - big) * t
+            // Full white in the middle; previous and next faded; anything further fades out as it leaves.
+            var alpha = 255f + (110f - 255f) * t
+            if (far > 1f) alpha *= (1f - (far - 1f) / 0.9f).coerceAtLeast(0f)
+            number(size, Color.argb(alpha.toInt(), 236, 236, 232))
+            // Long lines shrink a little to fit, then end in "…".
+            while (text.measureText(lines[i].text) > b.width() && size > small * 0.8f) {
+                size *= 0.95f
+                text.textSize = size
+            }
+            c.drawText(fit(lines[i].text, b.width()), b.left, b.centerY() + d * gap + size * 0.35f, text)
+        }
+        c.restore()
+    }
+
+    private fun lyricsNote(c: Canvas, b: RectF, s: String) {
+        label(b.height() * 0.07f, Color.argb(200, 236, 236, 236))
+        c.drawText(fit(s, b.width()), b.left, b.centerY(), text)
     }
 
     /**
