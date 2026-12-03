@@ -102,11 +102,13 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         val onDiag = now == Prefs.Layout.DIAG
         val onLaunch = now == Prefs.Layout.LAUNCH
         val onMap = now == Prefs.Layout.MAP
+        val onMusic = now == Prefs.Layout.MUSIC
         val countdown = Prefs.launchCountdown(carContext)
         val first = Action.Builder()
             .setTitle(
                 when {
                     onMap -> "Search"
+                    onMusic -> if (Prefs.lyrics(carContext)) "Hide lyrics" else "Lyrics"
                     onDiag -> "Read codes"
                     onLaunch -> if (countdown) "Start 3-2-1" else "Clear run"
                     DriveEngine.snapshot().calibrating -> "Calibrating…"
@@ -114,7 +116,10 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
                 },
             )
             .setOnClickListener {
-                if (onMap) {
+                if (onMusic) {
+                    Prefs.setLyrics(carContext, !Prefs.lyrics(carContext))
+                    invalidate()
+                } else if (onMap) {
                     // The map has no gauges to calibrate; its first button is "Where to?" (keyboard and voice).
                     screenManager.push(SearchScreen(carContext))
                 } else if (onDiag) {
