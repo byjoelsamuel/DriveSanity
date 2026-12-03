@@ -41,4 +41,4 @@ car screens, for a Mazda3. Read `README.md` (a short map) and `docs/guide/` for 
   `v<appVersion>` with the signed APK, using the squash commit's message body as release notes, so write that body for users.
 - Only merge when the user says so ("merge it"). Squash merge via `PUT …/pulls/N/merge`, then wait for the main build and check the
   release exists. If the PR was stacked on another, rebase it on main after the base is squash-merged.
-- Commits end with the attribution lines the session gives.
+- No Claude or AI attribution in commit messages or PR descriptions (no co-author or session lines).
