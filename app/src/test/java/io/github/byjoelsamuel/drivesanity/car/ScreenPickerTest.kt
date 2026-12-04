@@ -14,22 +14,30 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class ScreenPickerTest {
     @Test
-    fun listsEveryScreenWithTheCurrentOneSelected() {
+    fun listsEveryScreenButZeroToSixtyWithTheCurrentOneSelected() {
         val t = ScreenPickerScreen.template(Prefs.Layout.DIAG) {} as ListTemplate
         val list = t.singleList!!
+        val expected = Prefs.Layout.entries - Prefs.Layout.LAUNCH
+        assertEquals(expected.map { it.title }, list.items.map { (it as Row).title.toString() })
+        assertEquals(expected.indexOf(Prefs.Layout.DIAG), list.selectedIndex)
+    }
+
+    @Test
+    fun zeroToSixtyIsListedOnlyWhileItWasPickedOnThePhone() {
+        val list = (ScreenPickerScreen.template(Prefs.Layout.LAUNCH) {} as ListTemplate).singleList!!
         assertEquals(Prefs.Layout.entries.size, list.items.size)
-        assertEquals(Prefs.Layout.entries.indexOf(Prefs.Layout.DIAG), list.selectedIndex)
-        assertEquals(Prefs.Layout.entries.map { it.title }, list.items.map { (it as Row).title.toString() })
+        assertEquals(Prefs.Layout.entries.indexOf(Prefs.Layout.LAUNCH), list.selectedIndex)
     }
 
     @Test
     fun choosingARowPicksThatScreen() {
         var picked: Prefs.Layout? = null
         val t = ScreenPickerScreen.template(Prefs.Layout.GAUGES) { picked = it } as ListTemplate
-        t.singleList!!.onSelectedDelegate!!.sendSelected(Prefs.Layout.entries.indexOf(Prefs.Layout.LAUNCH), object : OnDoneCallback {
+        val shown = ScreenPickerScreen.shown(Prefs.Layout.GAUGES)
+        t.singleList!!.onSelectedDelegate!!.sendSelected(shown.indexOf(Prefs.Layout.CLOCK), object : OnDoneCallback {
             override fun onSuccess(response: androidx.car.app.serialization.Bundleable?) {}
             override fun onFailure(response: androidx.car.app.serialization.Bundleable) {}
         })
-        assertEquals(Prefs.Layout.LAUNCH, picked)
+        assertEquals(Prefs.Layout.CLOCK, picked)
     }
 }

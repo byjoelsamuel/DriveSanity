@@ -10,11 +10,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -139,9 +140,9 @@ fun DriveTab(s: Snapshot, units: Units, tick: Long, actions: PhoneActions, openS
         LastDriveCard(recordings, units, openTrips)
 
         SectionTitle("Driving")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BrakeCard(s, Modifier.weight(1f))
-            GForceCard(s, Modifier.weight(1f))
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BrakeCard(s, Modifier.weight(1f).fillMaxHeight())
+            GForceCard(s, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -266,20 +267,47 @@ private fun LastDriveCard(recordings: List<File>, units: Units, openTrips: () ->
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * GPS, OBD2 and setup in one strip of equal parts, like the summary at the top of a phone's own settings: a dot, a
+ * name and a word or two each. A part that needs doing can be pressed.
+ */
 @Composable
 private fun StatusRow(s: Snapshot, actions: PhoneActions, openSetup: () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        when {
-            // The demo stands in for the GPS, so don't tell someone trying it that location is off.
-            s.demo -> StatusPill("Demo drive", Ui.accent)
-            !s.gpsOn -> StatusPill("No location access", Ui.red) { actions.askLocation() }
-            s.accuracyM == null -> StatusPill("Finding GPS…", Ui.sand)
-            else -> StatusPill("GPS ±${s.accuracyM.roundToInt()} m", Ui.good)
+    data class Part(val name: String, val value: String, val color: Color, val onClick: (() -> Unit)?)
+    val gps = when {
+        // The demo stands in for the GPS, so don't tell someone trying it that location is off.
+        s.demo -> Part("GPS", "Demo drive", Ui.accent, null)
+        !s.gpsOn -> Part("GPS", "Off", Ui.red, actions::askLocation)
+        s.accuracyM == null -> Part("GPS", "Finding…", Ui.sand, null)
+        else -> Part("GPS", "±${s.accuracyM.roundToInt()} m", Ui.good, null)
+    }
+    val obd = if (s.obdLive) Part("OBD2", "Connected", Ui.good, null) else Part("OBD2", "Not connected", Ui.dim, actions::pickObd)
+    val setup = when {
+        s.calibrating -> Part("Phone", "Hold still…", Ui.sand, null)
+        s.calibrated -> Part("Phone", "Calibrated", Ui.good, openSetup)
+        // The setup card below has the Calibrate button, so this doesn't ask twice.
+        else -> Part("Phone", "Not set up", Ui.dim, null)
+    }
+    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = Ui.groupedCell) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            listOf(gps, obd, setup).forEachIndexed { i, part ->
+                if (i > 0) Box(Modifier.padding(vertical = Space.m).width(0.5.dp).fillMaxHeight().background(Ui.separator))
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .then(if (part.onClick != null) Modifier.clickable(role = Role.Button, onClick = part.onClick) else Modifier)
+                        .padding(horizontal = Space.m, vertical = Space.m),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(part.color))
+                        Spacer(Modifier.width(6.dp))
+                        Text(part.name, style = Type.caption1, color = Ui.secondaryLabel)
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text(part.value, style = Type.subheadline, color = Ui.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
-        if (s.obdLive) StatusPill("OBD2 connected", Ui.good) else StatusPill("OBD2 not connected", Ui.dim) { actions.pickObd() }
-        // Until it's done, the setup card below has the Calibrate button, so this doesn't ask twice.
-        if (s.calibrated && !s.calibrating) StatusPill("Calibrated", Ui.good, openSetup)
     }
 }
 
@@ -484,9 +512,9 @@ private fun EngineCards(s: Snapshot, units: Units) {
             Spacer(Modifier.height(10.dp))
             RpmBar(s.rpm)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val fuel = s.fuelPct
-            InfoCard(Modifier.weight(1f), title = "Fuel") {
+            InfoCard(Modifier.weight(1f).fillMaxHeight(), title = "Fuel") {
                 BigValue(fuel?.roundToInt()?.toString() ?: "–", "%")
                 Text(
                     when {
@@ -502,7 +530,7 @@ private fun EngineCards(s: Snapshot, units: Units) {
                 Bar((fuel ?: 0f) / 100f, if ((fuel ?: 100f) < 25f) Ui.sand else Ui.fg)
             }
             val c = s.coolantC
-            InfoCard(Modifier.weight(1f), title = "Coolant") {
+            InfoCard(Modifier.weight(1f).fillMaxHeight(), title = "Coolant") {
                 BigValue(temp(c)?.toString() ?: "–", tUnit, if (c != null && c > 105f) Ui.red else Ui.fg)
                 Text(
                     when {
@@ -515,9 +543,9 @@ private fun EngineCards(s: Snapshot, units: Units) {
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val v = s.volts
-            InfoCard(Modifier.weight(1f), title = "Battery") {
+            InfoCard(Modifier.weight(1f).fillMaxHeight(), title = "Battery") {
                 BigValue(v?.let { "%.1f".format(it) } ?: "–", "V")
                 Text(
                     when {
@@ -530,7 +558,7 @@ private fun EngineCards(s: Snapshot, units: Units) {
                     style = MaterialTheme.typography.bodySmall, color = Ui.dim,
                 )
             }
-            InfoCard(Modifier.weight(1f), title = "Intake air") {
+            InfoCard(Modifier.weight(1f).fillMaxHeight(), title = "Intake air") {
                 BigValue(temp(s.intakeC)?.toString() ?: "–", tUnit)
                 Text("Air going into the engine", style = MaterialTheme.typography.bodySmall, color = Ui.dim)
             }
