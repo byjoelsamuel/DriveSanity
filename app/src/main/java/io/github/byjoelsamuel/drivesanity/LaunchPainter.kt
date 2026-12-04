@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import io.github.byjoelsamuel.drivesanity.track.Phase
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -33,9 +34,9 @@ class LaunchPainter(context: Context) {
         fill.color = Colors.BG
         c.drawRect(r, fill)
         val h = r.height()
-        val w = r.width()
-        val left = r.left + w * 0.07f
-        val right = r.right - w * 0.07f
+        val g = CarKit.Grid(r)
+        val left = g.inner.left
+        val right = g.inner.right
         val cx = r.centerX()
         val metric = units != Units.MPH
         val targetMps = if (metric) 100f / 3.6f else 60f * 0.44704f
@@ -43,10 +44,11 @@ class LaunchPainter(context: Context) {
         val countdownOn = Prefs.launchCountdown(app)
 
         // The title, and whether the countdown is on.
-        label(h * 0.06f)
-        c.drawText(if (metric) "0–100 KM/H" else "0–60 MPH", left, r.top + h * 0.15f, text)
-        label(h * 0.045f, Colors.DIM, Paint.Align.RIGHT)
-        c.drawText(if (countdownOn) "COUNTDOWN ON" else "COUNTDOWN OFF", right, r.top + h * 0.15f, text)
+        val titleY = g.inner.top + g.minText * 1.2f
+        label(g.minText * 1.2f)
+        c.drawText(if (metric) "0–100 KM/H" else "0–60 MPH", left, titleY, text)
+        label(g.minText, Colors.DIM, Paint.Align.RIGHT)
+        c.drawText(if (countdownOn) "COUNTDOWN ON" else "COUNTDOWN OFF", right, titleY, text)
 
         // The big thing and the line under it.
         val (big, sub) = when {
@@ -70,10 +72,10 @@ class LaunchPainter(context: Context) {
         }
         val (text0, color, size) = big
         number(size, color)
-        c.drawText(text0, cx, r.top + h * 0.47f, text)
+        c.drawText(text0, cx, r.top + h * 0.44f, text)
         if (sub.isNotEmpty()) {
-            label(h * 0.055f, Colors.DIM, Paint.Align.CENTER)
-            c.drawText(sub, cx, r.top + h * 0.575f, text)
+            label(max(h * 0.05f, g.minText), Colors.DIM, Paint.Align.CENTER)
+            c.drawText(sub, cx, r.top + h * 0.53f, text)
         }
 
         // Speed towards the target, as thin ticks.
@@ -82,8 +84,8 @@ class LaunchPainter(context: Context) {
         val barL = left
         val barR = right
         val pitch = (barR - barL) / n
-        val top = r.top + h * 0.645f
-        val bottom = r.top + h * 0.705f
+        val top = r.top + h * 0.585f
+        val bottom = r.top + h * 0.635f
         for (i in 0 until n) {
             val part = (f * n - i).coerceIn(0f, 1f)
             val on = Colors.mix(Colors.LIGHT, Colors.SAND, i / n.toFloat())
@@ -91,24 +93,26 @@ class LaunchPainter(context: Context) {
             val x = barL + i * pitch
             c.drawRect(x + pitch * 0.2f, top, x + pitch * 0.8f, bottom, fill)
         }
-        label(h * 0.045f)
-        c.drawText("0", barL, r.top + h * 0.775f, text)
-        label(h * 0.045f, Colors.DIM, Paint.Align.RIGHT)
-        c.drawText(if (metric) "100 km/h" else "60 mph", barR, r.top + h * 0.775f, text)
+        label(g.minText)
+        c.drawText("0", barL, bottom + g.minText * 1.4f, text)
+        label(g.minText, Colors.DIM, Paint.Align.RIGHT)
+        c.drawText(if (metric) "100 km/h" else "60 mph", barR, bottom + g.minText * 1.4f, text)
 
-        // The last run, both ways.
+        // The last run, both ways, each on its own platter.
         if (l?.hasResult == true) {
-            val half = (right - left) / 2
-            result(c, left, r.top + h * 0.955f, h, "0–60 MPH", l.to60Ms)
-            result(c, left + half, r.top + h * 0.955f, h, "0–100 KM/H", l.to100Ms)
+            val half = (right - left - g.gap) / 2
+            val y = r.top + h * 0.75f
+            result(c, RectF(left, y, left + half, g.inner.bottom), g, "0–60 MPH", l.to60Ms)
+            result(c, RectF(right - half, y, right, g.inner.bottom), g, "0–100 KM/H", l.to100Ms)
         }
     }
 
-    private fun result(c: Canvas, x: Float, y: Float, h: Float, name: String, ms: Long?) {
-        label(h * 0.045f)
-        c.drawText(name, x, y - h * 0.095f, text)
-        number(h * 0.075f, if (ms == null) Colors.DIM else PALE, Paint.Align.LEFT)
-        c.drawText(if (ms == null) "–" else secs(ms), x, y, text)
+    private fun result(c: Canvas, b: RectF, g: CarKit.Grid, name: String, ms: Long?) {
+        val box = CarKit.platter(c, b, g, fill, padY = g.pad * 0.6f)
+        label(g.minText)
+        c.drawText(name, box.left, box.top + g.minText * 0.9f, text)
+        number(min(box.height() * 0.55f, box.width() * 0.2f), if (ms == null) Colors.DIM else PALE, Paint.Align.RIGHT)
+        c.drawText(if (ms == null) "–" else secs(ms), box.right, box.bottom - box.height() * 0.04f, text)
     }
 
     private fun secs(ms: Long?): String = if (ms == null) "–" else "%.2f s".format(java.util.Locale.US, ms / 1000.0)

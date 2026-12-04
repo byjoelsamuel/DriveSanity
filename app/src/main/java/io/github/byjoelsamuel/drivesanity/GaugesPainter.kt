@@ -20,7 +20,8 @@ import kotlin.math.roundToInt
  *   - in the middle, the gear in a leaning frame, a very large speed, and the oil and coolant temperatures;
  *   - along the bottom, the throttle as a wide bar, then fuel, battery, trip and fuel economy.
  *
- * Labels are large and few, so it can be read at a glance in daylight.
+ * Labels are large and few, so it can be read at a glance in daylight. The temperatures and the bottom row sit on
+ * platters ([CarKit]), the rev bar, the gear and the speed on the background.
  *
  * Everything on it comes from the car (OBD2) and the GPS speed, none of it from the phone's motion sensor.
  *
@@ -31,9 +32,9 @@ class GaugesPainter(context: Context) {
     /** The knobs of the design: change these to restyle the screen without touching the drawing. */
     object Look {
         /** Share of the height taken by the revs, the middle row and the bottom row (the rest is gaps). */
-        const val TOP = 0.31f
-        const val MIDDLE = 0.43f
-        const val BOTTOM = 0.20f
+        const val TOP = 0.29f
+        const val MIDDLE = 0.41f
+        const val BOTTOM = 0.25f
 
         /** How far the ticks lean, as a share of their height (0 is upright). */
         const val LEAN = 0.32f
@@ -60,12 +61,13 @@ class GaugesPainter(context: Context) {
     private val speedRoll = RollingNumber()
     private var peakRpm = 0f
     private var peakAtMs = 0L
+    private var g = CarKit.Grid(RectF(0f, 0f, 800f, 480f))
 
     fun draw(c: Canvas, r: RectF, s: Snapshot, units: Units, clockMs: Long = SystemClock.uptimeMillis()) {
         fill.color = Colors.BG
         c.drawRect(r, fill)
-        val pad = r.height() * 0.04f
-        val inner = RectF(r.left + pad, r.top + pad * 0.7f, r.right - pad, r.bottom - pad * 0.8f)
+        g = CarKit.Grid(r)
+        val inner = g.inner
         val h = inner.height()
         val gap = h * (1f - Look.TOP - Look.MIDDLE - Look.BOTTOM) / 2f
         val top = RectF(inner.left, inner.top, inner.right, inner.top + h * Look.TOP)
@@ -79,7 +81,7 @@ class GaugesPainter(context: Context) {
         val sideW = w * 0.24f
         gear(c, RectF(middle.left, middle.top, middle.left + gearW, middle.bottom), s)
         speed(c, RectF(middle.left + gearW + colGap, middle.top, middle.right - sideW - colGap, middle.bottom), s, units)
-        engineTemps(c, RectF(middle.right - sideW, middle.top, middle.right, middle.bottom), s, units)
+        engineTemps(c, CarKit.platter(c, RectF(middle.right - sideW, middle.top, middle.right, middle.bottom), g, fill, padY = g.pad * 0.7f), s, units)
         lower(c, bottom, s, units)
     }
 
@@ -145,7 +147,7 @@ class GaugesPainter(context: Context) {
         }
 
         // Thousands under the bar, and the redline as a thin line.
-        label(h * 0.12f)
+        label(max(h * 0.12f, g.minText * 0.9f))
         var k = 0
         while (k * 1000f <= Revs.MAX) {
             val x = b.left + (k * 1000f / Revs.MAX) * usable
@@ -170,7 +172,7 @@ class GaugesPainter(context: Context) {
 
     private fun gear(c: Canvas, b: RectF, s: Snapshot) {
         val h = b.height()
-        label(h * 0.1f)
+        label(max(h * 0.1f, g.minText))
         c.drawText(if (s.gearless) "NO FIXED GEARS" else "GEAR", b.left, b.top + h * 0.09f, text)
         // A leaning frame, the way a race car's shift display is boxed.
         val frame = RectF(b.left, b.top + h * 0.16f, b.right, b.bottom)
@@ -230,7 +232,7 @@ class GaugesPainter(context: Context) {
         // The posted limit, when it's known.
         SpeedLimit.current?.let { lim ->
             val value = if (units == Units.MPH) lim.inMph() else lim.inKmh()
-            label(h * 0.075f, if (overLimit(s, units)) Colors.CLAY else Colors.DIM, Paint.Align.CENTER)
+            label(max(h * 0.075f, g.minText), if (overLimit(s, units)) Colors.CLAY else Colors.DIM, Paint.Align.CENTER)
             c.drawText("LIMIT $value", b.centerX(), b.bottom - h * 0.02f, text)
         }
     }
@@ -261,20 +263,23 @@ class GaugesPainter(context: Context) {
     /** A caption over a big value, with its unit small beside it. */
     private fun stat(c: Canvas, b: RectF, name: String, value: String, unit: String, known: Boolean) {
         val h = b.height()
-        label(h * 0.22f)
-        c.drawText(name, b.left, b.top + h * 0.2f, text)
+        val ls = max(h * 0.22f, g.minText)
+        label(ls)
+        c.drawText(name, b.left, b.top + ls * 0.85f, text)
         number(h * 0.42f, if (known) Colors.FG else Colors.DIM)
         c.drawText(value, b.left, b.top + h * 0.72f, text)
         if (unit.isNotEmpty()) {
             val w = text.measureText(value)
-            label(h * 0.17f)
+            label(max(h * 0.17f, g.minText))
             c.drawText(unit, b.left + w + h * 0.08f, b.top + h * 0.72f, text)
         }
     }
 
     // ---- the bottom row ----------------------------------------------------------------------
 
-    private fun lower(c: Canvas, b: RectF, s: Snapshot, units: Units) {
+    private fun lower(c: Canvas, row: RectF, s: Snapshot, units: Units) {
+        // One platter for the whole row, split by thin lines.
+        val b = CarKit.platter(c, row, g, fill, padY = g.pad * 0.55f)
         val w = b.width()
         val throttleW = w * 0.3f
         val gap = w * 0.03f
@@ -286,6 +291,8 @@ class GaugesPainter(context: Context) {
         val cellGap = cells.width() * 0.03f
         val cw = (cells.width() - cellGap * (n - 1)) / n
         fun cell(i: Int) = RectF(cells.left + i * (cw + cellGap), cells.top, cells.left + i * (cw + cellGap) + cw, cells.bottom)
+        CarKit.divider(c, cells.left - gap / 2, b.top, b.bottom, fill)
+        for (i in 1 until n) CarKit.divider(c, cells.left + i * (cw + cellGap) - cellGap / 2, b.top, b.bottom, fill)
 
         val fuel = s.fuelPct
         readout(
@@ -304,7 +311,7 @@ class GaugesPainter(context: Context) {
 
     private fun pedalRow(c: Canvas, b: RectF, name: String, value: String, frac: Float?, colorOf: (Float) -> Int) {
         val h = b.height()
-        label(h * 0.2f)
+        label(max(h * 0.2f, g.minText))
         c.drawText(name, b.left, b.top + h * 0.34f, text)
         number(h * 0.42f, if (frac == null) Colors.DIM else Colors.FG, Paint.Align.RIGHT)
         c.drawText(value, b.right, b.top + h * 0.4f, text)
@@ -325,8 +332,9 @@ class GaugesPainter(context: Context) {
     /** A caption, a value and a short bar of ticks under it. */
     private fun readout(c: Canvas, b: RectF, name: String, value: String, frac: Float?, color: Int) {
         val h = b.height()
-        label(h * 0.22f)
-        c.drawText(name, b.left, b.top + h * 0.2f, text)
+        val ls = max(h * 0.22f, g.minText)
+        label(ls)
+        c.drawText(name, b.left, b.top + ls * 0.85f, text)
         number(h * 0.42f, if (frac == null) Colors.DIM else Colors.FG)
         c.drawText(value, b.left, b.top + h * 0.68f, text)
         val n = 14
@@ -343,7 +351,7 @@ class GaugesPainter(context: Context) {
     // ---- shared ------------------------------------------------------------------------------
 
     private fun status(c: Canvas, b: RectF, s: Snapshot) {
-        val size = b.height() * 0.34f
+        val size = max(b.height() * 0.34f, g.minText)
         label(size, if (s.accuracyM != null || s.demo) Colors.DIM else Colors.REC, Paint.Align.RIGHT)
         val gps = when {
             s.demo -> "DEMO DRIVE"
