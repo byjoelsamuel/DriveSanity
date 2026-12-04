@@ -62,7 +62,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
                 CarHealth.error(carContext, "car screen", e)
             }
             // About 30 frames a second on every screen, counting the time the drawing took.
-            handler.postDelayed(this, maxOf(4L, FRAME_MS - (SystemClock.uptimeMillis() - started)))
+            handler.postDelayed(this, maxOf(4L, frameMs() - (SystemClock.uptimeMillis() - started)))
         }
     }
 
@@ -220,8 +220,12 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         surface = null
     }
 
+    /** About 30 frames a second, and 60 while the lyrics are moving, so their glide stays smooth. */
+    private fun frameMs() = if (Prefs.layout(carContext) == Prefs.Layout.MUSIC && Prefs.lyrics(carContext)) FRAME_MS_LYRICS else FRAME_MS
+
     private companion object {
         const val FRAME_MS = 33L
+        const val FRAME_MS_LYRICS = 16L
     }
 
     /** Every way into drawing goes through here, so a failure is recorded, not fatal. */

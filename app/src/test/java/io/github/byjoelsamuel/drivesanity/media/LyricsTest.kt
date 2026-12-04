@@ -13,6 +13,7 @@ import io.github.byjoelsamuel.drivesanity.MusicPainter
 import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.car.DashScreen
 import java.io.File
+import kotlin.math.abs
 import org.json.JSONArray
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -151,5 +152,53 @@ class LyricsTest {
         // States other than ready say so instead of showing lyrics.
         Lyrics.setForTest(song(0), Lyrics.State.None)
         frame(song(1000), clock + 1000)
+    }
+
+    @Test
+    fun aVeryLongLineWrapsAndTheScrollGlidesWithoutJumps() {
+        Prefs.setLyrics(ctx, true)
+        val painter = MusicPainter(ctx)
+        val w = 1280
+        val h = 480
+        val r = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val long = "This line goes on and on, the way some songs do when the singer keeps going without taking a breath at all"
+        val lrc = "[00:01.00]Short one\n[00:05.00]$long\n[00:12.00]After the long one\n[00:16.00]And another"
+        Lyrics.setForTest(song(0), Lyrics.State.Ready(Lyrics.parse(lrc)!!))
+        fun frame(posMs: Long, clockMs: Long): Bitmap {
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            painter.render(Canvas(bmp), r, song(posMs), true, clockMs, r)
+            return bmp
+        }
+        var clock = 1_000L
+        frame(2_000, clock) // settled on "Short one"
+        assertTrue("the long line wraps", (painter.lyricsRowsForTest(1) ?: 0) >= 2)
+
+        // The song reaches the long line: follow the scroll frame by frame at 60 a second.
+        val start = painter.lyricsScrollForTest()!!
+        val trail = ArrayList<Float>()
+        var last: Bitmap? = null
+        repeat(60) {
+            clock += 16
+            last = frame(5_100, clock)
+            trail += painter.lyricsScrollForTest()!!
+        }
+        val end = trail.last()
+        val distance = end - start
+        assertTrue("it moved down the column", distance > 20f)
+        val steps = (listOf(start) + trail).zipWithNext { a, b -> b - a }
+        assertTrue("no frame jumps: biggest step ${steps.max()} of $distance", steps.max() < distance * 0.15f)
+        assertTrue("it never runs backwards", steps.all { it >= -0.5f })
+        assertTrue("it has settled within a second", abs(steps.takeLast(5).sum()) < 1f)
+
+        // Nothing is drawn past the right edge of the lyrics column.
+        val bmp = last!!
+        for (x in (w - w * 0.11f).toInt() + 4 until w step 2) for (y in 0 until h step 3) {
+            val p = bmp.getPixel(x, y)
+            assertTrue("text spilled into the button strip at $x,$y", Color.red(p) + Color.green(p) + Color.blue(p) < 330)
+        }
+        System.getenv("SHOTS_DIR")?.let { dir ->
+            File(dir).mkdirs()
+            File(dir, "lyrics-long.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 }

@@ -13,6 +13,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
+import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.graphics.PathParser
@@ -169,59 +170,132 @@ class MusicPainter(context: Context) {
         waves(c, np, tx, tw, top + art * 0.595f + low * 2.6f, art * 0.11f, h, accent, clockMs)
     }
 
-    // Where the lyrics have scrolled to, in lines; it eases towards the line being sung, like the speedo's digits.
-    private var lyricsKey: String? = null
-    private var scroll = 0f
-    private var lastLyricsMs = 0L
+    /**
+     * The lyrics of one song, laid out once: each line wrapped to the column's width at full size (up to three rows,
+     * then "…"), with a spring for the scroll and one per line for how much it's the line being sung.
+     */
+    private class LyricsMotion(val key: String, val width: Int, val big: Float, val layouts: List<StaticLayout>) {
+        val scroll = Spring()
+        val emphasis = Array(layouts.size) { Spring() }
+        var index = -1
+        var lastMs = 0L
+    }
+
+    private var motion: LyricsMotion? = null
+    private val lyricPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+
+    /** Where the column has scrolled to, and how many rows line [i] wrapped onto, for tests. */
+    internal fun lyricsScrollForTest(): Float? = motion?.scroll?.value
+
+    internal fun lyricsRowsForTest(i: Int): Int? = motion?.layouts?.getOrNull(i)?.lineCount
 
     /**
-     * Three lines of the lyrics, centred in [b]: the one being sung, bigger and in full white, with the previous and
-     * next lines smaller and faded above and below. When the song moves on, the lines glide up and the next one grows
-     * into the middle; a jump in the song (a seek, a new song) snaps straight to the right line.
+     * The previous, current and next lines of the lyrics, centred in [b]. The line being sung is full white and full
+     * size; the others are 70 % size and faded. Each line's position comes from the real heights of the lines above
+     * it, so a long line that wraps onto two or three rows pushes its neighbours out of the way instead of running into
+     * them. The scroll and the sizes follow springs ([Spring]), so a new line glides up and grows into place; a seek or
+     * a new song jumps straight there.
      */
     private fun lyrics(c: Canvas, b: RectF, np: NowPlaying, clockMs: Long) {
-        val h = b.height()
         val lines = when (val st = Lyrics.stateFor(np)) {
             is Lyrics.State.Ready -> st.lines
             Lyrics.State.Loading -> return lyricsNote(c, b, "Finding lyrics…")
             Lyrics.State.None -> return lyricsNote(c, b, "No timed lyrics for this song")
             Lyrics.State.Failed -> return lyricsNote(c, b, "Lyrics need an internet connection")
         }
-        val target = Lyrics.indexAt(lines, np.positionNow()).toFloat()
+        val big = min(b.height() * 0.15f, b.width() * 0.075f)
+        val width = b.width().toInt()
         val key = Lyrics.key(np)
-        val dt = (clockMs - lastLyricsMs).coerceIn(0L, 100L)
-        lastLyricsMs = clockMs
-        if (key != lyricsKey || abs(target - scroll) > 2.5f) {
-            lyricsKey = key
-            scroll = target
-        } else {
-            scroll += (target - scroll) * (1f - exp(-dt / 140f))
+        val m = motion?.takeIf { it.key == key && it.width == width && abs(it.big - big) < 0.5f && it.layouts.size == lines.size }
+            ?: LyricsMotion(key, width, big, layoutLines(lines, width, big)).also { motion = it }
+
+        val index = Lyrics.indexAt(lines, np.positionNow())
+        val jump = m.index < 0 || abs(index - m.index) > 2
+        m.index = index
+        val dt = if (m.lastMs == 0L) 0L else clockMs - m.lastMs
+        m.lastMs = clockMs
+
+        val near = (index - 4).coerceAtLeast(0)..(index + 4).coerceAtMost(lines.size - 1)
+        stepEmphasis(m, index, near, jump, dt)
+
+        // Line centres down the column, from the real heights at the size each line is drawn now.
+        val gap = big * 0.5f
+        val scale = FloatArray(lines.size) { 0.7f + 0.3f * m.emphasis[it].value.coerceIn(0f, 1f) }
+        val centre = FloatArray(lines.size)
+        var y = 0f
+        for (i in lines.indices) {
+            val hgt = m.layouts[i].height * scale[i]
+            centre[i] = y + hgt / 2f
+            y += hgt + gap
+        }
+        if (jump) m.scroll.snap(centre[index]) else {
+            m.scroll.target = centre[index]
+            m.scroll.step(dt)
         }
 
-        val big = min(h * 0.16f, b.width() * 0.08f)
-        val small = big * 0.7f
-        val gap = big * 1.6f
+        val at = lineAt(m.scroll.value, centre, index)
         c.save()
         c.clipRect(b)
-        for (i in floor(scroll).toInt() - 2..ceil(scroll).toInt() + 2) {
-            if (i !in lines.indices) continue
-            val d = i - scroll
-            val far = abs(d)
-            if (far > 1.9f) continue
-            val t = min(1f, far)
-            var size = big + (small - big) * t
-            // Full white in the middle; previous and next faded; anything further fades out as it leaves.
-            var alpha = 255f + (110f - 255f) * t
-            if (far > 1f) alpha *= (1f - (far - 1f) / 0.9f).coerceAtLeast(0f)
-            number(size, Color.argb(alpha.toInt(), 236, 236, 232))
-            // Long lines shrink a little to fit, then end in "…".
-            while (text.measureText(lines[i].text) > b.width() && size > small * 0.8f) {
-                size *= 0.95f
-                text.textSize = size
-            }
-            c.drawText(fit(lines[i].text, b.width()), b.left, b.centerY() + d * gap + size * 0.35f, text)
+        val half = b.height() / 2f
+        for (i in near) {
+            val layout = m.layouts[i]
+            val s = scale[i]
+            val d = centre[i] - m.scroll.value
+            val top = b.centerY() + d - layout.height * s / 2f
+            // Faded for the previous and next lines, full white for the one being sung; anything reaching the edge
+            // of the column fades out as it goes.
+            val edge = ((half - abs(d) - layout.height * s * 0.25f) / (big * 0.9f)).coerceIn(0f, 1f)
+            val nearness = (1.9f - abs(i - at)).coerceIn(0f, 1f)
+            val alpha = ((105f + 150f * m.emphasis[i].value.coerceIn(0f, 1f)) * edge * nearness).toInt()
+            if (alpha <= 2) continue
+            lyricPaint.color = Color.argb(alpha, 236, 236, 232)
+            c.save()
+            c.translate(b.left, top)
+            c.scale(s, s)
+            layout.draw(c)
+            c.restore()
         }
         c.restore()
+    }
+
+    /** How much each nearby line is "the one being sung": springs towards 1 for it and 0 for the rest. */
+    private fun stepEmphasis(m: LyricsMotion, index: Int, near: IntRange, jump: Boolean, dt: Long) {
+        m.emphasis.forEachIndexed { i, e ->
+            val goal = if (i == index) 1f else 0f
+            if (jump || i !in near) {
+                e.snap(goal)
+            } else {
+                e.target = goal
+                e.step(dt)
+            }
+        }
+    }
+
+    /**
+     * Where [scroll] is, counted in lines (2.4 is most of the way from line 2 to line 3), so that only the previous,
+     * current and next lines show and the one leaving fades out as the new one arrives.
+     */
+    private fun lineAt(scroll: Float, centre: FloatArray, fallback: Int): Float {
+        for (k in 0 until centre.size - 1) {
+            if (scroll >= centre[k] && scroll <= centre[k + 1]) {
+                return k + (scroll - centre[k]) / (centre[k + 1] - centre[k]).coerceAtLeast(1f)
+            }
+        }
+        return fallback.toFloat()
+    }
+
+    private fun layoutLines(lines: List<Lyrics.Line>, width: Int, big: Float): List<StaticLayout> {
+        lyricPaint.typeface = numbers
+        lyricPaint.textSize = big
+        lyricPaint.letterSpacing = 0f
+        return lines.map { line ->
+            StaticLayout.Builder.obtain(line.text, 0, line.text.length, lyricPaint, width.coerceAtLeast(1))
+                .setMaxLines(3)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .setIncludePad(false)
+                .setLineSpacing(0f, 0.92f)
+                .build()
+        }
     }
 
     private fun lyricsNote(c: Canvas, b: RectF, s: String) {
