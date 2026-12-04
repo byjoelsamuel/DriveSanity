@@ -61,9 +61,11 @@ whatever the phone is playing, so YouTube Music, Spotify or a podcast app all wo
 **Lyrics.** Press **Lyrics**, the first button on the Music screen's top row, or turn on **Settings → Music →
 Lyrics on the Music screen**. The cover moves left with the song's short title under it in small type (no
 "(feat. …)" or "Remaster"), and the words run beside it three lines at a time: the line being sung in full white
-and a little bigger, the previous and next lines smaller and faded. When the song moves on, the lines glide up
-and the next one grows into place, eased the same way as the speed; a seek or a new song jumps straight to the
-right line. Gaps in the singing show as ♪. **Hide lyrics** puts the usual screen back. The lyrics come from
+and a little bigger, the previous and next lines smaller and faded. A long line wraps onto up to three rows (after
+that it ends in "…"), and the lines around it move out of its way. When the song moves on, the lines glide up and
+the next one grows into place on spring physics (the model React Spring uses: tension 170, friction 26), so the
+movement builds up and settles with no bounce, drawn at 60 frames a second while lyrics show; a seek or a new song
+jumps straight to the right line. Gaps in the singing show as ♪. **Hide lyrics** puts the usual screen back. The lyrics come from
 [LRCLIB](https://lrclib.net), an open database that needs no account: with lyrics on, the app sends each
 song's title, artist, album and length there once. Songs it has no timed lyrics for say "No timed lyrics for
 this song", and without internet it says so.
