@@ -301,17 +301,17 @@ class WalkthroughTest {
             val clear = RectF(w * 0.03f, 0f, w * 0.9f, h * 0.94f)
             c.drawColor(Color.rgb(18, 20, 22))
             repeat(30) { painter.draw(c, clear, DriveEngine.snapshot(), Prefs.units(ctx), Prefs.Layout.MAP, whole) }
-            // A row through the corner platters: something drawn near each end of the clear area, and nothing past it.
-            val plain = Color.rgb(18, 20, 22)
+            // The corner platters sit just inside the clear area's margin, on both sides, whatever the map shows
+            // behind them (CI downloads real map tiles; offline there are none).
+            val margin = kotlin.math.min(clear.width(), clear.height()) * 0.05f
             val y = (clear.top + clear.height() * 0.72f).toInt()
-            fun busy(x: Int): Boolean {
-                val p = bmp.getPixel(x, y)
-                return kotlin.math.abs(Color.red(p) - Color.red(plain)) + kotlin.math.abs(Color.green(p) - Color.green(plain)) + kotlin.math.abs(Color.blue(p) - Color.blue(plain)) > 12
+            fun isPlatter(x: Float): Boolean {
+                val p = bmp.getPixel(x.toInt(), y)
+                val q = io.github.byjoelsamuel.drivesanity.CarKit.PLATTER
+                return kotlin.math.abs(Color.red(p) - Color.red(q)) + kotlin.math.abs(Color.green(p) - Color.green(q)) + kotlin.math.abs(Color.blue(p) - Color.blue(q)) < 6
             }
-            val xs = (0 until w).filter { busy(it) }
-            org.junit.Assert.assertTrue("${w}x$h: something in the bottom-left corner", xs.any { it < clear.left + clear.width() * 0.2f })
-            org.junit.Assert.assertTrue("${w}x$h: something in the bottom-right corner", xs.any { it > clear.right - clear.width() * 0.2f })
-            org.junit.Assert.assertTrue("${w}x$h: nothing past the clear area", xs.all { it in clear.left.toInt()..clear.right.toInt() })
+            org.junit.Assert.assertTrue("${w}x$h: revs in the bottom-left corner", isPlatter(clear.left + margin + 3))
+            org.junit.Assert.assertTrue("${w}x$h: speed in the bottom-right corner", isPlatter(clear.right - margin - 3))
         }
     }
 }
