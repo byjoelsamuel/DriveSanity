@@ -290,7 +290,7 @@ class WalkthroughTest {
     }
 
     @Test
-    fun theMapScreensPlayerIsAtLeastAsWideAsTheMap() {
+    fun theMapScreensInstrumentsSitInBothBottomCornersInsideTheClearArea() {
         Demo.start(ctx)
         drive(40)
         for ((w, h) in listOf(1280 to 480, 1920 to 720, 1920 to 900)) {
@@ -301,25 +301,17 @@ class WalkthroughTest {
             val clear = RectF(w * 0.03f, 0f, w * 0.9f, h * 0.94f)
             c.drawColor(Color.rgb(18, 20, 22))
             repeat(30) { painter.draw(c, clear, DriveEngine.snapshot(), Prefs.units(ctx), Prefs.Layout.MAP, whole) }
-            // Along the middle of the screen, find where the player card starts and ends: it's the stretch that isn't plain background.
-            val plain = Color.rgb(18, 20, 22)
-            fun busy(x: Int): Boolean {
-                val p = bmp.getPixel(x, h / 2)
-                return kotlin.math.abs(Color.red(p) - Color.red(plain)) + kotlin.math.abs(Color.green(p) - Color.green(plain)) + kotlin.math.abs(Color.blue(p) - Color.blue(plain)) > 40
+            // The corner platters sit just inside the clear area's margin, on both sides, whatever the map shows
+            // behind them (CI downloads real map tiles; offline there are none).
+            val margin = kotlin.math.min(clear.width(), clear.height()) * 0.05f
+            val y = (clear.top + clear.height() * 0.72f).toInt()
+            fun isPlatter(x: Float): Boolean {
+                val p = bmp.getPixel(x.toInt(), y)
+                val q = io.github.byjoelsamuel.drivesanity.CarKit.PLATTER
+                return kotlin.math.abs(Color.red(p) - Color.red(q)) + kotlin.math.abs(Color.green(p) - Color.green(q)) + kotlin.math.abs(Color.blue(p) - Color.blue(q)) < 6
             }
-            val xs = (w / 3 until w).filter { busy(it) }
-            val cardStart = xs.first()
-            val cardEnd = xs.last()
-            val card = cardEnd - cardStart
-            org.junit.Assert.assertTrue("${w}x$h: the player (${card}px) should be at least as wide as the map (${cardStart}px)", card >= cardStart * 0.97f)
-            // And as tall as the map, which runs from the top of the screen to the bottom.
-            val mid = (cardStart + cardEnd) / 2
-            fun busyAt(y: Int): Boolean {
-                val p = bmp.getPixel(mid, y)
-                return kotlin.math.abs(Color.red(p) - Color.red(plain)) + kotlin.math.abs(Color.green(p) - Color.green(plain)) + kotlin.math.abs(Color.blue(p) - Color.blue(plain)) > 12
-            }
-            org.junit.Assert.assertTrue("${w}x$h: the player card reaches the top of the screen", busyAt(1))
-            org.junit.Assert.assertTrue("${w}x$h: the player card reaches the bottom of the screen", busyAt(h - 2))
+            org.junit.Assert.assertTrue("${w}x$h: revs in the bottom-left corner", isPlatter(clear.left + margin + 3))
+            org.junit.Assert.assertTrue("${w}x$h: speed in the bottom-right corner", isPlatter(clear.right - margin - 3))
         }
     }
 }

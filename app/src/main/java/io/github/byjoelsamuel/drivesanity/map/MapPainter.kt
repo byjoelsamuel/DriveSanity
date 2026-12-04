@@ -48,24 +48,38 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
     private val fadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
 
     /** The map, with its edges fading into whatever is behind it. The speed limit sign stays crisp on top. */
-    fun draw(c: Canvas, r: RectF, s: Snapshot, units: Units, fadeLeft: Boolean = true, fadeTop: Boolean = true, fadeRight: Boolean = true, fadeBottom: Boolean = true) {
+    fun draw(
+        c: Canvas,
+        r: RectF,
+        s: Snapshot,
+        units: Units,
+        fadeLeft: Boolean = true,
+        fadeTop: Boolean = true,
+        fadeRight: Boolean = true,
+        fadeBottom: Boolean = true,
+        limitSign: Boolean = true,
+        creditCentred: Boolean = false,
+        carAt: Float = 0.66f,
+    ) {
         val layer = c.saveLayer(r, null)
         val pos = s.position
         if (pos == null) {
             label(r.height() * 0.07f, Colors.DIM, Paint.Align.CENTER)
             c.drawText("Waiting for GPS…", r.centerX(), r.centerY(), text)
         } else {
-            drawWorld(c, r, s, pos)
+            drawWorld(c, r, s, pos, carAt)
         }
         fadeEdges(c, r, fadeLeft, fadeTop, fadeRight, fadeBottom)
         c.restoreToCount(layer)
-        if (pos != null) drawLimit(c, r, units)
+        if (pos != null && limitSign) drawLimit(c, r, units)
         val inset = min(r.width(), r.height()) * 0.05f
-        label(r.height() * 0.035f, Colors.DIM, Paint.Align.LEFT)
-        c.drawText(Tiles.attribution, r.left + inset, r.bottom - inset * 0.6f, text)
+        // The map's credit (OpenStreetMap asks for it): bottom left, or bottom centre when something sits in the corner.
+        label(r.height() * 0.035f, Colors.DIM, if (creditCentred) Paint.Align.CENTER else Paint.Align.LEFT)
+        c.drawText(Tiles.attribution, if (creditCentred) r.centerX() else r.left + inset, r.bottom - inset * 0.6f, text)
     }
 
-    private fun drawWorld(c: Canvas, r: RectF, s: Snapshot, pos: LatLon) {
+    /** [carAt]: how far down the car sits, as a share of the height; the road ahead fills the rest. */
+    private fun drawWorld(c: Canvas, r: RectF, s: Snapshot, pos: LatLon, carAt: Float) {
         // Closer in when slow, further out on the highway.
         val kmh = (s.speedMps ?: 0f) * 3.6f
         val zoom = when {
@@ -75,7 +89,7 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         }
         val k = (min(r.width(), r.height()) / 320f).coerceIn(1.1f, 3f)
         val carX = r.centerX()
-        val carY = r.top + r.height() * 0.66f
+        val carY = r.top + r.height() * carAt
         val wx = Geo.worldX(pos.lon, zoom)
         val wy = Geo.worldY(pos.lat, zoom)
 
