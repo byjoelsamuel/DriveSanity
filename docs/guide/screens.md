@@ -22,12 +22,19 @@ presets: Classic green, GR86 orange, Ice blue, Track red, White and Violet. Chan
 (**Colours** under the car preview) or in **Settings → Car screens**, which previews the choice before you
 apply it. Warnings stay amber and red in every preset. Retro keeps its own green.
 
+**Layout**: the car screens follow the same rules as Apple's guidelines for in-car screens, in the app's own
+fonts and colours. Every screen keeps one margin from the edge and one gap between parts. Readings that belong
+together sit on a platter, a rounded card a step lighter than the background. No caption is smaller than a set
+size, so it can be read at arm's length, and colour only marks state: your lights, amber and red. Gauges puts the
+temperatures and the bottom row on platters; Clock, OBD2 and the 0–60 results use them too. Music and Map
+already worked this way, and Retro keeps its own look.
+
 **Gauges**: after the track mode of the Toyota GR86's digital cluster, with no round dials. One long rev bar
 of leaning ticks runs across the top, growing taller towards the redline; it lights in your colour and turns
 red over the last stretch before the redline, with a marker that holds your highest recent revs. In the
 middle: the gear in a frame outlined in your colour, a very large speed, and the oil and coolant
-temperatures with bars. Along the bottom: the throttle as a wide bar, then fuel, battery, trip and fuel
-economy. Everything on it comes from the car and the GPS speed; nothing from the phone's motion sensor.
+temperatures with bars on a platter. Along the bottom, on one platter split by thin lines: the throttle as a
+wide bar, then fuel, battery, trip and fuel economy. Everything on it comes from the car and the GPS speed; nothing from the phone's motion sensor.
 Everything is sized from the space it's given, so it fills any shape of screen. The numbers meant for
 restyling it are together at the top of `GaugesPainter.kt`.
 
