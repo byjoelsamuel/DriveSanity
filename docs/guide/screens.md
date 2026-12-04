@@ -47,15 +47,16 @@ screen is showing, and shows "Needs an internet connection" when it can't reach 
 
 ![The Gauges screen, with sample data](../car-screen.png)
 
-**Map**: the map takes the left half of the screen, with the next turn in a box over its top edge. On
-the right is a large player card, laid out differently from the Music screen but in the same style: the
-cover's colours as a blurred backdrop (which also spills as a soft glow onto the map), the cover on the
-left with the time in big numbers beside it and whether it's playing, then the song and artist across the
-card and the waveform under them. Long names slide sideways. Search (the magnifier) is the first button on the top
-row, and previous, play/pause and next appear at the corner when you turn the knob. No gauges or driving
-numbers.
+**Map**: laid out like the map view of a digital cockpit (Audi's and VW's put the map between the
+instruments). The map fills the screen with your car in the middle and the road ahead above it. In the
+bottom-left corner: the revs as a number over a bar of leaning ticks, and the gear. In the bottom-right:
+the speed, with the posted limit when it's known and a thin bar under it. Between them, one row with the time,
+the outside temperature (from the car, or the weather when the car doesn't say) and the fuel. The next turn
+shows as a card on the right, from Google Maps when it's navigating on the phone, otherwise from the app's own
+directions. Tick bars instead of round dials, in your colour. Search (the magnifier) is the first button on the
+top row; while something is playing, previous, play/pause and next appear at the corner when you turn the knob.
+What's playing has the Music screen to itself.
 
-![The map screen, with sample data](../map-screen.png)
 
 **0–60**: one big thing at a time, with room around it. It says **READY** when the car is stopped,
 then the clock runs on its own from the moment the car moves off, and when you're done it shows your

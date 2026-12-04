@@ -2,13 +2,16 @@ package io.github.byjoelsamuel.drivesanity
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
 import android.os.SystemClock
 import io.github.byjoelsamuel.drivesanity.map.MapPainter
 import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
+import io.github.byjoelsamuel.drivesanity.nav.Weather
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -18,8 +21,7 @@ import kotlin.math.roundToInt
  *
  * Gauges is a cluster in the style of a modern digital dash, with no round dials: stacks of
  * value-and-bar gauges on both sides and a huge gear number in the middle.
- * Map gives the left half to directions and a map that fades into the background, and puts the
- * instruments on the right.
+ * Map fills the screen with the map and puts the instruments in its corners, like a digital cockpit's map view.
  *
  * The speed counts up smoothly and rolls its digits, with a motion smear while it changes fast.
  */
@@ -33,6 +35,11 @@ class ClusterPainter(context: Context) {
     private val launch = LaunchPainter(context)
     private val music = MusicPainter(context)
     private val speedRoll = RollingNumber()
+    private val app = context.applicationContext
+    private val shade = Paint()
+    private val tickPath = android.graphics.Path()
+    private var timeFormat: java.text.DateFormat = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+    private var timeFormatAt = 0L
 
     private fun label(size: Float, color: Int = Colors.DIM, align: Paint.Align = Paint.Align.LEFT) {
         text.typeface = labels
@@ -291,39 +298,136 @@ class ClusterPainter(context: Context) {
      * The map runs to the left, top and bottom edges of the whole surface ([full]) so the screen has no box
      * around it; the next-turn box and the player stay inside [r], the area Android Auto says is clear.
      */
+
+    /**
+     * Map, laid out like the map view of a digital cockpit: the map fills the screen with the car in the middle, the
+     * revs and gear sit on a platter in the bottom-left corner and the speed in the bottom-right, the next turn is a
+     * card on the right, and the time, the outside temperature and the fuel run along the bottom between them.
+     * Thin tick bars instead of round dials.
+     */
     fun drawMap(c: Canvas, r: RectF, s: Snapshot, units: Units, full: RectF = r) {
         background(c, full)
-        val pad = r.height() * 0.03f
-        val inner = RectF(r.left + pad, r.top + pad, r.right - pad, r.bottom - pad)
+        map.draw(c, full, s, units, fadeLeft = false, fadeTop = false, fadeRight = false, fadeBottom = false, limitSign = false, creditCentred = true, carAt = 0.56f)
+        // A shade up from the bottom, so the instruments read over a busy map.
+        shade.shader = LinearGradient(
+            0f, full.bottom - full.height() * 0.45f, 0f, full.bottom,
+            Colors.BG and 0x00FFFFFF, (Colors.BG and 0x00FFFFFF) or (0xD8 shl 24), Shader.TileMode.CLAMP,
+        )
+        c.drawRect(full.left, full.bottom - full.height() * 0.45f, full.right, full.bottom, shade)
+
+        val g = CarKit.Grid(r)
+        val inner = g.inner
         val h = inner.height()
         val w = inner.width()
-        val gap = w * 0.025f
-
-        // Left: the map. Only the side that meets the player fades out; the others are the edge of the screen.
-        // The split is measured from the left edge of the screen (where the map starts) to the right edge of
-        // the clear area (where the player ends), so the player gets just over half of what's there, a bit
-        // more than the map, and the cover and the song are easy to read.
-        val playerLeft = full.left + (inner.right - full.left) * 0.47f
-        val mapW = playerLeft - gap - inner.left
-        val mapArea = RectF(full.left, full.top, playerLeft - gap * 0.6f, full.bottom)
-        map.draw(c, mapArea, s, units, fadeLeft = false, fadeTop = false, fadeBottom = false)
-        // Google Maps' own directions, when it's navigating on the phone; otherwise this app's.
+        // The next turn: Google Maps' own directions when it's navigating on the phone, otherwise this app's. On the
+        // right, below where Android Auto shows its buttons.
         val google = GoogleNav.current()
-        val banner = RectF(inner.left, inner.top, inner.left + mapW, inner.top + h * 0.32f)
+        val banner = RectF(inner.right - w * 0.38f, inner.top + h * 0.15f, inner.right, inner.top + h * 0.43f)
         if (google != null) {
             map.drawGoogleDirections(c, banner, google, 238)
         } else if (Nav.route != null || Nav.message != null) {
             map.drawDirections(c, banner, units, 238)
         }
 
-        // Right: what's playing, and nothing else (no gauges or driving numbers).
-        // Android Auto lays its top row of buttons over the top of the picture when they show, so the player starts below that.
-        // The card runs the full height of the screen, like the map beside it, and out to the right edge; the cover
-        // and the words stay inside the clear area, below where Android Auto's top buttons show.
-        val card = RectF(playerLeft, full.top, full.right, full.bottom)
-        val player = RectF(playerLeft, inner.top + h * 0.12f, inner.right, inner.bottom)
-        music.drawPanelGlow(c, card, w * 0.2f)
-        music.drawPanel(c, player, card)
+        val cornerW = w * 0.26f
+        val cornerH = h * 0.36f
+        val credit = g.minText * 1.2f // room for the map's credit under the bottom row
+        val bottom = inner.bottom - credit
+        revsCorner(c, CarKit.platter(c, RectF(inner.left, bottom - cornerH, inner.left + cornerW, bottom), g, fill), g, s)
+        speedCorner(c, CarKit.platter(c, RectF(inner.right - cornerW, bottom - cornerH, inner.right, bottom), g, fill), g, s, units)
+        val barH = h * 0.15f
+        infoBar(c, RectF(inner.left + cornerW + g.gap, bottom - barH, inner.right - cornerW - g.gap, bottom), g, s, units)
+    }
+
+    /** The revs as a number over a bar of leaning ticks, and the gear beside them. */
+    private fun revsCorner(c: Canvas, b: RectF, g: CarKit.Grid, s: Snapshot) {
+        val h = b.height()
+        val gearW = b.width() * 0.3f
+        label(g.minText)
+        c.drawText("RPM", b.left, b.top + g.minText * 0.85f, text)
+        label(g.minText, Colors.DIM, Paint.Align.RIGHT)
+        c.drawText("GEAR", b.right, b.top + g.minText * 0.85f, text)
+        val rpm = s.rpm
+        number(h * 0.4f, if (rpm == null) Colors.DIM else if (rpm >= Revs.REDLINE) Colors.RED else Colors.FG)
+        c.drawText(rpm?.let { "%,d".format((it / 50f).roundToInt() * 50) } ?: "–", b.left, b.top + h * 0.66f, text)
+        number(h * 0.62f, when { s.gearless -> Colors.DIM; s.gear == null -> Colors.GRID; else -> Colors.FG }, Paint.Align.RIGHT)
+        c.drawText(s.gearText, b.right, b.top + h * 0.72f, text)
+        // Leaning ticks, lit in the lights' colour and red at the redline.
+        val n = 24
+        val barTop = b.bottom - h * 0.16f
+        val barH = b.bottom - barTop
+        val lean = barH * 0.32f
+        val pitch = (b.width() - gearW * 0.2f - lean) / n
+        val pos = if (rpm == null) 0f else (rpm / Revs.MAX).coerceIn(0f, 1f) * n
+        for (i in 0 until n) {
+            val at = (i + 0.5f) / n * Revs.MAX
+            val on = Colors.revLight(at)
+            val part = (pos - i).coerceIn(0f, 1f)
+            fill.color = when {
+                part >= 0.98f -> on
+                part > 0.02f -> Colors.mix(Colors.GRID, on, part)
+                at >= Revs.REDLINE -> Colors.RED_DIM
+                else -> Colors.GRID
+            }
+            val x = b.left + i * pitch
+            tickPath.reset()
+            tickPath.moveTo(x, b.bottom)
+            tickPath.lineTo(x + pitch * 0.62f, b.bottom)
+            tickPath.lineTo(x + pitch * 0.62f + lean, barTop)
+            tickPath.lineTo(x + lean, barTop)
+            tickPath.close()
+            c.drawPath(tickPath, fill)
+        }
+    }
+
+    /** The speed in big rolling digits, and the posted limit under it when it's known. */
+    private fun speedCorner(c: Canvas, b: RectF, g: CarKit.Grid, s: Snapshot, units: Units) {
+        val h = b.height()
+        label(g.minText)
+        c.drawText("SPEED", b.left, b.top + g.minText * 0.85f, text)
+        val size = min(h * 0.58f, b.width() * 0.36f)
+        speedGroup(c, b, s, units, size, b.top + h * 0.74f, centred = false)
+        SpeedLimit.current?.let { lim ->
+            val value = if (units == Units.MPH) lim.inMph() else lim.inKmh()
+            label(g.minText, if (overLimit(s, units)) Colors.CLAY else Colors.DIM, Paint.Align.RIGHT)
+            c.drawText("LIMIT $value", b.right, b.top + g.minText * 0.85f, text)
+        }
+        // A thin bar of the speed against 160 km/h (100 mph).
+        val f = ((s.speedMps ?: 0f) * 3.6f / 160f).coerceIn(0f, 1f)
+        val n = 24
+        val top = b.bottom - h * 0.1f
+        val pitch = b.width() / n
+        for (i in 0 until n) {
+            val part = (f * n - i).coerceIn(0f, 1f)
+            fill.color = if (part >= 0.98f) Colors.LIGHT else if (part > 0.02f) Colors.mix(Colors.GRID, Colors.LIGHT, part) else Colors.GRID
+            c.drawRect(b.left + i * pitch + pitch * 0.15f, top, b.left + i * pitch + pitch * 0.85f, b.bottom, fill)
+        }
+    }
+
+    /** Time, outside temperature and fuel, in a row of three on one platter. */
+    private fun infoBar(c: Canvas, row: RectF, g: CarKit.Grid, s: Snapshot, units: Units) {
+        if (row.width() < g.minText * 8) return
+        val b = CarKit.platter(c, row, g, fill, padY = g.pad * 0.4f)
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - timeFormatAt > 10_000) {
+            timeFormat = android.text.format.DateFormat.getTimeFormat(app)
+            timeFormatAt = nowMs
+        }
+        val outside = s.ambientC ?: Weather.current?.tempC
+        val parts = listOf(
+            "TIME" to timeFormat.format(java.util.Date(nowMs)),
+            "OUTSIDE" to (outside?.let { if (units == Units.MPH) "${(it * 9 / 5 + 32).roundToInt()}°F" else "${it.roundToInt()}°C" } ?: "–"),
+            "FUEL" to (s.fuelPct?.let { "${it.roundToInt()}%" } ?: "–"),
+        )
+        val cw = b.width() / parts.size
+        parts.forEachIndexed { i, (name, value) ->
+            val cx = b.left + cw * i + cw / 2
+            if (i > 0) CarKit.divider(c, b.left + cw * i, b.top, b.bottom, fill)
+            label(g.minText, Colors.DIM, Paint.Align.CENTER)
+            c.drawText(name, cx, b.top + g.minText * 0.85f, text)
+            number(min(b.height() * 0.5f, cw * 0.28f), if (value == "–") Colors.DIM else Colors.FG, Paint.Align.CENTER)
+            c.drawText(value, cx, b.bottom - b.height() * 0.06f, text)
+        }
     }
 
     /**
