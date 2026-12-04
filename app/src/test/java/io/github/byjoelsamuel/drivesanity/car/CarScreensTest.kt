@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.car.app.HandshakeInfo
 import androidx.car.app.OnDoneCallback
 import androidx.car.app.model.Action
+import androidx.car.app.model.CarColor
 import androidx.car.app.model.GridItem
 import androidx.car.app.model.GridTemplate
 import androidx.car.app.model.Template
@@ -60,7 +61,10 @@ class CarScreensTest {
         canPrev = true, canNext = true, pkg = "p",
     )
 
-    private fun titles(actions: List<Action>) = actions.map { it.title?.toString() ?: "(icon)" }
+    /** Each button as its words, or as its icon's name ("ic_record") when it's an icon. */
+    private fun titles(actions: List<Action>) = actions.map { a ->
+        a.title?.toString() ?: car.resources.getResourceEntryName(a.icon!!.icon!!.resId)
+    }
 
     private fun stripOf(t: Template): List<Action> = when (t) {
         is NavigationTemplate -> t.actionStrip!!.actions
@@ -68,22 +72,28 @@ class CarScreensTest {
     }
 
     @Test
-    fun everyScreenHasThreeShortTopButtonsEndingInScreens() {
+    fun everyScreenHasRecordAndScreensAsIconsAtTheEnd() {
         for (layout in Prefs.Layout.entries) {
             val t = titles(stripOf(screen(layout)))
-            assertEquals("$layout: three buttons", 3, t.size)
-            assertEquals("$layout", "Screens", t.last())
-            assertTrue("$layout has Record: $t", t[1].contains("Record"))
-            assertTrue("$layout: titles are short enough to read at a glance: $t", t.all { it.length <= 12 })
+            assertTrue("$layout: two or three buttons: $t", t.size in 2..3)
+            assertEquals("$layout", listOf("ic_record", "ic_screens"), t.takeLast(2))
+            assertTrue("$layout: words are short enough to read at a glance: $t", t.all { it.length <= 12 })
         }
     }
 
     @Test
-    fun theFirstButtonFitsTheScreen() {
-        assertEquals("Calibrate", titles(stripOf(screen(Prefs.Layout.GAUGES))).first())
-        assertEquals("Search", titles(stripOf(screen(Prefs.Layout.MAP))).first())
+    fun theFirstButtonFitsTheScreenAndCalibrateStaysOnThePhone() {
+        assertEquals(listOf("ic_record", "ic_screens"), titles(stripOf(screen(Prefs.Layout.GAUGES))))
+        assertEquals("ic_search", titles(stripOf(screen(Prefs.Layout.MAP))).first())
+        assertEquals("ic_lyrics", titles(stripOf(screen(Prefs.Layout.MUSIC))).first())
         assertEquals("Read codes", titles(stripOf(screen(Prefs.Layout.DIAG))).first())
         assertEquals("Clear run", titles(stripOf(screen(Prefs.Layout.LAUNCH))).first())
+    }
+
+    @Test
+    fun recordIsARedDot() {
+        val rec = stripOf(screen(Prefs.Layout.GAUGES)).first()
+        assertEquals(CarColor.RED, rec.icon!!.tint)
     }
 
     @Test

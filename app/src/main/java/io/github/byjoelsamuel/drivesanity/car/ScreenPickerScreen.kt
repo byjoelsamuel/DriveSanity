@@ -23,7 +23,7 @@ class ScreenPickerScreen(carContext: CarContext) : Screen(carContext) {
     companion object {
         /** The list for the car, with [current] selected. [onPick] is called with the one chosen. */
         fun template(current: Prefs.Layout, onPick: (Prefs.Layout) -> Unit): Template {
-            val layouts = Prefs.Layout.entries
+            val layouts = shown(current)
             val list = ItemList.Builder()
             for (l in layouts) list.addItem(Row.Builder().setTitle(l.title).addText(blurb(l)).build())
             list.setSelectedIndex(layouts.indexOf(current))
@@ -33,6 +33,12 @@ class ScreenPickerScreen(carContext: CarContext) : Screen(carContext) {
                 .setSingleList(list.build())
                 .build()
         }
+
+        /**
+         * The screens the car lists. 0–60 is set up on the phone (its tab has the countdown switch), so the car only
+         * lists it while it's the one showing; picking it there puts it here.
+         */
+        fun shown(current: Prefs.Layout) = Prefs.Layout.entries.filter { it != Prefs.Layout.LAUNCH || current == Prefs.Layout.LAUNCH }
 
         private fun blurb(l: Prefs.Layout) = when (l) {
             Prefs.Layout.GAUGES -> "Bars for revs, throttle and temperatures"

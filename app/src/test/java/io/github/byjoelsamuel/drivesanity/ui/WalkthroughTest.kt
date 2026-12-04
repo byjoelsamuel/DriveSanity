@@ -154,7 +154,7 @@ class WalkthroughTest {
         drive(45)
         rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText("Demo drive").assertExists()
-        rule.onNodeWithText("No location access").assertDoesNotExist()
+        rule.onNodeWithText("Off").assertDoesNotExist()
         shot("phone-2-drive-demo")
         shot("phone-2-drive-demo-full", 2300)
 
@@ -234,12 +234,12 @@ class WalkthroughTest {
         // Drive, before anything is set up.
         rule.onNodeWithText("Calibrate").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Navigate").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
-        rule.onNodeWithText("No location access").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
+        rule.onNodeWithText("Off").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         // The empty state offers one way to do each thing, not two: Calibrate once, and no dead "– km/h".
         rule.onAllNodesWithText("Calibrate").assertCountEquals(1)
         rule.onNodeWithText("Not calibrated").assertDoesNotExist()
         rule.onNodeWithText("Allow Location").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
-        rule.onNodeWithText("OBD2 not connected").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
+        rule.onNodeWithText("Not connected").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Start Recording").performClick()
         rule.mainClock.advanceTimeBy(300)
         org.junit.Assert.assertEquals(listOf("calibrate", "navigate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)

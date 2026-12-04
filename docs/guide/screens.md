@@ -1,13 +1,21 @@
 # The screens
 
 The phone app has four tabs: **Home**, **0–60**, **Trips**
-(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's own Screens button does the same). Under that: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the record button.
+(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's own Screens button does the same). Above it, one strip shows the GPS, the OBD2 adapter and whether the phone is calibrated; press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the record button.
 
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
 The car shows one of seven
-full-screen dashboards. Pick it in Settings → Car screens, or with the **Screens** button at the top of the
-car screen, which lists all seven.
+full-screen dashboards. Pick it in Settings → Car screens, or with the **Screens** button (four squares) at the top of the
+car screen. The car's list leaves out 0–60, which is set up on the phone: pick 0–60 on the phone and the car lists it
+while it's showing.
+
+**The top buttons.** Every car screen has a red dot to start recording (a red square while it records) and the
+four-square Screens button. Some screens add one more in front: a magnifier for Search on the Map, a lyrics
+button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
+where an icon is clear, because Android Auto draws an app's top buttons itself and an icon gets a small round
+button instead of a wide pill. Calibrate is on the phone only (Home, or Settings → Calibration): it sets up the
+phone's own motion sensor, not anything in the car.
 
 **Colours**: the lights on the car screens (the rev bar, the gauge bars and the highlights) come in six
 presets: Classic green, GR86 orange, Ice blue, Track red, White and Violet. Change them on the Home tab
@@ -36,7 +44,7 @@ screen is showing, and shows "Needs an internet connection" when it can't reach 
 the right is a large player card, laid out differently from the Music screen but in the same style: the
 cover's colours as a blurred backdrop (which also spills as a soft glow onto the map), the cover on the
 left with the time in big numbers beside it and whether it's playing, then the song and artist across the
-card and the waveform under them. Long names slide sideways. **Search** is the first button on the top
+card and the waveform under them. Long names slide sideways. Search (the magnifier) is the first button on the top
 row, and previous, play/pause and next appear at the corner when you turn the knob. No gauges or driving
 numbers.
 
@@ -58,14 +66,14 @@ and the song's length as a waveform that fills in as it plays (the bars near the
 plays). A song or artist name too long to fit slides sideways so you can read all of it. It reads
 whatever the phone is playing, so YouTube Music, Spotify or a podcast app all work.
 
-**Lyrics.** Press **Lyrics**, the first button on the Music screen's top row, or turn on **Settings → Music →
+**Lyrics.** Press the lyrics button (lines and a note), the first one on the Music screen's top row, or turn on **Settings → Music →
 Lyrics on the Music screen**. The cover moves left with the song's short title under it in small type (no
 "(feat. …)" or "Remaster"), and the words run beside it three lines at a time: the line being sung in full white
 and a little bigger, the previous and next lines smaller and faded. A long line wraps onto up to three rows (after
 that it ends in "…"), and the lines around it move out of its way. When the song moves on, the lines glide up and
 the next one grows into place on spring physics (the model React Spring uses: tension 170, friction 26), so the
 movement builds up and settles with no bounce, drawn at 60 frames a second while lyrics show; a seek or a new song
-jumps straight to the right line. Gaps in the singing show as ♪. **Hide lyrics** puts the usual screen back. The lyrics come from
+jumps straight to the right line. Gaps in the singing show as ♪. Pressing it again puts the usual screen back. The lyrics come from
 [LRCLIB](https://lrclib.net), an open database that needs no account: with lyrics on, the app sends each
 song's title, artist, album and length there once. Songs it has no timed lyrics for say "No timed lyrics for
 this song", and without internet it says so.
