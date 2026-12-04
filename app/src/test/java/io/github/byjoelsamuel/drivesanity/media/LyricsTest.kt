@@ -17,6 +17,7 @@ import kotlin.math.abs
 import org.json.JSONArray
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,10 +105,12 @@ class LyricsTest {
         val car = TestCarContext.createCarContext(ctx)
         Prefs.setLayout(ctx, Prefs.Layout.MUSIC)
         fun first() = (DashScreen(car).onGetTemplate() as NavigationTemplate).actionStrip!!.actions.first()
-        assertEquals("Lyrics", first().title.toString())
+        assertFalse(Prefs.lyrics(ctx))
+        assertEquals("ic_lyrics", ctx.resources.getResourceEntryName(first().icon!!.icon!!.resId))
         first().onClickDelegate!!.sendClick(object : androidx.car.app.OnDoneCallback {})
         assertTrue(Prefs.lyrics(ctx))
-        assertEquals("Hide lyrics", first().title.toString())
+        first().onClickDelegate!!.sendClick(object : androidx.car.app.OnDoneCallback {})
+        assertFalse(Prefs.lyrics(ctx))
     }
 
     @Test
