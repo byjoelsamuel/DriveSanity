@@ -14,18 +14,15 @@ class CarProfilesTest {
         assertSame(CarProfiles.MAZDA3, CarProfiles.default)
         assertSame(CarProfiles.MAZDA3, CarProfiles.byId("nope"))
         assertSame(CarProfiles.MAZDA3, CarProfiles.byId(null))
-        assertSame(CarProfiles.AMAZE_CVT, CarProfiles.byId("amaze-cvt"))
         assertEquals(CarProfiles.DEFAULT_ID, CarProfiles.default.id)
     }
 
     @Test
-    fun `only the mazda has a known gear table and the cvt has no gears at all`() {
+    fun `only the mazda has a known gear table and the rest learn theirs`() {
         assertEquals(6, CarProfiles.MAZDA3.gears!!.kmhPer1000Rpm.size)
-        for (p in listOf(CarProfiles.ALCAZAR_PETROL, CarProfiles.ALCAZAR_DIESEL, CarProfiles.AMAZE, CarProfiles.AMAZE_CVT)) {
+        for (p in listOf(CarProfiles.ALCAZAR_PETROL, CarProfiles.ALCAZAR_DIESEL, CarProfiles.AMAZE)) {
             assertNull(p.name, p.gears)
         }
-        assertFalse(CarProfiles.AMAZE_CVT.hasGears)
-        assertTrue(CarProfiles.AMAZE.hasGears && CarProfiles.ALCAZAR_PETROL.hasGears && CarProfiles.ALCAZAR_DIESEL.hasGears)
     }
 
     @Test
@@ -49,7 +46,6 @@ class CarProfilesTest {
         val gear = Snapshot(null, null, null, emptyList(), false, false, false, false, gear = 4)
         assertEquals("4", gear.gearText)
         assertEquals("–", gear.copy(gear = null).gearText)
-        assertEquals("CVT", gear.copy(gearless = true).gearText)
     }
 
     @Test

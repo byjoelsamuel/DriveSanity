@@ -10,8 +10,6 @@ data class CarProfile(
     val subtitle: String,
     /** The gear ratios, when they're known. Null means the app learns them while you drive. */
     val gears: GearTable?,
-    /** False for a CVT, which has no fixed gears to show. */
-    val hasGears: Boolean,
     /** Where the red zone starts, in rpm. */
     val redline: Float,
     /** The top of the rev scale. */
@@ -48,7 +46,6 @@ object CarProfiles {
             finalDrive = 3.626,
             tyreWidthMm = 215, aspect = 45, rimInches = 18,
         ),
-        hasGears = true,
         redline = 6300f,
         revMax = 8000f,
         redlineChecked = true,
@@ -60,7 +57,6 @@ object CarProfiles {
         name = "Hyundai Alcazar 1.5 turbo petrol",
         subtitle = "6-speed manual or 7-speed DCT",
         gears = null,
-        hasGears = true,
         redline = 6000f,
         revMax = 7000f,
         redlineChecked = false,
@@ -72,7 +68,6 @@ object CarProfiles {
         name = "Hyundai Alcazar 1.5 diesel",
         subtitle = "6-speed manual or 6-speed automatic",
         gears = null,
-        hasGears = true,
         redline = 4800f,
         revMax = 6000f,
         redlineChecked = false,
@@ -85,26 +80,13 @@ object CarProfiles {
         name = "Honda Amaze 1.2 petrol",
         subtitle = "5-speed manual",
         gears = null,
-        hasGears = true,
         redline = 6600f,
         revMax = 8000f,
         redlineChecked = false,
         note = "88 hp at 6,000 rpm; about 2,950 rpm at 100 km/h in 5th (Team-BHP's measurement). Honda doesn't publish the gear ratios, so the app learns the gears as you drive through them.",
     )
 
-    val AMAZE_CVT = CarProfile(
-        id = "amaze-cvt",
-        name = "Honda Amaze 1.2 petrol (CVT)",
-        subtitle = "Automatic with no fixed gears",
-        gears = null,
-        hasGears = false,
-        redline = 6600f,
-        revMax = 8000f,
-        redlineChecked = false,
-        note = "A CVT doesn't have fixed gears, so the gear display says CVT.",
-    )
-
-    val all = listOf(MAZDA3, ALCAZAR_PETROL, ALCAZAR_DIESEL, AMAZE, AMAZE_CVT)
+    val all = listOf(MAZDA3, ALCAZAR_PETROL, ALCAZAR_DIESEL, AMAZE)
     val default = MAZDA3
 
     fun byId(id: String?): CarProfile = all.firstOrNull { it.id == id } ?: default

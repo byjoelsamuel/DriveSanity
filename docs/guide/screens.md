@@ -34,7 +34,7 @@ of leaning ticks runs across the top, growing taller towards the redline; it lig
 red over the last stretch before the redline, with a marker that holds your highest recent revs. In the
 middle: the gear in a frame outlined in your colour, a very large speed, and the oil and coolant
 temperatures with bars on a platter. Along the bottom, on one platter split by thin lines: the throttle as a
-wide bar, then fuel, battery, trip and fuel economy. Everything on it comes from the car and the GPS speed; nothing from the phone's motion sensor.
+wide bar, then engine load, intake air temperature and fuel level. Everything on it comes from the car and the GPS speed; nothing from the phone's motion sensor.
 Everything is sized from the space it's given, so it fills any shape of screen. The numbers meant for
 restyling it are together at the top of `GaugesPainter.kt`.
 

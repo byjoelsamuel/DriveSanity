@@ -9,7 +9,6 @@ zone starts.
 | Hyundai Alcazar 1.5 turbo petrol, 6-speed manual or 7-speed DCT | Learned while you drive | A guess: 6,000 rpm |
 | Hyundai Alcazar 1.5 diesel, 6-speed manual or 6-speed automatic | Learned while you drive | A guess: 4,800 rpm |
 | Honda Amaze 1.2 petrol, 5-speed manual | Learned while you drive | A guess: 6,600 rpm |
-| Honda Amaze 1.2 petrol, CVT | None: it shows CVT | A guess: 6,600 rpm |
 
 - **Learned gears:** the app watches speed against RPM and sorts it into gears. Drive through
   the gears for a few minutes and the gear number appears. It's remembered per car.

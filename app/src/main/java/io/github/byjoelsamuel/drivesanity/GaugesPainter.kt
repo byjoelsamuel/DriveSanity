@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
  *   - across the top, one long rev bar of leaning ticks that grow taller towards the redline, lit in the chosen
  *     colour preset and turning red near the redline, with a marker that holds the highest recent revs;
  *   - in the middle, the gear in a leaning frame, a very large speed, and the oil and coolant temperatures;
- *   - along the bottom, the throttle as a wide bar, then fuel, battery, trip and fuel economy.
+ *   - along the bottom, the throttle as a wide bar, then engine load, intake air temperature and fuel.
  *
  * Labels are large and few, so it can be read at a glance in daylight. The temperatures and the bottom row sit on
  * platters ([CarKit]), the rev bar, the gear and the speed on the background.
@@ -173,7 +173,7 @@ class GaugesPainter(context: Context) {
     private fun gear(c: Canvas, b: RectF, s: Snapshot) {
         val h = b.height()
         label(max(h * 0.1f, g.minText))
-        c.drawText(if (s.gearless) "NO FIXED GEARS" else "GEAR", b.left, b.top + h * 0.09f, text)
+        c.drawText("GEAR", b.left, b.top + h * 0.09f, text)
         // A leaning frame, the way a race car's shift display is boxed.
         val frame = RectF(b.left, b.top + h * 0.16f, b.right, b.bottom)
         val lean = frame.height() * 0.16f
@@ -191,7 +191,7 @@ class GaugesPainter(context: Context) {
         stroke.strokeWidth = max(2f, h * 0.012f)
         c.drawPath(path, stroke)
         val size = frame.height() * (if (s.gear == null) 0.5f else 0.8f)
-        number(size, when { s.gearless -> Colors.DIM; s.gear == null -> Colors.GRID; else -> Colors.FG }, Paint.Align.CENTER)
+        number(size, if (s.gear == null) Colors.GRID else Colors.FG, Paint.Align.CENTER)
         italic(c, s.gearText, frame.centerX(), frame.bottom - frame.height() * 0.2f)
     }
 
@@ -260,21 +260,6 @@ class GaugesPainter(context: Context) {
         )
     }
 
-    /** A caption over a big value, with its unit small beside it. */
-    private fun stat(c: Canvas, b: RectF, name: String, value: String, unit: String, known: Boolean) {
-        val h = b.height()
-        val ls = max(h * 0.22f, g.minText)
-        label(ls)
-        c.drawText(name, b.left, b.top + ls * 0.85f, text)
-        number(h * 0.42f, if (known) Colors.FG else Colors.DIM)
-        c.drawText(value, b.left, b.top + h * 0.72f, text)
-        if (unit.isNotEmpty()) {
-            val w = text.measureText(value)
-            label(max(h * 0.17f, g.minText))
-            c.drawText(unit, b.left + w + h * 0.08f, b.top + h * 0.72f, text)
-        }
-    }
-
     // ---- the bottom row ----------------------------------------------------------------------
 
     private fun lower(c: Canvas, row: RectF, s: Snapshot, units: Units) {
@@ -287,26 +272,27 @@ class GaugesPainter(context: Context) {
         pedalRow(c, RectF(b.left, b.top, b.left + throttleW, b.bottom), "THROTTLE", thr?.let { "${it.roundToInt()}%" } ?: "–", thr?.div(100f)) { Colors.LIGHT }
 
         val cells = RectF(b.left + throttleW + gap, b.top, b.right, b.bottom)
-        val n = 4
-        val cellGap = cells.width() * 0.03f
+        val n = 3
+        val cellGap = cells.width() * 0.04f
         val cw = (cells.width() - cellGap * (n - 1)) / n
         fun cell(i: Int) = RectF(cells.left + i * (cw + cellGap), cells.top, cells.left + i * (cw + cellGap) + cw, cells.bottom)
         CarKit.divider(c, cells.left - gap / 2, b.top, b.bottom, fill)
         for (i in 1 until n) CarKit.divider(c, cells.left + i * (cw + cellGap) - cellGap / 2, b.top, b.bottom, fill)
 
+        // Only what a driver pushing the car needs, all from the car: how hard the engine works, how hot the air it
+        // breathes is (heat soak), and how much fuel is left.
+        val load = s.loadPct
+        readout(c, cell(0), "LOAD", load?.let { "${it.roundToInt()}%" } ?: "–", load?.div(100f), if (load == null) Colors.DIM else Colors.LIGHT)
+        val intake = s.intakeC
+        readout(
+            c, cell(1), "INTAKE", tempText(intake, units), intake?.let { (it - 10f) / 70f },
+            when { intake == null -> Colors.DIM; intake >= 70f -> Colors.RED; intake >= 55f -> Colors.SAND; else -> Colors.LIGHT },
+        )
         val fuel = s.fuelPct
         readout(
-            c, cell(0), "FUEL", fuel?.let { "${it.roundToInt()}%" } ?: "–", fuel?.div(100f),
+            c, cell(2), "FUEL", fuel?.let { "${it.roundToInt()}%" } ?: "–", fuel?.div(100f),
             when { fuel == null -> Colors.DIM; fuel < 12.5f -> Colors.RED; fuel < 25f -> Colors.SAND; else -> Colors.LIGHT },
         )
-        val v = s.volts
-        readout(
-            c, cell(1), "BATTERY", v?.let { "%.1f V".format(it) } ?: "–", v?.let { (it - 11f) / 4.5f },
-            when { v == null -> Colors.DIM; v < 11.8f || v > 15.2f -> Colors.RED; v < 12.2f -> Colors.SAND; else -> Colors.LIGHT },
-        )
-        stat(c, cell(2), "TRIP", "%.1f".format(units.distance(s.tripM)), units.distanceLabel, true)
-        val econ = units.economyText(s.fuelLper100, s.fuelLph)
-        stat(c, cell(3), "ECONOMY", econ, "", econ != "–")
     }
 
     private fun pedalRow(c: Canvas, b: RectF, name: String, value: String, frac: Float?, colorOf: (Float) -> Int) {

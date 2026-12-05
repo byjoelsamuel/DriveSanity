@@ -60,8 +60,6 @@ data class Snapshot(
     val loadPct: Float? = null,
     /** Tire pressures in PSI (front left, front right, rear left, rear right); null until the car can tell us. */
     val tires: List<Float?> = listOf(null, null, null, null),
-    /** The car has no fixed gears (a CVT). */
-    val gearless: Boolean = false,
     /** The commanded air/fuel ratio as a multiple of ideal (1.0 = 14.7 : 1 for petrol). */
     val lambda: Float? = null,
     /** Fuel use right now: litres per hour, and per 100 km when moving; and this trip's average. */
@@ -77,7 +75,6 @@ data class Snapshot(
 ) {
     /** What to show for the gear. */
     val gearText: String get() = when {
-        gearless -> "CVT"
         gear != null -> gear.toString()
         else -> "–"
     }
@@ -209,7 +206,6 @@ object DriveEngine : SensorEventListener, LocationListener {
         throttlePct = Obd.pedalPct,
         loadPct = Obd.loadPct,
         tires = Obd.tirePsi,
-        gearless = !profile.hasGears,
         lambda = Obd.lambda,
         fuelLph = economy.litresPerHour,
         fuelLper100 = economy.litresPer100Km,
@@ -501,7 +497,6 @@ object DriveEngine : SensorEventListener, LocationListener {
             val car = profile
             gear = when {
                 rpm == null || kmh == null -> null
-                !car.hasGears -> null
                 car.gears != null -> car.gears.gearFor(kmh, rpm)
                 else -> gears.feed(kmh, rpm)
             }
