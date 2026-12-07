@@ -50,7 +50,7 @@ object Prefs {
     /** Which dashboard the car and phone show. The switch button cycles through them. */
     enum class Layout(val title: String) {
         GAUGES("Gauges"),
-        MAP("Map"),
+        MAP("Turns"), // the name stays MAP so a saved screen choice survives
         RETRO("Retro"),
         DIAG("OBD2"),
         LAUNCH("0–60"),

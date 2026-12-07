@@ -84,7 +84,7 @@ class CarScreensTest {
     @Test
     fun theFirstButtonFitsTheScreenAndCalibrateStaysOnThePhone() {
         assertEquals(listOf("ic_record", "ic_screens"), titles(stripOf(screen(Prefs.Layout.GAUGES))))
-        assertEquals("ic_search", titles(stripOf(screen(Prefs.Layout.MAP))).first())
+        assertEquals(listOf("ic_record", "ic_screens"), titles(stripOf(screen(Prefs.Layout.MAP))))
         assertEquals("ic_lyrics", titles(stripOf(screen(Prefs.Layout.MUSIC))).first())
         assertEquals("Read codes", titles(stripOf(screen(Prefs.Layout.DIAG))).first())
         assertEquals("Clear run", titles(stripOf(screen(Prefs.Layout.LAUNCH))).first())
@@ -97,12 +97,10 @@ class CarScreensTest {
     }
 
     @Test
-    fun screensOpensThePickerAndSearchOpensWhereTo() {
+    fun screensOpensThePicker() {
         val manager = car.getCarService(TestScreenManager::class.java)
         stripOf(screen(Prefs.Layout.GAUGES)).last().onClickDelegate!!.sendClick(done)
         assertTrue(manager.screensPushed.last() is ScreenPickerScreen)
-        stripOf(screen(Prefs.Layout.MAP)).first().onClickDelegate!!.sendClick(done)
-        assertTrue(manager.screensPushed.last() is SearchScreen)
     }
 
     private fun cornerIcons(t: Template): Int = (t as NavigationTemplate).mapActionStrip?.actions?.size ?: 0
@@ -119,11 +117,11 @@ class CarScreensTest {
     }
 
     @Test
-    fun theMapGetsSearchAndMusicButtonsOnlyWhileSomethingIsPlaying() {
+    fun turnsGetsMusicButtonsOnlyWhileSomethingIsPlaying() {
         MediaWatcher.now = null
-        assertEquals(1, cornerIcons(screen(Prefs.Layout.MAP)))
+        assertEquals(0, cornerIcons(screen(Prefs.Layout.MAP)))
         MediaWatcher.now = song(playing = true)
-        assertEquals(4, cornerIcons(screen(Prefs.Layout.MAP)))
+        assertEquals(3, cornerIcons(screen(Prefs.Layout.MAP)))
     }
 
     @Test

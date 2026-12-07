@@ -2,15 +2,11 @@ package io.github.byjoelsamuel.drivesanity
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
 import android.os.SystemClock
-import io.github.byjoelsamuel.drivesanity.map.MapPainter
-import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
-import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
+import io.github.byjoelsamuel.drivesanity.nav.TurnPainter
 import io.github.byjoelsamuel.drivesanity.nav.Weather
 import kotlin.math.max
 import kotlin.math.min
@@ -21,7 +17,7 @@ import kotlin.math.roundToInt
  *
  * Gauges is a cluster in the style of a modern digital dash, with no round dials: stacks of
  * value-and-bar gauges on both sides and a huge gear number in the middle.
- * Map fills the screen with the map and puts the instruments in its corners, like a digital cockpit's map view.
+ * Turns shows Google Maps' next turn large, with the instruments along the bottom.
  *
  * The speed counts up smoothly and rolls its digits, with a motion smear while it changes fast.
  */
@@ -31,12 +27,11 @@ class ClusterPainter(context: Context) {
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = numbers }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val map = MapPainter(labels, numbers)
+    private val turns = TurnPainter(context)
     private val launch = LaunchPainter(context)
     private val music = MusicPainter(context)
     private val speedRoll = RollingNumber()
     private val app = context.applicationContext
-    private val shade = Paint()
     private val tickPath = android.graphics.Path()
     private var timeFormat: java.text.DateFormat = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
     private var timeFormatAt = 0L
@@ -291,48 +286,25 @@ class ClusterPainter(context: Context) {
     }
 
     // ---------------------------------------------------------------------------------------
-    // Map
+    // Turns
     // ---------------------------------------------------------------------------------------
 
     /**
-     * The map runs to the left, top and bottom edges of the whole surface ([full]) so the screen has no box
-     * around it; the next-turn box and the player stay inside [r], the area Android Auto says is clear.
+     * The next turn across the top, then the revs and gear bottom-left, the speed bottom-right, and the
+     * time, outside temperature and fuel between them. Thin tick bars instead of round dials.
      */
-
-    /**
-     * Map, laid out like the map view of a digital cockpit: the map fills the screen with the car in the middle, the
-     * revs and gear sit on a platter in the bottom-left corner and the speed in the bottom-right, the next turn is a
-     * card on the right, and the time, the outside temperature and the fuel run along the bottom between them.
-     * Thin tick bars instead of round dials.
-     */
-    fun drawMap(c: Canvas, r: RectF, s: Snapshot, units: Units, full: RectF = r) {
+    fun drawTurns(c: Canvas, r: RectF, s: Snapshot, units: Units, full: RectF = r) {
         background(c, full)
-        map.draw(c, full, s, units, fadeLeft = false, fadeTop = false, fadeRight = false, fadeBottom = false, limitSign = false, creditCentred = true, carAt = 0.56f)
-        // A shade up from the bottom, so the instruments read over a busy map.
-        shade.shader = LinearGradient(
-            0f, full.bottom - full.height() * 0.45f, 0f, full.bottom,
-            Colors.BG and 0x00FFFFFF, (Colors.BG and 0x00FFFFFF) or (0xD8 shl 24), Shader.TileMode.CLAMP,
-        )
-        c.drawRect(full.left, full.bottom - full.height() * 0.45f, full.right, full.bottom, shade)
-
         val g = CarKit.Grid(r)
         val inner = g.inner
         val h = inner.height()
         val w = inner.width()
-        // The next turn: Google Maps' own directions when it's navigating on the phone, otherwise this app's. On the
-        // right, below where Android Auto shows its buttons.
-        val google = GoogleNav.current()
-        val banner = RectF(inner.right - w * 0.38f, inner.top + h * 0.15f, inner.right, inner.top + h * 0.43f)
-        if (google != null) {
-            map.drawGoogleDirections(c, banner, google, 238)
-        } else if (Nav.route != null || Nav.message != null) {
-            map.drawDirections(c, banner, units, 238)
-        }
-
         val cornerW = w * 0.26f
         val cornerH = h * 0.36f
-        val credit = g.minText * 1.2f // room for the map's credit under the bottom row
-        val bottom = inner.bottom - credit
+        val bottom = inner.bottom
+        // Starts below where Android Auto shows its buttons.
+        val card = RectF(inner.left, inner.top + h * 0.15f, inner.right, bottom - cornerH - g.gap)
+        turns.draw(c, CarKit.platter(c, card, g, fill))
         revsCorner(c, CarKit.platter(c, RectF(inner.left, bottom - cornerH, inner.left + cornerW, bottom), g, fill), g, s)
         speedCorner(c, CarKit.platter(c, RectF(inner.right - cornerW, bottom - cornerH, inner.right, bottom), g, fill), g, s, units)
         val barH = h * 0.15f

@@ -102,13 +102,11 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         shownPlaying = MediaWatcher.now?.playing
         val onDiag = now == Prefs.Layout.DIAG
         val onLaunch = now == Prefs.Layout.LAUNCH
-        val onMap = now == Prefs.Layout.MAP
         val onMusic = now == Prefs.Layout.MUSIC
         val countdown = Prefs.launchCountdown(carContext)
         // Icons where an icon says it plainly, so Android Auto draws small round buttons instead of wide pills.
         // Words stay only where an icon would be a guess: reading fault codes, and the 0–60 run.
         val first: Action? = when {
-            onMap -> iconAction(R.drawable.ic_search) { screenManager.push(SearchScreen(carContext)) }
             onMusic -> iconAction(R.drawable.ic_lyrics) {
                 Prefs.setLyrics(carContext, !Prefs.lyrics(carContext))
                 invalidate()
@@ -158,9 +156,8 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     private fun screensAction() = iconAction(R.drawable.ic_screens) { screenManager.push(ScreenPickerScreen(carContext)) }
 
     /**
-     * The icon buttons over the map, which a knob can press: search on the map, and the music controls on the
-     * Music screen, or on the map while something is playing. They are Android Auto's own and appear at the
-     * corner when the knob is turned or the screen touched.
+     * The music controls, which a knob can press: on the Music screen, and on Turns while something is playing.
+     * They are Android Auto's own and appear at the corner when the knob is turned or the screen touched.
      */
     private fun mapActionStrip(now: Prefs.Layout): ActionStrip? {
         fun ActionStrip.Builder.addMusicButtons() = apply {
@@ -172,15 +169,9 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
             )
             addAction(iconAction(R.drawable.ic_skip_next) { MediaWatcher.next(); invalidate() })
         }
-        return when (now) {
-            Prefs.Layout.MUSIC -> ActionStrip.Builder().addMusicButtons().build()
-            Prefs.Layout.MAP -> {
-                // "Where to?" (keyboard and voice) over the map.
-                val search = iconAction(R.drawable.ic_search) { screenManager.push(SearchScreen(carContext)) }
-                ActionStrip.Builder().addAction(search).apply { if (MediaWatcher.now != null) addMusicButtons() }.build()
-            }
-            else -> null
-        }
+        // An empty strip isn't allowed, so with nothing playing Turns has none.
+        val wanted = now == Prefs.Layout.MUSIC || (now == Prefs.Layout.MAP && MediaWatcher.now != null)
+        return if (wanted) ActionStrip.Builder().addMusicButtons().build() else null
     }
 
     override fun onSurfaceAvailable(container: SurfaceContainer) {
