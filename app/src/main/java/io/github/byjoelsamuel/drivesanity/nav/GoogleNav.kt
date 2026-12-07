@@ -4,6 +4,8 @@ import android.app.Notification
 import android.os.SystemClock
 import android.service.notification.StatusBarNotification
 
+enum class Arrow { STRAIGHT, LEFT, RIGHT, SLIGHT_LEFT, SLIGHT_RIGHT, UTURN, ARRIVE }
+
 /**
  * The directions Google Maps is giving on the phone, read from the notification it keeps up while it
  * navigates: the next turn and how far away it is, and the time left, distance left and arrival time.

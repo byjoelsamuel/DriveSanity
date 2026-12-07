@@ -18,8 +18,6 @@ import io.github.byjoelsamuel.drivesanity.demo.Demo
 import io.github.byjoelsamuel.drivesanity.demo.RawRecorder
 import io.github.byjoelsamuel.drivesanity.map.Geo
 import io.github.byjoelsamuel.drivesanity.map.LatLon
-import io.github.byjoelsamuel.drivesanity.map.Tiles
-import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.obd.Pid
@@ -223,7 +221,7 @@ object DriveEngine : SensorEventListener, LocationListener {
             loaded = true
             calibration = Prefs.loadRest(app)?.let { Calibration.fromRest(it) }
             loadCar()
-            Tiles.init(app)
+            File(app.cacheDir, "tiles").deleteRecursively() // left over from the in-app map
             io.github.byjoelsamuel.drivesanity.nav.GoogleNav.enabled = Prefs.googleDirections(app)
             Obd.onSpeed = { t, mps -> Launch.onSpeed(t, mps) }
             status = if (calibration != null) "Calibrated" else "Not calibrated"
@@ -567,7 +565,6 @@ object DriveEngine : SensorEventListener, LocationListener {
         // Driving off means the car is in use, so the OBD2 link can stop resting.
         if (loc.hasSpeed() && loc.speed > 3f) Obd.wake()
         val p = LatLon(loc.latitude, loc.longitude)
-        Nav.onLocation(p)
         SpeedLimit.onLocation(p, heading)
     }
 

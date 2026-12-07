@@ -4,25 +4,14 @@ import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.ln
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 data class LatLon(val lat: Double, val lon: Double)
 
-/** Map maths: Web Mercator (how map tiles are laid out) and distances on the ground. */
+/** Distances and bearings on the ground, for speed limits and the live position. */
 object Geo {
     private const val EARTH_R = 6_371_000.0
-    const val TILE = 256
-
-    /** Position in "world pixels" at [zoom]: the whole world is 256 × 2^zoom pixels wide. */
-    fun worldX(lon: Double, zoom: Int): Double = (lon + 180.0) / 360.0 * TILE * (1 shl zoom)
-
-    fun worldY(lat: Double, zoom: Int): Double {
-        val s = sin(Math.toRadians(lat)).coerceIn(-0.9999, 0.9999)
-        return (0.5 - ln((1 + s) / (1 - s)) / (4 * PI)) * TILE * (1 shl zoom)
-    }
-
     fun distanceM(a: LatLon, b: LatLon): Double {
         val dLat = Math.toRadians(b.lat - a.lat)
         val dLon = Math.toRadians(b.lon - a.lon)
@@ -60,13 +49,5 @@ object Geo {
         val dLat = meters * cos(b) / EARTH_R
         val dLon = meters * sin(b) / (EARTH_R * cos(Math.toRadians(p.lat)))
         return LatLon(p.lat + Math.toDegrees(dLat), p.lon + Math.toDegrees(dLon))
-    }
-
-    /** Metres from [p] to the nearest point of a polyline. */
-    fun distanceToLineM(p: LatLon, line: List<LatLon>): Double {
-        if (line.size == 1) return distanceM(p, line[0])
-        var best = Double.MAX_VALUE
-        for (i in 0 until line.size - 1) best = minOf(best, distanceToSegmentM(p, line[i], line[i + 1]))
-        return best
     }
 }

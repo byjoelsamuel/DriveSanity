@@ -20,7 +20,7 @@ libraries. See `SECURITY.md` for reporting a problem.
 | `MainActivity.kt`, `ui/` | The phone app (Jetpack Compose) |
 | `car/` | The Android Auto screen |
 | `obd/` | The OBD2 Bluetooth connection |
-| `map/`, `nav/` | Map tiles, address search, directions and speed limits |
+| `map/`, `nav/` | Distances, the Google Maps turn reader, speed limits and weather |
 
 The built-in demo drive comes from `tools/make_demo.py`; run it to rebuild `demo.dsr`. The tests
 include one that plays the whole demo through the app (`DemoFlowTest`) and checks the car is shown as live, it moves, and the 0–100 time comes out.

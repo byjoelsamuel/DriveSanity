@@ -13,8 +13,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.core.content.FileProvider
-import io.github.byjoelsamuel.drivesanity.nav.Nav
-import io.github.byjoelsamuel.drivesanity.nav.showNavigate
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.obd.showObdPicker
 import io.github.byjoelsamuel.drivesanity.ui.DriveTheme
@@ -133,10 +131,6 @@ class MainActivity : ComponentActivity(), PhoneActions {
         Prefs.saveObdDevice(this, null)
         Obd.restart()
     }
-
-    override fun navigate() = showNavigate(this)
-
-    override fun endRoute() = Nav.stop()
 
     override fun askLocation() {
         val wanted = buildList {

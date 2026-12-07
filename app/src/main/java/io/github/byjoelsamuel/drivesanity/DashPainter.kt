@@ -8,9 +8,8 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
 import androidx.core.content.res.ResourcesCompat
-import io.github.byjoelsamuel.drivesanity.map.MapPainter
-import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
+import io.github.byjoelsamuel.drivesanity.nav.TurnPainter
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -101,7 +100,7 @@ class DashPainter(context: Context) {
         text.letterSpacing = 0f
     }
 
-    private val map = MapPainter(labels, numbers)
+    private val turns = TurnPainter(context)
     private val retro = RetroPainter(context)
     private val cluster = ClusterPainter(context)
     private val gauges = GaugesPainter(context)
@@ -175,7 +174,7 @@ class DashPainter(context: Context) {
         if (layout == Prefs.Layout.CLOCK) return clock.draw(c, r, s, units, full)
         if (r.width() > r.height() * 1.2f) {
             when (layout) {
-                Prefs.Layout.MAP -> cluster.drawMap(c, r, s, units, full)
+                Prefs.Layout.MAP -> cluster.drawTurns(c, r, s, units, full)
                 Prefs.Layout.LAUNCH -> cluster.drawLaunch(c, r, s, units)
                 Prefs.Layout.MUSIC -> cluster.drawMusic(c, r, s, units, full)
                 else -> gauges.draw(c, r, s, units)
@@ -184,11 +183,11 @@ class DashPainter(context: Context) {
         }
         fill.color = Colors.BG
         c.drawRect(r, fill)
-        if (layout == Prefs.Layout.MAP) drawMapTall(c, r, s, units) else drawTall(c, r, s, units)
+        if (layout == Prefs.Layout.MAP) drawTurnsTall(c, r, s, units) else drawTall(c, r, s, units)
     }
 
-    /** The map screen on a tall phone: map on top, then gear and speed, brake, RPM, boxes, fuel. */
-    private fun drawMapTall(c: Canvas, r: RectF, s: Snapshot, units: Units) {
+    /** The Turns screen on a tall phone: the next turn, then gear and speed, brake, RPM, boxes, fuel, g-meter. */
+    private fun drawTurnsTall(c: Canvas, r: RectF, s: Snapshot, units: Units) {
         val pad = r.width() * 0.05f
         val inner = RectF(r.left + pad, r.top + pad * 0.5f, r.right - pad, r.bottom - pad * 0.5f)
         val h = inner.height()
@@ -196,13 +195,7 @@ class DashPainter(context: Context) {
         fun row(frac: Float) = RectF(inner.left, y, inner.right, y + h * frac).also { y += h * frac }
         drawStatus(c, row(0.03f), s)
         row(0.01f)
-        val mapRow = row(0.42f)
-        if (Nav.route != null || Nav.message != null) {
-            val boxH = mapRow.height() * 0.3f
-            map.drawDirections(c, RectF(mapRow.left, mapRow.top, mapRow.right, mapRow.top + boxH), units)
-            mapRow.top += boxH + 8f
-        }
-        map.draw(c, mapRow, s, units)
+        turns.draw(c, CarKit.platter(c, row(0.22f), CarKit.Grid(r), fill))
         row(0.02f)
         val top = row(0.17f)
         drawGear(c, RectF(top.left, top.top, top.left + top.width() * 0.35f, top.bottom), s)
@@ -213,9 +206,11 @@ class DashPainter(context: Context) {
         drawBoxes(c, row(0.08f), s, units)
         row(0.01f)
         drawFuel(c, row(0.07f), s)
+        row(0.01f)
+        drawGMeter(c, RectF(inner.left, y, inner.right, inner.bottom), s)
     }
 
-    /** The big gear number in the middle of the map screen. */
+    /** The big gear number on the tall Turns screen. */
     private fun drawGear(c: Canvas, b: RectF, s: Snapshot) {
         asLabel()
         text.textSize = min(b.height() * 0.11f, b.width() * 0.06f)

@@ -233,7 +233,6 @@ class WalkthroughTest {
 
         // Drive, before anything is set up.
         rule.onNodeWithText("Calibrate").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
-        rule.onNodeWithText("Navigate").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Off").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         // The empty state offers one way to do each thing, not two: Calibrate once, and no dead "– km/h".
         rule.onAllNodesWithText("Calibrate").assertCountEquals(1)
@@ -242,7 +241,7 @@ class WalkthroughTest {
         rule.onNodeWithText("Not connected").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Start Recording").performClick()
         rule.mainClock.advanceTimeBy(300)
-        org.junit.Assert.assertEquals(listOf("calibrate", "navigate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
+        org.junit.Assert.assertEquals(listOf("calibrate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
         rule.onNodeWithTag("tab:Settings").performClick()
         rule.mainClock.advanceTimeBy(600)
         rule.onNodeWithText("Car and sensors", ignoreCase = true).assertExists()
@@ -290,7 +289,7 @@ class WalkthroughTest {
     }
 
     @Test
-    fun theMapScreensInstrumentsSitInBothBottomCornersInsideTheClearArea() {
+    fun theTurnsScreensInstrumentsSitInBothBottomCornersInsideTheClearArea() {
         Demo.start(ctx)
         drive(40)
         for ((w, h) in listOf(1280 to 480, 1920 to 720, 1920 to 900)) {
@@ -301,8 +300,7 @@ class WalkthroughTest {
             val clear = RectF(w * 0.03f, 0f, w * 0.9f, h * 0.94f)
             c.drawColor(Color.rgb(18, 20, 22))
             repeat(30) { painter.draw(c, clear, DriveEngine.snapshot(), Prefs.units(ctx), Prefs.Layout.MAP, whole) }
-            // The corner platters sit just inside the clear area's margin, on both sides, whatever the map shows
-            // behind them (CI downloads real map tiles; offline there are none).
+            // The corner platters sit just inside the clear area's margin, on both sides.
             val margin = kotlin.math.min(clear.width(), clear.height()) * 0.05f
             val y = (clear.top + clear.height() * 0.72f).toInt()
             fun isPlatter(x: Float): Boolean {
