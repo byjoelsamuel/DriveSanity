@@ -102,11 +102,13 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         shownPlaying = MediaWatcher.now?.playing
         val onDiag = now == Prefs.Layout.DIAG
         val onLaunch = now == Prefs.Layout.LAUNCH
+        val onMap = now == Prefs.Layout.MAP
         val onMusic = now == Prefs.Layout.MUSIC
         val countdown = Prefs.launchCountdown(carContext)
         // Icons where an icon says it plainly, so Android Auto draws small round buttons instead of wide pills.
         // Words stay only where an icon would be a guess: reading fault codes, and the 0–60 run.
         val first: Action? = when {
+            onMap -> iconAction(R.drawable.ic_search) { screenManager.push(SearchScreen(carContext)) }
             onMusic -> iconAction(R.drawable.ic_lyrics) {
                 Prefs.setLyrics(carContext, !Prefs.lyrics(carContext))
                 invalidate()
@@ -136,7 +138,13 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         // Every screen in one list, instead of stepping through them one at a time.
         val layout = screensAction()
         val mapStrip = mapActionStrip(now)
-        val strip = ActionStrip.Builder().apply { first?.let { addAction(it) } }.addAction(record).addAction(layout).build()
+        val mic = if (onMap && VoiceScreen.supported(carContext)) {
+            iconAction(R.drawable.ic_mic) { screenManager.push(VoiceScreen(carContext)) }
+        } else {
+            null
+        }
+        val strip = ActionStrip.Builder().apply { mic?.let { addAction(it) }; first?.let { addAction(it) } }
+            .addAction(record).addAction(layout).build()
         // A car whose screen won't take the side buttons still gets the ones at the top.
         if (mapStrip != null) {
             try {
@@ -156,8 +164,9 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     private fun screensAction() = iconAction(R.drawable.ic_screens) { screenManager.push(ScreenPickerScreen(carContext)) }
 
     /**
-     * The music controls, which a knob can press: on the Music screen, and on Turns while something is playing.
-     * They are Android Auto's own and appear at the corner when the knob is turned or the screen touched.
+     * The icon buttons over the map, which a knob can press: search on the map, and the music controls on the
+     * Music screen, or on the map while something is playing. They are Android Auto's own and appear at the
+     * corner when the knob is turned or the screen touched.
      */
     private fun mapActionStrip(now: Prefs.Layout): ActionStrip? {
         fun ActionStrip.Builder.addMusicButtons() = apply {
@@ -169,9 +178,15 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
             )
             addAction(iconAction(R.drawable.ic_skip_next) { MediaWatcher.next(); invalidate() })
         }
-        // An empty strip isn't allowed, so with nothing playing Turns has none.
-        val wanted = now == Prefs.Layout.MUSIC || (now == Prefs.Layout.MAP && MediaWatcher.now != null)
-        return if (wanted) ActionStrip.Builder().addMusicButtons().build() else null
+        return when (now) {
+            Prefs.Layout.MUSIC -> ActionStrip.Builder().addMusicButtons().build()
+            Prefs.Layout.MAP -> {
+                // "Where to?" (keyboard and voice) over the map.
+                val search = iconAction(R.drawable.ic_search) { screenManager.push(SearchScreen(carContext)) }
+                ActionStrip.Builder().addAction(search).apply { if (MediaWatcher.now != null) addMusicButtons() }.build()
+            }
+            else -> null
+        }
     }
 
     override fun onSurfaceAvailable(container: SurfaceContainer) {
@@ -200,12 +215,17 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         surface = null
     }
 
-    /** About 30 frames a second, and 60 while the lyrics are moving, so their glide stays smooth. */
-    private fun frameMs() = if (Prefs.layout(carContext) == Prefs.Layout.MUSIC && Prefs.lyrics(carContext)) FRAME_MS_LYRICS else FRAME_MS
+    /** About 30 frames a second; 60 while the lyrics glide, and to match a 60 fps cat on the Clock screen. */
+    private fun frameMs(): Long {
+        val layout = Prefs.layout(carContext)
+        val fast = (layout == Prefs.Layout.MUSIC && Prefs.lyrics(carContext)) ||
+            (layout == Prefs.Layout.CLOCK && Prefs.catFps(carContext).fps > 30)
+        return if (fast) FRAME_MS_FAST else FRAME_MS
+    }
 
     private companion object {
         const val FRAME_MS = 33L
-        const val FRAME_MS_LYRICS = 16L
+        const val FRAME_MS_FAST = 16L
     }
 
     /** Every way into drawing goes through here, so a failure is recorded, not fatal. */

@@ -40,7 +40,7 @@
 <circle cx="425" cy="45" r="5" fill="#c2a0a0"><animate attributeName="cx" values="425;419;425" dur="9s" repeatCount="indefinite"/><animate attributeName="cy" values="45;50;45" dur="9s" repeatCount="indefinite"/></circle>
 <text x="425" y="66"><animate attributeName="x" values="425;419;425" dur="9s" repeatCount="indefinite"/><animate attributeName="y" values="66;71;66" dur="9s" repeatCount="indefinite"/>0–60</text>
 <circle cx="535" cy="45" r="5" fill="#c2a0a0"><animate attributeName="cx" values="535;528;535" dur="10s" repeatCount="indefinite"/><animate attributeName="cy" values="45;39;45" dur="10s" repeatCount="indefinite"/></circle>
-<text x="535" y="66"><animate attributeName="x" values="535;528;535" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="66;60;66" dur="10s" repeatCount="indefinite"/>Directions</text>
+<text x="535" y="66"><animate attributeName="x" values="535;528;535" dur="10s" repeatCount="indefinite"/><animate attributeName="y" values="66;60;66" dur="10s" repeatCount="indefinite"/>Map</text>
 <circle cx="635" cy="85" r="5" fill="#c2a0a0"><animate attributeName="cx" values="635;641;635" dur="11s" repeatCount="indefinite"/><animate attributeName="cy" values="85;92;85" dur="11s" repeatCount="indefinite"/></circle>
 <text x="635" y="106"><animate attributeName="x" values="635;641;635" dur="11s" repeatCount="indefinite"/><animate attributeName="y" values="106;113;106" dur="11s" repeatCount="indefinite"/>Startup</text>
 <circle cx="720" cy="245" r="7" fill="#d4b577"><animate attributeName="cx" values="720;725;720" dur="7s" repeatCount="indefinite"/><animate attributeName="cy" values="245;240;245" dur="7s" repeatCount="indefinite"/></circle>

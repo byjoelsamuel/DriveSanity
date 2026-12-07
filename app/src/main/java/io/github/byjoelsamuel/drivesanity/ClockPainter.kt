@@ -4,9 +4,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.format.DateFormat
 import io.github.byjoelsamuel.drivesanity.nav.Weather
+import io.github.byjoelsamuel.drivesanity.nav.WeatherGlyph
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -25,6 +27,8 @@ class ClockPainter(context: Context) {
     private val labels = Fonts.dashLabels(context)
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val mono = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE }
     private var is24 = true
     private var checked24At = 0L
 
@@ -48,18 +52,14 @@ class ClockPainter(context: Context) {
             val time = CarKit.platter(c, RectF(inner.left, inner.top, inner.left + timeW, inner.bottom), g, fill)
             val clockH = time.height() * 0.62f
             clock(c, RectF(time.left, time.centerY() - clockH / 2, time.right, time.centerY() + clockH / 2), nowMs)
-            val weather = CarKit.platter(c, RectF(x2, inner.top, x3 - g.gap, inner.bottom), g, fill)
-            now(c, RectF(weather.left, weather.top, weather.right, weather.top + weather.height() * 0.6f), units)
-            nextHours(c, RectF(weather.left, weather.bottom - weather.height() * 0.3f, weather.right, weather.bottom), units)
+            weather(c, CarKit.platter(c, RectF(x2, inner.top, x3 - g.gap, inner.bottom), g, fill), units, nowMs)
             temps(c, CarKit.platter(c, RectF(x3, inner.top, inner.right, inner.bottom), g, fill), s, units)
         } else {
             val h = inner.height() - 2 * g.gap
             val y1 = inner.top + h * 0.24f
             val y2 = y1 + g.gap + h * 0.36f
             clock(c, CarKit.platter(c, RectF(inner.left, inner.top, inner.right, y1), g, fill), nowMs)
-            val weather = CarKit.platter(c, RectF(inner.left, y1 + g.gap, inner.right, y2), g, fill)
-            now(c, RectF(weather.left, weather.top, weather.right, weather.top + weather.height() * 0.58f), units)
-            nextHours(c, RectF(weather.left, weather.bottom - weather.height() * 0.34f, weather.right, weather.bottom), units)
+            weather(c, CarKit.platter(c, RectF(inner.left, y1 + g.gap, inner.right, y2), g, fill), units, nowMs)
             temps(c, CarKit.platter(c, RectF(inner.left, y2 + g.gap, inner.right, inner.bottom), g, fill), s, units)
         }
     }
@@ -96,57 +96,87 @@ class ClockPainter(context: Context) {
 
     // ---- weather ---------------------------------------------------------------------------------------
 
-    private fun now(c: Canvas, b: RectF, units: Units) {
+    /**
+     * The weather panel: the temperature now, large, with the sky beside it as a drawn glyph and the
+     * high and low under it, then a hairline and the next hours as a row of columns. The hours used to
+     * spell their condition out, which ran one word into the next, so each column now carries a glyph.
+     * The cat, when it's on, sits in the bottom-right corner and the hours stop short of it.
+     */
+    private fun weather(c: Canvas, b: RectF, units: Units, nowMs: Long) {
         val h = b.height()
+        label(h * 0.09f)
+        c.drawText("WEATHER", b.left, b.top + h * 0.09f, text)
+
         val f = Weather.current
-        label(h * 0.13f)
-        c.drawText("WEATHER", b.left, b.top + h * 0.13f, text)
         if (f == null) {
-            label(h * 0.13f, Colors.FG)
-            val msg = if (Weather.failed) "Needs an internet connection" else "Loading…"
+            label(h * 0.11f, Colors.FG)
             text.letterSpacing = 0f
-            CarKit.wrapped(c, msg, b.left, b.top + h * 0.26f, b.width(), text, maxLines = 3)
+            CarKit.wrapped(c, if (Weather.failed) "Needs an internet connection" else "Loading…", b.left, b.top + h * 0.3f, b.width(), text, maxLines = 3)
             return
         }
-        number(h * 0.42f)
+
+        // The temperature now, with the sky beside it. The glyph is as tall as the digits.
+        val big = h * 0.34f
+        number(big)
         val t = temp(f.tempC, units)
-        c.drawText(t, b.left, b.top + h * 0.6f, text)
-        label(h * 0.15f, Colors.FG)
-        fit(Weather.words(f.code), b.width())
-        c.drawText(Weather.words(f.code), b.left, b.top + h * 0.8f, text)
+        val tw = text.measureText(t)
+        val heroBase = b.top + h * 0.40f
+        c.drawText(t, b.left, heroBase, text)
+        WeatherGlyph.draw(c, f.code, b.left + tw + big * 0.46f, heroBase - big * 0.3f, big * 0.62f, Colors.LIGHT, stroke)
+
+        label(h * 0.1f, Colors.FG)
+        val sky = Weather.words(f.code)
+        fit(sky, b.width() * 0.6f)
+        c.drawText(sky, b.left, b.top + h * 0.53f, text)
         if (f.highC != null && f.lowC != null) {
-            label(h * 0.12f)
-            fit("HIGH ${temp(f.highC, units)}   LOW ${temp(f.lowC, units)}", b.width())
-            c.drawText("HIGH ${temp(f.highC, units)}   LOW ${temp(f.lowC, units)}", b.left, b.bottom - h * 0.02f, text)
+            label(h * 0.082f)
+            val range = "HIGH ${temp(f.highC, units)}   LOW ${temp(f.lowC, units)}"
+            fit(range, b.width() * 0.6f)
+            c.drawText(range, b.left, b.top + h * 0.63f, text)
         }
+
+        // The cat first, so the hours know how much room is left beside it.
+        val hours = b.bottom - h * 0.26f
+        val catLeft = cat(c, b, hours, nowMs)
+        fill.color = Colors.GRID
+        c.drawRect(b.left, hours - h * 0.04f, catLeft, hours - h * 0.04f + maxOf(1f, h * 0.008f), fill)
+        nextHours(c, RectF(b.left, hours, catLeft, b.bottom), units)
     }
 
+    /** The hours ahead, each its own column: the hour, the sky as a glyph, the temperature. */
     private fun nextHours(c: Canvas, b: RectF, units: Units) {
-        val hours = Weather.current?.hours.orEmpty()
-        if (hours.isEmpty()) return
-        val n = hours.size
-        val cw = b.width() / n
+        val all = Weather.current?.hours.orEmpty()
+        if (all.isEmpty() || b.width() <= 0f) return
         val h = b.height()
+        // Only as many columns as stay readable: a temperature and a glyph need about this much.
+        val minCol = h * 0.52f
+        val n = all.size.coerceAtMost(maxOf(1, (b.width() / minCol).toInt()))
+        val hours = all.take(n)
+        val cw = b.width() / n
         hours.forEachIndexed { i, hr ->
-            val x = b.left + i * cw
-            label(h * 0.2f)
+            val cx = b.left + cw * i + cw / 2
+            label(h * 0.2f, Colors.DIM, Paint.Align.CENTER)
             val hourText = if (is24) "%02d".format(hr.hour) else "${(hr.hour % 12).let { if (it == 0) 12 else it }}${if (hr.hour < 12) "a" else "p"}"
-            c.drawText(hourText, x, b.top + h * 0.24f, text)
-            number(h * 0.32f)
-            c.drawText(temp(hr.tempC, units), x, b.top + h * 0.62f, text)
-            label(h * 0.17f)
-            c.drawText(short(Weather.words(hr.code)), x, b.top + h * 0.92f, text)
+            c.drawText(hourText, cx, b.top + h * 0.2f, text)
+            WeatherGlyph.draw(c, hr.code, cx, b.top + h * 0.52f, minOf(h * 0.34f, cw * 0.5f), Colors.DIM, stroke)
+            number(h * 0.28f, Colors.FG, Paint.Align.CENTER)
+            c.drawText(temp(hr.tempC, units), cx, b.bottom, text)
         }
     }
 
-    private fun short(words: String) = when (words) {
-        "Mostly clear" -> "Clear"
-        "Partly cloudy" -> "Cloudy"
-        "Snow showers" -> "Snow"
-        "Thunderstorm" -> "Storm"
-        else -> words
+    /**
+     * The cat in the bottom-right corner, as tall as the row of hours beside it. Returns where the
+     * hours must stop, which is the panel's right edge when the cat is off.
+     */
+    private fun cat(c: Canvas, b: RectF, hoursTop: Float, nowMs: Long): Float {
+        val fps = Prefs.catFps(app).fps
+        if (fps <= 0) return b.right
+        // Four lines, sized to fill the hours row and no more.
+        mono.textSize = (b.bottom - hoursTop) / 4f / 1.02f
+        mono.color = Colors.DIM
+        val width = AsciiCat.draw(c, b.right, b.bottom, mono, nowMs, fps)
+        return b.right - width - b.height() * 0.04f
     }
-
     // ---- temperatures ----------------------------------------------------------------------------------
 
     private fun temps(c: Canvas, b: RectF, s: Snapshot, units: Units) {

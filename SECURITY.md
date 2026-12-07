@@ -1,7 +1,7 @@
 # Security
 
 DriveSanity reads your car's data over a read-only OBD2 link and your phone's location. It sends nothing to
-any account, and only fetches speed limits from OpenStreetMap-based services, the
+any account, and only fetches map tiles, routes, addresses and speed limits from OpenStreetMap-based services, the
 weather for the Clock screen from Open-Meteo (with the position rounded to about 1 km), lyrics from LRCLIB while
 they're switched on (the song's title, artist, album and length), and release notes and
 updates from GitHub.

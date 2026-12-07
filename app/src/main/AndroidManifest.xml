@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Speed limits, weather, lyrics and app updates. -->
+    <!-- Map tiles, routes, address search and speed limits, all from OpenStreetMap services. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- So an update downloaded by the app can be handed to Android's installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -23,9 +23,17 @@
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation"
         tools:targetApi="31" />
+    <!-- Saying a destination on the car screen. Only recorded after the mic button is pressed. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Android Auto: a navigation app's template, and its own surface to draw on. -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
+
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="true" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />

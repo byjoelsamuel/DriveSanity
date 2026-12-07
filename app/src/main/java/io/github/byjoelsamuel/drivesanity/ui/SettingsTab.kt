@@ -60,6 +60,7 @@ import io.github.byjoelsamuel.drivesanity.StartupSoundMode
 import io.github.byjoelsamuel.drivesanity.TripLog
 import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.demo.RawRecorder
+import io.github.byjoelsamuel.drivesanity.map.Tiles
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
 import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import io.github.byjoelsamuel.drivesanity.obd.Dtc
@@ -619,6 +620,16 @@ private fun ScreensPage(draft: SettingsDraft) {
             ChoiceRow(t.title, null, t == theme, leading = { ThemeSwatch(t) }) { draft.edit { it.copy(theme = t) } }
         }
     }
+    val cat = draft.values.catFps
+    SettingsGroup(
+        "Clock screen cat",
+        footer = "A small ASCII cat sits in the bottom-right corner of the Clock screen. A higher rate is smoother and asks a little more of the phone.",
+    ) {
+        Prefs.CatFps.entries.forEachIndexed { i, v ->
+            if (i > 0) RowDivider()
+            ChoiceRow(v.title, null, v == cat) { draft.edit { it.copy(catFps = v) } }
+        }
+    }
     SettingsGroup("Preview") {
         // Shows the screen and colour you've just tapped, even before they're applied.
         AndroidView(
@@ -635,12 +646,12 @@ private fun ScreensPage(draft: SettingsDraft) {
 
 internal fun layoutNote(l: Prefs.Layout) = when (l) {
     Prefs.Layout.GAUGES -> "After the GR86's track mode: a rev bar lit in your colour, a big gear and speed, oil and coolant beside them, and throttle, fuel, battery, trip and economy along the bottom."
-    Prefs.Layout.MAP -> "Google Maps' next turn, large, with revs and gear in one corner and speed in the other."
+    Prefs.Layout.MAP -> "A live map across the screen, with revs and gear in one corner, speed in the other, and the next turn on the right."
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
     Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. The countdown is on the 0–60 tab."
     Prefs.Layout.MUSIC -> "The cover's colours as a soft backdrop, the song, and a waveform of how far through you are."
-    Prefs.Layout.CLOCK -> "The time and date, the weather where you are, and the oil, coolant, intake and outside temperatures. The weather needs an internet connection."
+    Prefs.Layout.CLOCK -> "The time and date, the weather where you are with the hours ahead, and the oil, coolant, intake and outside temperatures. An ASCII cat sits in the weather's corner. The weather needs an internet connection."
 }
 
 @Composable
@@ -650,9 +661,9 @@ private fun NavigationPage(draft: SettingsDraft, actions: PhoneActions) {
     val granted = MediaWatcher.hasAccess(ctx)
     val now = GoogleNav.current()
     SettingsGroup(
-        footer = "Needs notification access, the same switch as the Music screen. This option only reads the words of Google Maps' own navigation notification, so it needs no screen recording, no Google account and no key. The arrival time and minutes left are Google's own figures, so they include traffic.",
+        footer = "Needs notification access, the same switch as the Music screen. This option only reads the words of Google Maps' own navigation notification, so it needs no screen recording, no Google account and no key. The arrival time and minutes left are Google's own figures, so they include traffic. Roads aren't coloured for traffic on this map.",
     ) {
-        SwitchRow("Show Google Maps' next turn", "On the Turns screen", draft.values.googleDirections) { on -> draft.edit { it.copy(googleDirections = on) } }
+        SwitchRow("Show Google Maps' next turn", "On the map screen, in place of this app's own directions", draft.values.googleDirections) { on -> draft.edit { it.copy(googleDirections = on) } }
     }
     SettingsGroup("Right now") {
         GroupBody {
@@ -791,31 +802,38 @@ private fun StoragePage(actions: PhoneActions) {
     var confirm by remember { mutableStateOf<String?>(null) }
     val trips = remember(rev) { TripLog.dir(ctx.filesDir).listFiles { f -> f.name.endsWith(".csv") }?.toList().orEmpty() }
     val raws = remember(rev) { RawRecorder.dir(ctx.filesDir).listFiles()?.toList().orEmpty() }
+    val tiles = remember(rev) { Tiles.cacheBytes(ctx) }
     val recording = DriveEngine.recordingFile
 
-    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are speed limits, the weather on the Clock screen, lyrics when they're on, and app updates.") {
+    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits, the weather on the Clock screen, lyrics when they're on, and app updates.") {
         StorageRow("Trips", "${trips.size} recorded · ${bytesText(trips.sumOf { it.length() })}", "Delete all", trips.isNotEmpty()) { confirm = "trips" }
         RowDivider()
         StorageRow("Raw recordings", "${raws.size} saved · ${bytesText(raws.sumOf { it.length() })}", "Delete all", raws.isNotEmpty() && !RawRecorder.on) { confirm = "raw" }
+        RowDivider()
+        StorageRow("Map cache", bytesText(tiles), "Clear", tiles > 0) { confirm = "tiles" }
     }
 
     confirm?.let { what ->
         ConfirmDialog(
-            title = if (what == "trips") "Delete all trips?" else "Delete all raw recordings?",
-            confirmLabel = "Delete",
-            destructive = true,
+            title = when (what) { "trips" -> "Delete all trips?"; "raw" -> "Delete all raw recordings?"; else -> "Clear the map cache?" },
+            confirmLabel = if (what == "tiles") "Clear" else "Delete",
+            destructive = what != "tiles",
             onConfirm = {
-                if (what == "trips") trips.filter { it != recording }.forEach { it.delete() } else raws.forEach { it.delete() }
+                when (what) {
+                    "trips" -> trips.filter { it != recording }.forEach { it.delete() }
+                    "raw" -> raws.forEach { it.delete() }
+                    else -> Tiles.clear(ctx)
+                }
                 rev++
                 confirm = null
             },
             onDismiss = { confirm = null },
         ) {
             Text(
-                if (what == "trips") {
-                    "Every saved trip is removed from this phone${if (recording != null) " (the one being recorded now is kept)" else ""}. This can't be undone."
-                } else {
-                    "Every raw recording is removed from this phone. This can't be undone."
+                when (what) {
+                    "trips" -> "Every saved trip is removed from this phone${if (recording != null) " (the one being recorded now is kept)" else ""}. This can't be undone."
+                    "raw" -> "Every raw recording is removed from this phone. This can't be undone."
+                    else -> "The saved map pictures are removed. They're fetched again as the map needs them."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Ui.dim,

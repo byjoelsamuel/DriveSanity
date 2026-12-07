@@ -28,6 +28,7 @@ class SettingsDraft(context: Context) {
         val units: Units,
         val layout: Prefs.Layout,
         val theme: CarTheme,
+        val catFps: Prefs.CatFps,
         val alerts: Boolean,
         val startupAnim: Boolean,
         val sound: StartupSoundMode,
@@ -47,6 +48,7 @@ class SettingsDraft(context: Context) {
         units = Prefs.units(ctx),
         layout = Prefs.layout(ctx),
         theme = Prefs.carTheme(ctx),
+        catFps = Prefs.catFps(ctx),
         alerts = Prefs.alerts(ctx),
         startupAnim = Prefs.startupAnim(ctx),
         sound = Prefs.startupSound(ctx),
@@ -102,6 +104,7 @@ class SettingsDraft(context: Context) {
         units = Units.MPH,
         layout = Prefs.Layout.GAUGES,
         theme = CarTheme.CLASSIC,
+        catFps = Prefs.CatFps.SLOW,
         alerts = true,
         startupAnim = true,
         sound = StartupSoundMode.READER,
@@ -115,7 +118,7 @@ class SettingsDraft(context: Context) {
         return when (g) {
             Group.CAR -> v.copy(carId = d.carId, redline = d.redline)
             Group.UNITS -> v.copy(units = d.units)
-            Group.SCREEN -> v.copy(layout = d.layout, theme = d.theme)
+            Group.SCREEN -> v.copy(layout = d.layout, theme = d.theme, catFps = d.catFps)
             Group.NAV -> v.copy(googleDirections = d.googleDirections)
             Group.ALERTS -> v.copy(alerts = d.alerts)
             Group.STARTUP -> v.copy(startupAnim = d.startupAnim, sound = d.sound)
@@ -138,6 +141,7 @@ class SettingsDraft(context: Context) {
         if (v.units != a.units) add(Change("Units", unitsName(a.units), unitsName(v.units)))
         if (v.layout != a.layout) add(Change("Car screen", a.layout.title, v.layout.title))
         if (v.theme != a.theme) add(Change("Car screen colours", a.theme.title, v.theme.title))
+        if (v.catFps != a.catFps) add(Change("Clock screen cat", a.catFps.title, v.catFps.title))
         if (v.googleDirections != a.googleDirections) add(Change("Google Maps directions", onOff(a.googleDirections), onOff(v.googleDirections)))
         if (v.alerts != a.alerts) add(Change("Alerts and shift light", onOff(a.alerts), onOff(v.alerts)))
         if (v.startupAnim != a.startupAnim) add(Change("Startup animation", onOff(a.startupAnim), onOff(v.startupAnim)))
@@ -159,6 +163,7 @@ class SettingsDraft(context: Context) {
         if (v.units != a.units) actions.swapUnits()
         if (v.layout != a.layout) actions.setCarLayout(v.layout)
         if (v.theme != a.theme) Prefs.setCarTheme(ctx, v.theme)
+        if (v.catFps != a.catFps) Prefs.setCatFps(ctx, v.catFps)
         if (v.googleDirections != a.googleDirections) Prefs.setGoogleDirections(ctx, v.googleDirections)
         if (v.alerts != a.alerts) actions.setAlerts(v.alerts)
         if (v.startupAnim != a.startupAnim) actions.setStartupAnim(v.startupAnim)
