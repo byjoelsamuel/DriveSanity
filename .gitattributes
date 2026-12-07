@@ -1,0 +1,17 @@
+# Line endings are decided here, not by whichever machine saved the file, so a
+# Windows editor can't rewrite a whole file in a diff and lose its blame history.
+* text=auto eol=lf
+*.bat text eol=crlf
+gradlew text eol=lf
+
+# Binary: never touch these.
+*.png binary
+*.jpg binary
+*.webp binary
+*.jar binary
+*.apk binary
+*.keystore binary
+*.jks binary
+
+# Recordings are text (Demo reads them with readText), and the parser wants plain LF.
+*.dsr text eol=lf

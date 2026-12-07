@@ -60,7 +60,11 @@ class VoiceScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycle
         }
     }
 
-    override fun onStop(owner: LifecycleOwner) = release()
+    /** Android Auto stops the screen for a call or the Assistant. Listen again when it comes back. */
+    override fun onStop(owner: LifecycleOwner) {
+        started = false
+        release()
+    }
 
     @SuppressLint("MissingPermission") // only reached once RECORD_AUDIO is granted
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)

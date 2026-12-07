@@ -28,7 +28,8 @@ isn't available the button isn't shown. It records only while that screen is ope
 
 **It stays out of Google Maps' way.** DriveSanity doesn't answer "navigate to …", so the Assistant and the
 car always hand those to Google Maps. If Google Maps is navigating, the app shows Google's next turn and
-doesn't draw a route of its own, so you never get two sets of directions at once.
+drops any route of its own, so you never get two sets of directions at once and nothing keeps rerouting out
+of sight. Once Google Maps stops, enter your destination here again if you still want it.
 
 The car then shows turn-by-turn directions with distance, time left and arrival time, and
 finds a new route if you leave the planned one.

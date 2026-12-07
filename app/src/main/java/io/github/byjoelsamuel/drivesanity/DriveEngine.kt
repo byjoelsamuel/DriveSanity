@@ -567,7 +567,9 @@ object DriveEngine : SensorEventListener, LocationListener {
         // Driving off means the car is in use, so the OBD2 link can stop resting.
         if (loc.hasSpeed() && loc.speed > 3f) Obd.wake()
         val p = LatLon(loc.latitude, loc.longitude)
-        Nav.onLocation(p)
+        // One set of directions at a time. Google Maps guiding wins, so drop our own route rather
+        // than keep rerouting it out of sight for the rest of the drive.
+        if (io.github.byjoelsamuel.drivesanity.nav.GoogleNav.current() != null) Nav.stop() else Nav.onLocation(p)
         SpeedLimit.onLocation(p, heading)
     }
 

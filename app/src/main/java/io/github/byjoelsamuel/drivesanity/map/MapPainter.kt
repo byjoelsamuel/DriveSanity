@@ -106,6 +106,8 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
                 c.drawBitmap(bmp, null, dst, tilePaint)
             }
         }
+        // DriveEngine drops our route when Google starts guiding, but only on the next GPS fix,
+        // and in a tunnel that never comes. Checked here too, so two routes are never both drawn.
         if (GoogleNav.current() == null) Nav.route?.let { drawRoute(c, it, zoom, wx, wy, carX, carY, k) }
         c.restore()
         drawCar(c, carX, carY, 11f * k)

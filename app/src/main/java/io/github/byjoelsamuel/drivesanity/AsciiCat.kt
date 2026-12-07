@@ -2,7 +2,6 @@ package io.github.byjoelsamuel.drivesanity
 
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -72,12 +71,5 @@ object AsciiCat {
             y += lineH
         }
         return width
-    }
-
-    /** The box the cat would take, for leaving room for it. */
-    fun bounds(right: Float, bottom: Float, paint: Paint): RectF {
-        val lineH = paint.textSize * 1.02f
-        val width = paint.measureText(BODY[3] + "  ")
-        return RectF(right - width, bottom - lineH * BODY.size, right, bottom)
     }
 }

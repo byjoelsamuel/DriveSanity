@@ -11,21 +11,12 @@ import io.github.byjoelsamuel.drivesanity.Colors
  *
  * Every glyph is one stroke weight in one colour, drawn inside a box [size] across, centred on
  * (cx, cy), so a row of them lines up like one typeface.
+ *
+ * One of these per painter, never shared: the phone and the car draw their screens on different
+ * threads, and a [Path] is not safe for two threads at once.
  */
-object WeatherGlyph {
+class WeatherGlyph {
     enum class Kind { CLEAR, PARTLY, CLOUD, FOG, DRIZZLE, RAIN, SNOW, STORM }
-
-    fun kind(code: Int): Kind = when (code) {
-        0, 1 -> Kind.CLEAR
-        2 -> Kind.PARTLY
-        3 -> Kind.CLOUD
-        45, 48 -> Kind.FOG
-        51, 53, 55, 56, 57 -> Kind.DRIZZLE
-        61, 63, 65, 66, 67, 80, 81, 82 -> Kind.RAIN
-        71, 73, 75, 77, 85, 86 -> Kind.SNOW
-        95, 96, 99 -> Kind.STORM
-        else -> Kind.CLOUD
-    }
 
     private val path = Path()
 
@@ -106,5 +97,19 @@ object WeatherGlyph {
         path.cubicTo(cx + w * 1.35f, cy - h * 0.25f, cx + w * 1.25f, cy + h, cx + w * 0.72f, cy + h)
         path.close()
         c.drawPath(path, paint)
+    }
+
+    companion object {
+        fun kind(code: Int): Kind = when (code) {
+            0, 1 -> Kind.CLEAR
+            2 -> Kind.PARTLY
+            3 -> Kind.CLOUD
+            45, 48 -> Kind.FOG
+            51, 53, 55, 56, 57 -> Kind.DRIZZLE
+            61, 63, 65, 66, 67, 80, 81, 82 -> Kind.RAIN
+            71, 73, 75, 77, 85, 86 -> Kind.SNOW
+            95, 96, 99 -> Kind.STORM
+            else -> Kind.CLOUD
+        }
     }
 }

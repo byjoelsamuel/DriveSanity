@@ -29,6 +29,9 @@ class ClockPainter(context: Context) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG)
     private val mono = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE }
+
+    // Ours alone: the car and the phone draw their screens on different threads.
+    private val glyph = WeatherGlyph()
     private var is24 = true
     private var checked24At = 0L
 
@@ -112,6 +115,8 @@ class ClockPainter(context: Context) {
             label(h * 0.11f, Colors.FG)
             text.letterSpacing = 0f
             CarKit.wrapped(c, if (Weather.failed) "Needs an internet connection" else "Loading…", b.left, b.top + h * 0.3f, b.width(), text, maxLines = 3)
+            // The cat needs no forecast, and this is the emptiest the panel ever looks.
+            cat(c, b, b.bottom - h * 0.26f, nowMs)
             return
         }
 
@@ -122,7 +127,7 @@ class ClockPainter(context: Context) {
         val tw = text.measureText(t)
         val heroBase = b.top + h * 0.40f
         c.drawText(t, b.left, heroBase, text)
-        WeatherGlyph.draw(c, f.code, b.left + tw + big * 0.46f, heroBase - big * 0.3f, big * 0.62f, Colors.LIGHT, stroke)
+        glyph.draw(c, f.code, b.left + tw + big * 0.46f, heroBase - big * 0.3f, big * 0.62f, Colors.LIGHT, stroke)
 
         label(h * 0.1f, Colors.FG)
         val sky = Weather.words(f.code)
@@ -158,7 +163,7 @@ class ClockPainter(context: Context) {
             label(h * 0.2f, Colors.DIM, Paint.Align.CENTER)
             val hourText = if (is24) "%02d".format(hr.hour) else "${(hr.hour % 12).let { if (it == 0) 12 else it }}${if (hr.hour < 12) "a" else "p"}"
             c.drawText(hourText, cx, b.top + h * 0.2f, text)
-            WeatherGlyph.draw(c, hr.code, cx, b.top + h * 0.52f, minOf(h * 0.34f, cw * 0.5f), Colors.DIM, stroke)
+            glyph.draw(c, hr.code, cx, b.top + h * 0.52f, minOf(h * 0.34f, cw * 0.5f), Colors.DIM, stroke)
             number(h * 0.28f, Colors.FG, Paint.Align.CENTER)
             c.drawText(temp(hr.tempC, units), cx, b.bottom, text)
         }
