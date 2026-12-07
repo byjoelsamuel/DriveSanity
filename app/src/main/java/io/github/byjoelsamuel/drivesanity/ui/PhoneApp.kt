@@ -53,6 +53,8 @@ interface PhoneActions {
     fun setRawRecording(on: Boolean)
     fun playRaw(file: File)
     fun forgetObd()
+    fun navigate()
+    fun endRoute()
     fun askLocation()
     fun share(file: File)
     fun delete(file: File)

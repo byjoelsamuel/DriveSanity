@@ -50,7 +50,7 @@ object Prefs {
     /** Which dashboard the car and phone show. The switch button cycles through them. */
     enum class Layout(val title: String) {
         GAUGES("Gauges"),
-        MAP("Turns"), // the name stays MAP so a saved screen choice survives
+        MAP("Map"),
         RETRO("Retro"),
         DIAG("OBD2"),
         LAUNCH("0–60"),
@@ -58,6 +58,26 @@ object Prefs {
         CLOCK("Clock");
 
         val next get() = entries[(ordinal + 1) % entries.size]
+    }
+
+    /** How often the ASCII cat on the Clock screen is redrawn, or OFF for no cat. */
+    enum class CatFps(val title: String, val fps: Int) {
+        OFF("Off", 0),
+        SLOW("14 fps", 14),
+        SMOOTH("30 fps", 30),
+        FAST("60 fps", 60),
+    }
+
+    @Volatile private var cat: CatFps? = null
+
+    fun catFps(ctx: Context): CatFps = cat ?: run {
+        val saved = prefs(ctx).getString("cat_fps", null)
+        (CatFps.entries.firstOrNull { it.name == saved } ?: CatFps.SLOW).also { cat = it }
+    }
+
+    fun setCatFps(ctx: Context, v: CatFps) {
+        cat = v
+        prefs(ctx).edit { putString("cat_fps", v.name) }
     }
 
     @Volatile private var lyrics: Boolean? = null

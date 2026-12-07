@@ -13,6 +13,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.core.content.FileProvider
+import io.github.byjoelsamuel.drivesanity.nav.Nav
+import io.github.byjoelsamuel.drivesanity.nav.openSpeech
+import io.github.byjoelsamuel.drivesanity.nav.searchFor
+import io.github.byjoelsamuel.drivesanity.nav.showNavigate
+import io.github.byjoelsamuel.drivesanity.nav.speechIntent
+import io.github.byjoelsamuel.drivesanity.nav.spokenWords
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.obd.showObdPicker
 import io.github.byjoelsamuel.drivesanity.ui.DriveTheme
@@ -37,6 +43,11 @@ class MainActivity : ComponentActivity(), PhoneActions {
         }
     }
 
+    /** The phone's voice typing, for "Where to?". The words are looked up as if they'd been typed. */
+    private val speakDestination = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        spokenWords(r.data)?.let { searchFor(this, it) }
+    }
+
     private val askBluetoothPermission = registerForActivityResult(RequestMultiplePermissions()) {
         if (Obd.hasBluetoothPermission(this)) showObdPicker(this) else toast("OBD2 needs the Nearby devices permission")
     }
@@ -47,6 +58,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // "tab": open on Drive (0), 0–60 (1), Trips (2) or Settings (3).
         setContent { DriveTheme { PhoneApp(this, intent.getIntExtra("tab", 0)) } }
+        openSpeech = { speakDestination.launch(speechIntent()) }
         if (savedInstanceState == null) StartupSound.play(this)
         askLocation()
     }
@@ -131,6 +143,10 @@ class MainActivity : ComponentActivity(), PhoneActions {
         Prefs.saveObdDevice(this, null)
         Obd.restart()
     }
+
+    override fun navigate() = showNavigate(this)
+
+    override fun endRoute() = Nav.stop()
 
     override fun askLocation() {
         val wanted = buildList {

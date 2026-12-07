@@ -15,19 +15,19 @@ car screens, for a Mazda3. Read `README.md` (a short map) and `docs/guide/` for 
 
 ## Where things are (`app/src/main/java/io/github/byjoelsamuel/drivesanity/`)
 - `DashPainter` picks a screen by `Prefs.Layout`; each screen is a Canvas painter (`GaugesPainter`, `ClusterPainter`
-  for turns/launch/music, `MusicPainter`, `DiagPainter`, `RetroPainter`, `LaunchPainter`, `ClockPainter`). The lights' colour comes from
+  for map/launch/music, `MusicPainter`, `DiagPainter`, `RetroPainter`, `LaunchPainter`, `ClockPainter`). The lights' colour comes from
   `CarTheme` (six presets, `Colors.LIGHT`); warnings use `Colors.SAND`/`RED` in every preset. Painters take the safe area `r` and the
   whole surface `full`.
 - `car/` is the Android Auto side (`DashScreen` draws onto the surface and builds the buttons). `ui/` is the phone app
   (Compose); settings are staged in `SettingsDraft` and only take effect on Apply.
 - `DriveEngine` (GPS, sensors, recording), `obd/` (read-only OBD2 over Bluetooth; `CommandGuard` blocks anything that writes),
-  `map/` and `nav/` (distances, speed limits, Google Maps notification reader, Open-Meteo weather), `media/`, `update/` (in-app updates), `install/` (Shizuku-driven install with the Play mark; `ShellService` runs as the shell user).
+  `map/` and `nav/` (OpenStreetMap tiles, routing, search, Google Maps notification reader, Open-Meteo weather), `media/`, `update/` (in-app updates), `install/` (Shizuku-driven install with the Play mark; `ShellService` runs as the shell user).
 - A new car screen means a `Prefs.Layout` entry, a `DashPainter` branch, a line in `ScreenPickerScreen.blurb` and
   `SettingsTab.layoutNote`, and docs/guide/screens.md; the walkthrough test then draws it automatically.
 
 ## Working rules
 - Style: calm, non-vibrant palette; Chakra Petch; thin LED-tick bars; no round dials. README and PR text in plain language.
-- OBD2 stays read-only. No API keys or secrets in the repo (no in-app map: Google Maps navigates, speed limits are OpenStreetMap). Phone sensors (g-force) are
+- OBD2 stays read-only. No API keys or secrets in the repo (map data is OpenStreetMap only). Phone sensors (g-force) are
   not trusted as car data.
 - Be honest about what is untested: nothing here has been verified in a real car unless the user says so.
 - Android Auto only lists the app if it was installed with the Google Play mark (the app installs itself through Shizuku, `install/PlayInstaller`, ported from UnknownAuto, MIT); installing through Android's

@@ -1,7 +1,7 @@
 # The screens
 
 The phone app has four tabs: **Home**, **0–60**, **Trips**
-(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips and raw recordings take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's own Screens button does the same). Above it, one strip shows the GPS, the OBD2 adapter and whether the phone is calibrated; press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, the engine readings, this trip, your last drive, and the record button.
+(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's own Screens button does the same). Above it, one strip shows the GPS, the OBD2 adapter and whether the phone is calibrated; press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the record button.
 
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
@@ -11,7 +11,7 @@ car screen. The car's list leaves out 0–60, which is set up on the phone: pick
 while it's showing.
 
 **The top buttons.** Every car screen has a red dot to start recording (a red square while it records) and the
-four-square Screens button. Some screens add one more in front: a lyrics
+four-square Screens button. Some screens add one more in front: a microphone and a magnifier for Search on the Map, a lyrics
 button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
 where an icon is clear, because Android Auto draws an app's top buttons itself and an icon gets a small round
 button instead of a wide pill. Calibrate is on the phone only (Home, or Settings → Calibration): it sets up the
@@ -26,7 +26,7 @@ apply it. Warnings stay amber and red in every preset. Retro keeps its own green
 fonts and colours. Every screen keeps one margin from the edge and one gap between parts. Readings that belong
 together sit on a platter, a rounded card a step lighter than the background. No caption is smaller than a set
 size, so it can be read at arm's length, and colour only marks state: your lights, amber and red. Gauges puts the
-temperatures and the bottom row on platters; Clock, OBD2 and the 0–60 results use them too. Music and Turns
+temperatures and the bottom row on platters; Clock, OBD2 and the 0–60 results use them too. Music and Map
 already worked this way, and Retro keeps its own look.
 
 **Gauges**: after the track mode of the Toyota GR86's digital cluster, with no round dials. One long rev bar
@@ -39,7 +39,10 @@ Everything is sized from the space it's given, so it fills any shape of screen. 
 restyling it are together at the top of `GaugesPainter.kt`.
 
 **Clock**: the time and date on the left, the weather where you are in the middle (now, today's high and
-low, and the next six hours), and the oil, coolant, intake and outside temperatures on the right. Oil and
+low, and the hours ahead), and the oil, coolant, intake and outside temperatures on the right. Each hour
+shows its sky as a small drawing rather than a word, so the columns stay apart however narrow the screen is,
+and as many hours are shown as fit. In the weather's bottom-right corner an ASCII cat sits washing its tail;
+**Settings → Car screens → Clock screen cat** moves it at 14, 30 or 60 frames a second, or turns it off. Oil and
 outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46); otherwise
 they show a dash. The weather is from [Open-Meteo](https://open-meteo.com), which needs no account: the app
 sends your position rounded to two decimal places (about 1 km) at most every 15 minutes while the Clock
@@ -47,11 +50,15 @@ screen is showing, and shows "Needs an internet connection" when it can't reach 
 
 ![The Gauges screen, with sample data](../car-screen.png)
 
-**Turns**: Google Maps' next turn in a large card across the top, from the navigation running on the phone. In
-the bottom-left corner: the revs as a number over a bar of leaning ticks, and the gear. In the bottom-right:
+**Map**: laid out like the map view of a digital cockpit (Audi's and VW's put the map between the
+instruments). The map fills the screen with your car in the middle and the road ahead above it. In the
+bottom-left corner: the revs as a number over a bar of leaning ticks, and the gear. In the bottom-right:
 the speed, with the posted limit when it's known and a thin bar under it. Between them, one row with the time,
-the outside temperature (from the car, or the weather when the car doesn't say) and the fuel. While something is
-playing, previous, play/pause and next appear at the corner when you turn the knob.
+the outside temperature (from the car, or the weather when the car doesn't say) and the fuel. The next turn
+shows as a card on the right, from Google Maps when it's navigating on the phone, otherwise from the app's own
+directions. Tick bars instead of round dials, in your colour. Search (the magnifier) is the first button on the
+top row; while something is playing, previous, play/pause and next appear at the corner when you turn the knob.
+What's playing has the Music screen to itself.
 
 
 **0–60**: one big thing at a time, with room around it. It says **READY** when the car is stopped,
@@ -104,8 +111,11 @@ For parked moments.
 
 ![The OBD2 screen, with sample data](../obd-screen.png)
 
-Speed counts up and down smoothly, with digits that roll like an odometer. The Turns screen
+Speed counts up and down smoothly, with digits that roll like an odometer. The map screen
 also shows the speed limit.
+
+*The map picture was made where the map server can't be reached, so its streets are a
+stand-in. In the app the map is the real OpenStreetMap.*
 
 The bars are rows of thin, close-set ticks, like the bars on an old LED tachometer, and the one
 a reading is partway through fades in so they fill smoothly. Everything is set in Chakra Petch.
