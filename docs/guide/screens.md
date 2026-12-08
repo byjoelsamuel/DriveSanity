@@ -41,8 +41,11 @@ restyling it are together at the top of `GaugesPainter.kt`.
 **Clock**: the time and date on the left, the weather where you are in the middle (now, today's high and
 low, and the hours ahead), and the oil, coolant, intake and outside temperatures on the right. Each hour
 shows its sky as a small drawing rather than a word, so the columns stay apart however narrow the screen is,
-and as many hours are shown as fit. In the weather's bottom-right corner an ASCII cat sits washing its tail;
-**Settings → Car screens → Clock screen cat** moves it at 14, 30 or 60 frames a second, or turns it off. Oil and
+and as many hours are shown as fit. An ASCII cat lives in a strip along the bottom of the screen, under the
+cards: it walks to a spot somewhere across the screen, its legs keeping time with the ground, then sits to wash
+its tail, blinks, smiles now and then, and sometimes curls up for a nap with a drifting z before setting off
+again. **Settings → Car screens → Clock screen cat** draws it at 14, 30 or 60 frames a second, or turns it off
+(the cards then take the whole height). Oil and
 outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46); otherwise
 they show a dash. The weather is from [Open-Meteo](https://open-meteo.com), which needs no account: the app
 sends your position rounded to two decimal places (about 1 km) at most every 15 minutes while the Clock

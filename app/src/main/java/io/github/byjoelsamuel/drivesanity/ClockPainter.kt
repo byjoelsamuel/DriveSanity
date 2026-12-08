@@ -31,6 +31,7 @@ class ClockPainter(context: Context) {
     private val mono = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.MONOSPACE }
     private var is24 = true
     private var checked24At = 0L
+    private val walk = CatWalk()
 
     fun draw(c: Canvas, r: RectF, s: Snapshot, units: Units, full: RectF = r, nowMs: Long = System.currentTimeMillis()) {
         fill.color = Colors.BG
@@ -40,9 +41,19 @@ class ClockPainter(context: Context) {
             is24 = DateFormat.is24HourFormat(app)
             checked24At = nowMs
         }
-        // Three platters: the time, the weather, the engine's temperatures.
+        // Three platters: the time, the weather, the engine's temperatures. When the cat is on, they end a
+        // little higher, and the cat has the strip under them to walk the whole width of the screen.
         val g = CarKit.Grid(r)
-        val inner = g.inner
+        val fps = Prefs.catFps(app).fps
+        val inner = RectF(g.inner)
+        if (fps > 0) {
+            val floorH = inner.height() * FLOOR
+            val floor = RectF(inner.left, inner.bottom - floorH + g.margin * 0.5f, inner.right, inner.bottom + g.margin * 0.5f)
+            inner.bottom -= floorH + g.gap * 0.5f
+            mono.textSize = floor.height() / 4f / 1.02f
+            mono.color = Colors.DIM
+            AsciiCat.drawOnFloor(c, floor, mono, nowMs, fps, walk)
+        }
         if (inner.width() > inner.height() * 1.2f) {
             val w = inner.width() - 2 * g.gap
             val timeW = w * 0.34f
@@ -52,14 +63,14 @@ class ClockPainter(context: Context) {
             val time = CarKit.platter(c, RectF(inner.left, inner.top, inner.left + timeW, inner.bottom), g, fill)
             val clockH = time.height() * 0.62f
             clock(c, RectF(time.left, time.centerY() - clockH / 2, time.right, time.centerY() + clockH / 2), nowMs)
-            weather(c, CarKit.platter(c, RectF(x2, inner.top, x3 - g.gap, inner.bottom), g, fill), units, nowMs)
+            weather(c, CarKit.platter(c, RectF(x2, inner.top, x3 - g.gap, inner.bottom), g, fill), units)
             temps(c, CarKit.platter(c, RectF(x3, inner.top, inner.right, inner.bottom), g, fill), s, units)
         } else {
             val h = inner.height() - 2 * g.gap
             val y1 = inner.top + h * 0.24f
             val y2 = y1 + g.gap + h * 0.36f
             clock(c, CarKit.platter(c, RectF(inner.left, inner.top, inner.right, y1), g, fill), nowMs)
-            weather(c, CarKit.platter(c, RectF(inner.left, y1 + g.gap, inner.right, y2), g, fill), units, nowMs)
+            weather(c, CarKit.platter(c, RectF(inner.left, y1 + g.gap, inner.right, y2), g, fill), units)
             temps(c, CarKit.platter(c, RectF(inner.left, y2 + g.gap, inner.right, inner.bottom), g, fill), s, units)
         }
     }
@@ -100,9 +111,8 @@ class ClockPainter(context: Context) {
      * The weather panel: the temperature now, large, with the sky beside it as a drawn glyph and the
      * high and low under it, then a hairline and the next hours as a row of columns. The hours used to
      * spell their condition out, which ran one word into the next, so each column now carries a glyph.
-     * The cat, when it's on, sits in the bottom-right corner and the hours stop short of it.
      */
-    private fun weather(c: Canvas, b: RectF, units: Units, nowMs: Long) {
+    private fun weather(c: Canvas, b: RectF, units: Units) {
         val h = b.height()
         label(h * 0.09f)
         c.drawText("WEATHER", b.left, b.top + h * 0.09f, text)
@@ -135,12 +145,10 @@ class ClockPainter(context: Context) {
             c.drawText(range, b.left, b.top + h * 0.63f, text)
         }
 
-        // The cat first, so the hours know how much room is left beside it.
         val hours = b.bottom - h * 0.26f
-        val catLeft = cat(c, b, hours, nowMs)
         fill.color = Colors.GRID
-        c.drawRect(b.left, hours - h * 0.04f, catLeft, hours - h * 0.04f + maxOf(1f, h * 0.008f), fill)
-        nextHours(c, RectF(b.left, hours, catLeft, b.bottom), units)
+        c.drawRect(b.left, hours - h * 0.04f, b.right, hours - h * 0.04f + maxOf(1f, h * 0.008f), fill)
+        nextHours(c, RectF(b.left, hours, b.right, b.bottom), units)
     }
 
     /** The hours ahead, each its own column: the hour, the sky as a glyph, the temperature. */
@@ -164,19 +172,6 @@ class ClockPainter(context: Context) {
         }
     }
 
-    /**
-     * The cat in the bottom-right corner, as tall as the row of hours beside it. Returns where the
-     * hours must stop, which is the panel's right edge when the cat is off.
-     */
-    private fun cat(c: Canvas, b: RectF, hoursTop: Float, nowMs: Long): Float {
-        val fps = Prefs.catFps(app).fps
-        if (fps <= 0) return b.right
-        // Four lines, sized to fill the hours row and no more.
-        mono.textSize = (b.bottom - hoursTop) / 4f / 1.02f
-        mono.color = Colors.DIM
-        val width = AsciiCat.draw(c, b.right, b.bottom, mono, nowMs, fps)
-        return b.right - width - b.height() * 0.04f
-    }
     // ---- temperatures ----------------------------------------------------------------------------------
 
     private fun temps(c: Canvas, b: RectF, s: Snapshot, units: Units) {
@@ -231,5 +226,10 @@ class ClockPainter(context: Context) {
 
     private fun number(size: Float, color: Int = Colors.FG, align: Paint.Align = Paint.Align.LEFT) {
         text.typeface = numbers; text.letterSpacing = 0f; text.textSize = size; text.color = color; text.textAlign = align
+    }
+
+    private companion object {
+        /** The share of the screen's height the cat's strip takes, when the cat is on. */
+        const val FLOOR = 0.2f
     }
 }
