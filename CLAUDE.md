@@ -22,7 +22,7 @@ car screens, for a Mazda3. Read `README.md` (a short map) and `docs/guide/` for 
   (Compose); settings are staged in `SettingsDraft` and only take effect on Apply.
 - `DriveEngine` (GPS, sensors, recording), `obd/` (read-only OBD2 over Bluetooth; `CommandGuard` blocks anything that writes),
   `map/` and `nav/` (OpenStreetMap tiles, routing, search, Google Maps notification reader, Open-Meteo weather), `media/`, `update/` (in-app updates), `install/` (Shizuku-driven install with the Play mark; `ShellService` runs as the shell user).
-- A new car screen means a `Prefs.Layout` entry, a `DashPainter` branch, a line in `ScreenPickerScreen.blurb` and
+- A new car screen means a `Prefs.Layout` entry, a `DashPainter` branch, a line in `car/ScreenList.blurb` and
   `SettingsTab.layoutNote`, and docs/guide/screens.md; the walkthrough test then draws it automatically.
 
 ## Working rules

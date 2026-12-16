@@ -3,10 +3,8 @@
 **Look:** OpenStreetMap's standard map, turned dark. It needs mobile data and is credited on the
 map. (CARTO's ready-made dark maps were tried and need an API key, so they're not used.)
 
-**On the car,** the Map screen is the map on the left and what's playing on the right: the cover, the
-song and artist, and the waveform. There are no gauges or driving numbers on it. **Search** is the first
-button on the top row. When something is playing, the corner buttons that appear when you turn the knob
-are search, previous, play/pause and next.
+**On the car,** the Map screen is the map with revs, speed and the next turn (see [Screens](screens.md)).
+When something is playing, previous, play/pause and next appear at the corner when you turn the knob.
 
 **Google Maps directions.** If you navigate with Google Maps on the phone, the box over the map shows its
 next turn, how far away it is, and the distance left, minutes left and arrival time. That's read from the
@@ -16,17 +14,16 @@ are Google's own figures, which include traffic. The roads on the map aren't col
 Google doesn't publish what that notification looks like, so if a Google Maps update changes it the box
 simply doesn't show. Turn it off in **Settings → Google Maps directions**.
 
-**On the phone**, tap **Where to?** on the Home tab, then type an address or press **Speak** and say it.
+**Where to?** is on the phone: tap it on the Home tab, then type an address or press **Speak** and say it.
+Pick a result and the route starts; the car's Map screen shows it. The app only looks the place up when you
+submit it, not on every letter, because the free address service doesn't allow search-as-you-type. The car
+screen has no search of its own: for directions while driving, use Google Maps.
 
-**On the car screen**, show the Map screen and press the microphone to say where you're going, or the
-magnifying glass to type it (Android Auto only opens its keyboard while you're parked). Pick a result and
-the route starts. The same screen has **End route**. The app only looks the place up when you submit it,
-not on every letter, because the free address service doesn't allow search-as-you-type.
-
-The microphone needs Android 13 or newer and a car screen on Android Auto's newer templates; where it
-isn't available the button isn't shown. It records only while that screen is open.
-
-**It stays out of Google Maps' way.** DriveSanity doesn't answer "navigate to …", so the Assistant and the
+**It stays out of Google Maps' way.** Android Auto runs one navigation app at a time, and opening another
+one ends Google Maps' route. So DriveSanity registers with Android Auto as a weather app (the Clock screen's
+forecast), not a navigation app: opening it leaves Google Maps navigating. That's why the car screen has a
+list of screens down one side; Android Auto always shows a panel on that kind of screen. It needs an Android
+Auto recent enough for car apps at level 7 (2024 or later). DriveSanity doesn't answer "navigate to …", so the Assistant and the
 car always hand those to Google Maps. If Google Maps is navigating, the app shows Google's next turn and
 drops any route of its own, so you never get two sets of directions at once and nothing keeps rerouting out
 of sight. Once Google Maps stops, enter your destination here again if you still want it.

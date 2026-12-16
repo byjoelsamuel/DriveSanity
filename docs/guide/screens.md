@@ -1,18 +1,20 @@
 # The screens
 
 The phone app has four tabs: **Home**, **0–60**, **Trips**
-(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's own Screens button does the same). Above it, one strip shows the GPS, the OBD2 adapter and whether the phone is calibrated; press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the record button.
+(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's side panel does the same). Above it, one strip shows the GPS, the OBD2 adapter and whether the phone is calibrated; press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the record button.
 
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
 The car shows one of seven
-full-screen dashboards. Pick it in Settings → Car screens, or with the **Screens** button (four squares) at the top of the
-car screen. The car's list leaves out 0–60, which is set up on the phone: pick 0–60 on the phone and the car lists it
+dashboards. Pick it in Settings → Car screens, or in the list of screens down the side of the car screen. The car's list leaves out 0–60, which is set up on the phone: pick 0–60 on the phone and the car lists it
 while it's showing.
 
-**The top buttons.** Every car screen has a red dot to start recording (a red square while it records) and the
-four-square Screens button. Some screens add one more in front: a microphone and a magnifier for Search on the Map, a lyrics
-button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
+**The side panel.** Every car screen has a list of the screens down one side; press one to switch. Android Auto
+always shows a panel like this for the kind of app DriveSanity registers as, which is what lets Google Maps keep
+navigating while DriveSanity is open (see [The map](map.md)), so the dashboard is drawn in the rest of the screen.
+
+**The top buttons.** Every car screen has a red dot to start recording (a red square while it records). Some
+screens add one more in front: a lyrics button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
 where an icon is clear, because Android Auto draws an app's top buttons itself and an icon gets a small round
 button instead of a wide pill. Calibrate is on the phone only (Home, or Settings → Calibration): it sets up the
 phone's own motion sensor, not anything in the car.
@@ -56,8 +58,7 @@ bottom-left corner: the revs as a number over a bar of leaning ticks, and the ge
 the speed, with the posted limit when it's known and a thin bar under it. Between them, one row with the time,
 the outside temperature (from the car, or the weather when the car doesn't say) and the fuel. The next turn
 shows as a card on the right, from Google Maps when it's navigating on the phone, otherwise from the app's own
-directions. Tick bars instead of round dials, in your colour. Search (the magnifier) is the first button on the
-top row; while something is playing, previous, play/pause and next appear at the corner when you turn the knob.
+directions. Tick bars instead of round dials, in your colour. While something is playing, previous, play/pause and next appear at the corner when you turn the knob.
 What's playing has the Music screen to itself.
 
 
