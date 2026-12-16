@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
     override fun swapUnits() = Prefs.toggleUnits(this)
 
     override fun setStartupAnim(on: Boolean) = Prefs.setStartupAnim(this, on)
+    override fun setStartupLook(look: StartupLook) = Prefs.setStartupLook(this, look)
 
     override fun setCar(id: String) = DriveEngine.setCar(this, id)
 

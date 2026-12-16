@@ -22,11 +22,11 @@ import io.github.byjoelsamuel.drivesanity.StartupPainter
 @Composable
 fun StartupOverlay(onDone: () -> Unit) {
     val ctx = LocalContext.current
-    val painter = remember { StartupPainter(ctx) }
+    val painter = remember { StartupPainter(ctx).apply { begin() } }
     var t by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
-        while (t < StartupPainter.DURATION) {
+        while (t < painter.duration) {
             t = (withFrameNanos { it } - start) / 1_000_000_000f
         }
         onDone()

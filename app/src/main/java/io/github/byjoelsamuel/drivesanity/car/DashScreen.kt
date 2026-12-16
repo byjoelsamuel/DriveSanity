@@ -193,7 +193,10 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         surface = container.surface
         full = Rect(0, 0, container.width, container.height)
         if (!introPlayed) {
-            if (Prefs.startupAnim(carContext)) introStartMs = SystemClock.elapsedRealtime()
+            if (Prefs.startupAnim(carContext)) {
+                intro.begin()
+                introStartMs = SystemClock.elapsedRealtime()
+            }
             try {
                 StartupSound.play(carContext)
             } catch (e: Exception) {
@@ -281,7 +284,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
             painter.draw(canvas, RectF(area), DriveEngine.snapshot(), Prefs.units(carContext), Prefs.layout(carContext), RectF(full))
             introStartMs?.let { start ->
                 val t = (SystemClock.elapsedRealtime() - start) / 1000f
-                if (t >= StartupPainter.DURATION) introStartMs = null else intro.draw(canvas, RectF(full), t)
+                if (t >= intro.duration) introStartMs = null else intro.draw(canvas, RectF(full), t)
             }
         }
     }

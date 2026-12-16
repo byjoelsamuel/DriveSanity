@@ -5,6 +5,7 @@ enum class StartupSoundMode(val title: String) {
     OFF("Off"),
     READER("Reader"),
     CHIME("Chime"),
+    SPARKLE("Sparkle"),
     VOICE("Voice"),
     CUSTOM("My file"),
 }

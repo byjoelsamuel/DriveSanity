@@ -8,6 +8,7 @@ import io.github.byjoelsamuel.drivesanity.CarProfiles
 import io.github.byjoelsamuel.drivesanity.CarTheme
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.Prefs
+import io.github.byjoelsamuel.drivesanity.StartupLook
 import io.github.byjoelsamuel.drivesanity.StartupSoundMode
 import io.github.byjoelsamuel.drivesanity.Units
 import kotlin.math.roundToInt
@@ -31,6 +32,7 @@ class SettingsDraft(context: Context) {
         val catFps: Prefs.CatFps,
         val alerts: Boolean,
         val startupAnim: Boolean,
+        val look: StartupLook,
         val sound: StartupSoundMode,
         val googleDirections: Boolean,
         val letCarSleep: Boolean,
@@ -51,6 +53,7 @@ class SettingsDraft(context: Context) {
         catFps = Prefs.catFps(ctx),
         alerts = Prefs.alerts(ctx),
         startupAnim = Prefs.startupAnim(ctx),
+        look = Prefs.startupLook(ctx),
         sound = Prefs.startupSound(ctx),
         googleDirections = Prefs.googleDirections(ctx),
         letCarSleep = Prefs.letCarSleep(ctx),
@@ -107,6 +110,7 @@ class SettingsDraft(context: Context) {
         catFps = Prefs.CatFps.SLOW,
         alerts = true,
         startupAnim = true,
+        look = StartupLook.TV,
         sound = StartupSoundMode.READER,
         googleDirections = true,
         letCarSleep = true,
@@ -121,7 +125,7 @@ class SettingsDraft(context: Context) {
             Group.SCREEN -> v.copy(layout = d.layout, theme = d.theme, catFps = d.catFps)
             Group.NAV -> v.copy(googleDirections = d.googleDirections)
             Group.ALERTS -> v.copy(alerts = d.alerts)
-            Group.STARTUP -> v.copy(startupAnim = d.startupAnim, sound = d.sound)
+            Group.STARTUP -> v.copy(startupAnim = d.startupAnim, look = d.look, sound = d.sound)
             Group.BATTERY -> v.copy(letCarSleep = d.letCarSleep, advancedReads = d.advancedReads)
             Group.ALL -> d
         }
@@ -145,6 +149,7 @@ class SettingsDraft(context: Context) {
         if (v.googleDirections != a.googleDirections) add(Change("Google Maps directions", onOff(a.googleDirections), onOff(v.googleDirections)))
         if (v.alerts != a.alerts) add(Change("Alerts and shift light", onOff(a.alerts), onOff(v.alerts)))
         if (v.startupAnim != a.startupAnim) add(Change("Startup animation", onOff(a.startupAnim), onOff(v.startupAnim)))
+        if (v.look != a.look) add(Change("Animation style", a.look.title, v.look.title))
         if (v.sound != a.sound) add(Change("Startup sound", a.sound.title, v.sound.title))
         if (v.letCarSleep != a.letCarSleep) add(Change("Let the car sleep", onOff(a.letCarSleep), onOff(v.letCarSleep)))
         if (v.advancedReads != a.advancedReads) add(Change("Manufacturer-specific reads", onOff(a.advancedReads), onOff(v.advancedReads)))
@@ -167,6 +172,7 @@ class SettingsDraft(context: Context) {
         if (v.googleDirections != a.googleDirections) Prefs.setGoogleDirections(ctx, v.googleDirections)
         if (v.alerts != a.alerts) actions.setAlerts(v.alerts)
         if (v.startupAnim != a.startupAnim) actions.setStartupAnim(v.startupAnim)
+        if (v.look != a.look) actions.setStartupLook(v.look)
         if (v.sound != a.sound) actions.setStartupSound(v.sound)
         if (v.letCarSleep != a.letCarSleep) Prefs.setLetCarSleep(ctx, v.letCarSleep)
         if (v.advancedReads != a.advancedReads) Prefs.setAdvancedReads(ctx, v.advancedReads)

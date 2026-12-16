@@ -45,6 +45,9 @@ object GoogleNav {
         return if (SystemClock.elapsedRealtime() - i.seenMs > STALE_MS) null else i
     }
 
+    /** Whether Google Maps is giving directions now, whether or not they're shown in this app. */
+    fun navigating(): Boolean = info?.let { SystemClock.elapsedRealtime() - it.seenMs <= STALE_MS } == true
+
     /** Looks through what's on the notification shade for Google Maps' navigation notification. */
     fun refresh(active: Array<StatusBarNotification>?) {
         info = active

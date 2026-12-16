@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.Prefs
+import io.github.byjoelsamuel.drivesanity.StartupLook
 import io.github.byjoelsamuel.drivesanity.StartupSoundMode
 import io.github.byjoelsamuel.drivesanity.TripLog
 import io.github.byjoelsamuel.drivesanity.update.Updater
@@ -40,6 +41,7 @@ interface PhoneActions {
     fun swapUnits()
     fun setCarLayout(layout: Prefs.Layout)
     fun setStartupAnim(on: Boolean)
+    fun setStartupLook(look: StartupLook)
     fun setCar(id: String)
     fun setAlerts(on: Boolean)
     fun setStartupSound(mode: StartupSoundMode)

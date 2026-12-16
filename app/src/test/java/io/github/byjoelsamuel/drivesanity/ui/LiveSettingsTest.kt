@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.CarProfiles
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.Prefs
+import io.github.byjoelsamuel.drivesanity.StartupLook
 import io.github.byjoelsamuel.drivesanity.StartupSoundMode
 import io.github.byjoelsamuel.drivesanity.Units
 import java.lang.reflect.Proxy
@@ -57,6 +58,7 @@ class LiveSettingsTest {
             "setCarLayout" -> Prefs.setLayout(ctx, a[0] as Prefs.Layout)
             "setAlerts" -> Prefs.setAlerts(ctx, a[0] as Boolean)
             "setStartupAnim" -> Prefs.setStartupAnim(ctx, a[0] as Boolean)
+            "setStartupLook" -> Prefs.setStartupLook(ctx, a[0] as StartupLook)
             "setStartupSound" -> Prefs.setStartupSound(ctx, a[0] as StartupSoundMode)
             "equals" -> return@newProxyInstance p === a[0]
             "hashCode" -> return@newProxyInstance 0
