@@ -13,8 +13,8 @@ is uploaded) in two shapes: **Story** (9:16) and **Post** (4:5, for the feed). Y
   | Genre | Blocks |
   |---|---|
   | Details | Title, car, date |
-  | Trip | Distance, time, drives |
-  | Route | The path, coloured by speed |
+  | Trip | Distance, time, drives, start time, finish time |
+  | Route | The path, coloured by speed, with Start and Finish marked; the map under it |
   | Speed | Top speed, average |
   | Performance | Braking, acceleration, cornering (peak g) |
   | Engine | Highest revs |
@@ -32,9 +32,16 @@ a message; **Share…** sends it to any app; **Save** puts it in Pictures/DriveS
 newer). I haven't registered the app with Meta, so there's no one-tap "Add to Story" sticker
 button; Instagram's own chooser does the job.
 
+**The map.** Under the path is an OpenStreetMap map, in the same dark grey as the car's Map screen, at the
+closest zoom the whole drive fits. **Start** and **Finish** tags mark the ends, and the Trip panel can show
+the clock time you set off and arrived, as well as how long it took. The map is fetched when the picture is
+first made, so it needs mobile data then; without it you get the path alone. The map's credit goes on the
+picture, as OpenStreetMap asks.
+
 **Your home stays off it.** Drives usually start and end at home, so the first and last 250 m of the
-path are left out by default (a drive under 750 m shows no path at all), and the picture has no map
-tiles, street names or coordinates, only the shape. **Show whole path** is there if you want it.
+path are left out by default (a drive under 750 m shows no path at all). Start and Finish then mark the
+ends of the part that's drawn. The map still shows the area you drove in: switch off **Map** under Route
+for just the shape. **Show whole path** is there if you want it.
 
 (Apps like MEZGR share a link to a page of the drive. That needs a server to host the pages, so this
 sends a picture instead.)

@@ -74,8 +74,10 @@ fun SessionShare(file: File, session: Session, units: Units) {
         } else null
     }
     val data = remember(file, session, source, hideEnds, all, units) {
-        if (source == 0) CardData.ofSession(session, driveTitle(file), shortDate(file), car, units, hideEnds)
-        else all?.let { CardData.ofProfile(it, car, units, shortDate(file)) }
+        if (source == 0) {
+            val (start, end) = clockTimes(ctx, file, session)
+            CardData.ofSession(session, driveTitle(file), shortDate(file), car, units, hideEnds, start, end)
+        } else all?.let { CardData.ofProfile(it, car, units, shortDate(file)) }
     }
     InfoCard {
         Text(
@@ -90,8 +92,8 @@ fun SessionShare(file: File, session: Session, units: Units) {
                 Spacer(Modifier.height(8.dp))
                 Segments(listOf("Hide start and end", "Show whole path"), if (hideEnds) 0 else 1) { hideEnds = it == 0 }
                 Text(
-                    if (hideEnds) "The first and last 250 m of the path are left out, so the picture doesn't show where you live. There are no map tiles, street names or coordinates on it either."
-                    else "The whole path is drawn, start and end included. Think before posting it, since drives usually start at home.",
+                    if (hideEnds) "The first and last 250 m of the path are left out, so the picture doesn't show where you live. Start and Finish mark where the drawn part begins and ends. The map under it still shows the area; switch off Map under Route to leave it out."
+                    else "The whole path is drawn, start and end included, on a map. Think before posting it, since drives usually start at home.",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (hideEnds) Ui.dim else Ui.sand,
                     modifier = Modifier.padding(top = 6.dp),
@@ -233,6 +235,14 @@ fun ShareButtons(bmp: Bitmap, name: String) {
 private fun parsed(f: File): Date? = runCatching {
     SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(f.name.removePrefix("drive-").removeSuffix(".csv"))
 }.getOrNull()
+
+/** When the drive started and finished, as clock times in the phone's own 12- or 24-hour style. */
+private fun clockTimes(ctx: android.content.Context, f: File, s: Session): Pair<String?, String?> {
+    val start = parsed(f) ?: return null to null
+    val fmt = android.text.format.DateFormat.getTimeFormat(ctx)
+    val end = Date(start.time + (s.durationS * 1000).toLong())
+    return fmt.format(start) to fmt.format(end)
+}
 
 /** "11 NOV 2026". */
 private fun shortDate(f: File): String =

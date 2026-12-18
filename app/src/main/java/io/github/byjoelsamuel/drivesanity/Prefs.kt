@@ -172,6 +172,19 @@ object Prefs {
 
     fun setStartupSound(ctx: Context, mode: StartupSoundMode) = prefs(ctx).edit { putString("startup_sound", mode.name) }
 
+    @Volatile private var look: StartupLook? = null
+
+    /** Which startup animation plays. TV unless the owner picks another. */
+    fun startupLook(ctx: Context): StartupLook = look ?: run {
+        val saved = prefs(ctx).getString("startup_look", null)
+        (StartupLook.entries.firstOrNull { it.name == saved } ?: StartupLook.TV).also { look = it }
+    }
+
+    fun setStartupLook(ctx: Context, v: StartupLook) {
+        look = v
+        prefs(ctx).edit { putString("startup_look", v.name) }
+    }
+
     /** The sound file the owner picked, as a content:// address. */
     fun customSound(ctx: Context): String? = prefs(ctx).getString("custom_sound", null)
 

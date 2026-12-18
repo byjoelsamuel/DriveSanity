@@ -6,19 +6,19 @@ import androidx.car.app.HandshakeInfo
 import androidx.car.app.OnDoneCallback
 import androidx.car.app.model.Action
 import androidx.car.app.model.CarColor
-import androidx.car.app.model.GridItem
-import androidx.car.app.model.GridTemplate
+import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapWithContentTemplate
-import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.car.app.testing.TestCarContext
-import androidx.car.app.testing.TestScreenManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
 import io.github.byjoelsamuel.drivesanity.media.NowPlaying
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -66,25 +66,42 @@ class CarScreensTest {
         a.title?.toString() ?: car.resources.getResourceEntryName(a.icon!!.icon!!.resId)
     }
 
-    private fun stripOf(t: Template): List<Action> = when (t) {
-        is NavigationTemplate -> t.actionStrip!!.actions
-        else -> error("unexpected ${t.javaClass.simpleName}")
+    private fun stripOf(t: Template): List<Action> = (t as MapWithContentTemplate).actionStrip!!.actions
+
+    @Test
+    fun everyScreenIsAMapWithAPanelNotANavigationScreen() {
+        // Android Auto runs one navigation app at a time, and opening one ends Google Maps' route. So never that.
+        for (layout in Prefs.Layout.entries) {
+            val t = screen(layout)
+            assertTrue("$layout", t is MapWithContentTemplate)
+            assertTrue("$layout: the panel is the list of screens", (t as MapWithContentTemplate).contentTemplate is ListTemplate)
+        }
     }
 
     @Test
-    fun everyScreenHasRecordAndScreensAsIconsAtTheEnd() {
+    fun theAppIsAWeatherAppForAndroidAuto() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("androidx.car.app.category.WEATHER"))
+        assertFalse("never a navigation app again", manifest.contains("androidx.car.app.category.NAVIGATION"))
+        assertFalse(manifest.contains("androidx.car.app.NAVIGATION_TEMPLATES"))
+        assertTrue(manifest.contains("androidx.car.app.MAP_TEMPLATES"))
+        assertFalse("the car's microphone went with in-car search", manifest.contains("RECORD_AUDIO"))
+    }
+
+    @Test
+    fun everyScreenHasRecordAsAnIconAtTheEnd() {
         for (layout in Prefs.Layout.entries) {
             val t = titles(stripOf(screen(layout)))
-            assertTrue("$layout: two or three buttons: $t", t.size in 2..3)
-            assertEquals("$layout", listOf("ic_record", "ic_screens"), t.takeLast(2))
+            assertTrue("$layout: one or two buttons: $t", t.size in 1..2)
+            assertEquals("$layout", "ic_record", t.last())
             assertTrue("$layout: words are short enough to read at a glance: $t", t.all { it.length <= 12 })
         }
     }
 
     @Test
     fun theFirstButtonFitsTheScreenAndCalibrateStaysOnThePhone() {
-        assertEquals(listOf("ic_record", "ic_screens"), titles(stripOf(screen(Prefs.Layout.GAUGES))))
-        assertEquals("ic_search", titles(stripOf(screen(Prefs.Layout.MAP))).first())
+        assertEquals(listOf("ic_record"), titles(stripOf(screen(Prefs.Layout.GAUGES))))
+        assertEquals(listOf("ic_record"), titles(stripOf(screen(Prefs.Layout.MAP))))
         assertEquals("ic_lyrics", titles(stripOf(screen(Prefs.Layout.MUSIC))).first())
         assertEquals("Read codes", titles(stripOf(screen(Prefs.Layout.DIAG))).first())
         assertEquals("Clear run", titles(stripOf(screen(Prefs.Layout.LAUNCH))).first())
@@ -92,54 +109,62 @@ class CarScreensTest {
 
     @Test
     fun recordIsARedDot() {
-        val rec = stripOf(screen(Prefs.Layout.GAUGES)).first()
+        val rec = stripOf(screen(Prefs.Layout.GAUGES)).last()
         assertEquals(CarColor.RED, rec.icon!!.tint)
     }
 
+    private fun panel(t: Template) = ((t as MapWithContentTemplate).contentTemplate as ListTemplate).singleList!!
+
     @Test
-    fun screensOpensThePickerAndSearchOpensWhereTo() {
-        val manager = car.getCarService(TestScreenManager::class.java)
-        stripOf(screen(Prefs.Layout.GAUGES)).last().onClickDelegate!!.sendClick(done)
-        assertTrue(manager.screensPushed.last() is ScreenPickerScreen)
-        stripOf(screen(Prefs.Layout.MAP)).first().onClickDelegate!!.sendClick(done)
-        assertTrue(manager.screensPushed.last() is SearchScreen)
+    fun thePanelListsEveryScreenButZeroToSixtyWithTheCurrentOnePicked() {
+        val list = panel(screen(Prefs.Layout.DIAG))
+        val expected = Prefs.Layout.entries - Prefs.Layout.LAUNCH
+        assertEquals(expected.map { it.title }, list.items.map { (it as Row).title.toString() })
+        assertEquals(expected.indexOf(Prefs.Layout.DIAG), list.selectedIndex)
+        val launch = panel(screen(Prefs.Layout.LAUNCH))
+        assertEquals("0–60 is listed while it's the one showing", Prefs.Layout.entries.size, launch.items.size)
     }
 
-    private fun cornerIcons(t: Template): Int = (t as NavigationTemplate).mapActionStrip?.actions?.size ?: 0
+    @Test
+    fun pickingInThePanelSwitchesScreenAndKeepsTheSameRows() {
+        Prefs.setLayout(ctx, Prefs.Layout.GAUGES)
+        val dash = DashScreen(car)
+        val before = panel(dash.onGetTemplate())
+        val shown = ScreenList.shown(Prefs.Layout.GAUGES)
+        before.onSelectedDelegate!!.sendSelected(shown.indexOf(Prefs.Layout.CLOCK), done)
+        assertEquals(Prefs.Layout.CLOCK, Prefs.layout(ctx))
+        val after = panel(dash.onGetTemplate())
+        // Same rows, only the pick moved: Android Auto counts that as a refresh, not one of its five steps.
+        assertEquals(before.items.map { (it as Row).title.toString() }, after.items.map { (it as Row).title.toString() })
+        assertEquals(shown.indexOf(Prefs.Layout.CLOCK), after.selectedIndex)
+    }
+
+    private fun cornerIcons(t: Template): Int = (t as MapWithContentTemplate).mapController?.mapActionStrip?.actions?.size ?: 0
 
     @Test
     fun musicHasPreviousPlayPauseAndNextAtTheCorner() {
         MediaWatcher.now = song(playing = true)
-        val t = screen(Prefs.Layout.MUSIC)
-        assertTrue("one plain template, with no panel taking half the screen", t is NavigationTemplate)
-        val corner = (t as NavigationTemplate).mapActionStrip!!.actions
+        val corner = (screen(Prefs.Layout.MUSIC) as MapWithContentTemplate).mapController!!.mapActionStrip!!.actions
         assertEquals(3, corner.size)
         assertTrue("icons only, so they fit at the corner", corner.all { it.icon != null && it.title == null })
         corner.forEach { it.onClickDelegate!!.sendClick(done) } // pressing them with nothing to control must not crash
     }
 
     @Test
-    fun theMapGetsSearchAndMusicButtonsOnlyWhileSomethingIsPlaying() {
+    fun theMapGetsMusicButtonsOnlyWhileSomethingIsPlaying() {
         MediaWatcher.now = null
-        assertEquals(1, cornerIcons(screen(Prefs.Layout.MAP)))
+        assertEquals(0, cornerIcons(screen(Prefs.Layout.MAP)))
         MediaWatcher.now = song(playing = true)
-        assertEquals(4, cornerIcons(screen(Prefs.Layout.MAP)))
+        assertEquals(3, cornerIcons(screen(Prefs.Layout.MAP)))
     }
 
     @Test
     fun playingAndPausingChangesOnlyTheIconNotTheShapeOfTheScreen() {
         MediaWatcher.now = song(playing = true)
-        val a = (screen(Prefs.Layout.MUSIC) as NavigationTemplate).mapActionStrip!!.actions.size
+        val a = cornerIcons(screen(Prefs.Layout.MUSIC))
         MediaWatcher.now = song(playing = false)
-        val b = (screen(Prefs.Layout.MUSIC) as NavigationTemplate).mapActionStrip!!.actions.size
+        val b = cornerIcons(screen(Prefs.Layout.MUSIC))
         assertEquals(a, b)
-    }
-
-    @Test
-    fun theOtherScreensAreUnchanged() {
-        for (layout in listOf(Prefs.Layout.GAUGES, Prefs.Layout.RETRO, Prefs.Layout.DIAG, Prefs.Layout.LAUNCH)) {
-            assertTrue("$layout", screen(layout) is NavigationTemplate)
-        }
     }
 
     @Test

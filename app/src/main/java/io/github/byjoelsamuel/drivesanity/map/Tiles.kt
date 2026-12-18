@@ -76,6 +76,22 @@ object Tiles {
         return null
     }
 
+    /**
+     * The tile, fetched on this thread if it isn't saved yet, for pictures that are drawn once rather than
+     * frame by frame. Null if it can't be had. Never call it on the main thread.
+     */
+    fun now(z: Int, x: Int, y: Int): Bitmap? {
+        val n = 1 shl z
+        if (y !in 0 until n || dir == null) return null
+        val wx = ((x % n) + n) % n
+        val key = "c$z/$wx/$y"
+        memory.get(key)?.let { return it }
+        val failed = failedAt[key]
+        if (failed != null && SystemClock.elapsedRealtime() - failed < 30_000) return null
+        load(key, z, wx, y)
+        return memory.get(key)
+    }
+
     private fun load(key: String, z: Int, x: Int, y: Int) {
         try {
             val file = File(dir, "$key.png")

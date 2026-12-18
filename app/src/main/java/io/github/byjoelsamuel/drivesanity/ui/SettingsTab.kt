@@ -55,6 +55,7 @@ import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.PhoneCheck
 import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.Snapshot
+import io.github.byjoelsamuel.drivesanity.StartupLook
 import io.github.byjoelsamuel.drivesanity.StartupSound
 import io.github.byjoelsamuel.drivesanity.StartupSoundMode
 import io.github.byjoelsamuel.drivesanity.TripLog
@@ -321,7 +322,7 @@ private fun Home(
             RowDivider()
             SettingsRow(
                 SettingsIcon.SOUND, "Startup",
-                (if (v.startupAnim) "Animation on" else "Animation off") + " · " + v.sound.title,
+                (if (v.startupAnim) v.look.title else "Animation off") + " · " + v.sound.title,
                 Ui.sand,
             ) { open(Page.STARTUP) }
             RowDivider()
@@ -699,13 +700,28 @@ private fun AlertsPage(draft: SettingsDraft) {
 private fun StartupPage(draft: SettingsDraft, actions: PhoneActions) {
     val ctx = LocalContext.current
     val v = draft.values
-    SettingsGroup(footer = "A short old-TV power-on when the app opens and when Android Auto connects.") {
+    SettingsGroup(footer = "Plays when the app opens and when Android Auto connects.") {
         SwitchRow("Startup animation", null, v.startupAnim) { on -> draft.edit { it.copy(startupAnim = on) } }
+        if (v.startupAnim) {
+            GroupBody {
+                Text(
+                    when (v.look) {
+                        StartupLook.TV -> "An old TV switching on: a bright line opens into a glowing picture and the name flickers in."
+                        StartupLook.DESKTOP -> "A late-90s computer starting up: clouds drifting across a blue sky, the name, and blocks sliding along a bar."
+                        StartupLook.STAR -> "A star streaks across the night sky trailing a rainbow, bursts, and the name sparkles in."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ui.dim,
+                )
+                Spacer(Modifier.height(12.dp))
+                Segments(StartupLook.entries.map { it.title }, v.look.ordinal) { i -> draft.edit { it.copy(look = StartupLook.entries[i]) } }
+            }
+        }
     }
     val mode = v.sound
     SettingsGroup(
         "Sound",
-        footer = "Reader is a real recording (credited under About). Chime is a short synthesised tone in the same style. My file plays any sound file you choose.",
+        footer = "Reader is a real recording (credited under About). Chime and Sparkle are made for this app. My file plays any sound file you choose.",
     ) {
         GroupBody {
             Text(
@@ -713,6 +729,7 @@ private fun StartupPage(draft: SettingsDraft, actions: PhoneActions) {
                     StartupSoundMode.OFF -> "No sound."
                     StartupSoundMode.READER -> "A recording of a Japanese Toyota ETC card reader switching on. In the car it plays through the speakers."
                     StartupSoundMode.CHIME -> "A short synthesised rising chime, in the style of a Japanese ETC card reader. In the car it plays through the speakers."
+                    StartupSoundMode.SPARKLE -> "A bright run of bell notes with a shimmer on top, made to go with the Star animation. In the car it plays through the speakers."
                     StartupSoundMode.VOICE -> "The chime, then \"ETC card inserted\" in Japanese, spoken by your phone's Japanese voice if it has one. Without one you just get the chime."
                     StartupSoundMode.CUSTOM -> if (Prefs.customSound(ctx) == null) "Choose a sound file below." else "Plays the sound file you chose."
                 },
