@@ -1,5 +1,6 @@
 package io.github.byjoelsamuel.drivesanity.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,15 +29,16 @@ import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.track.Launch
 import io.github.byjoelsamuel.drivesanity.track.Phase
 
-/** The 0–60 timer: its state, an optional 3, 2, 1, and the last run. */
+/** The 0–60 timer, opened from Home: its state, an optional 3, 2, 1, and the last run. */
 @Composable
-fun LaunchTab(s: Snapshot, units: Units) {
+fun LaunchTab(s: Snapshot, units: Units, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
     val ctx = LocalContext.current
     val l = s.launch
     var countdown by remember { mutableStateOf(Prefs.launchCountdown(ctx)) }
     fun sec(ms: Long?) = if (ms == null) "–" else "%.2f s".format(java.util.Locale.US, ms / 1000.0)
 
-    TabScreen("0–60") {
+    NavPage("0–60 timer", backLabel = "Home", onBack = onBack) {
         SectionTitle("Timer")
         InfoCard {
             Text(

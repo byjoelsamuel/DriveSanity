@@ -68,7 +68,7 @@ class LiveSettingsTest {
     } as PhoneActions
 
     private fun open(page: String) {
-        rule.setContent { DriveTheme { PhoneApp(actions(), startTab = 3) } }
+        rule.setContent { DriveTheme { PhoneApp(actions(), startTab = 2) } }
         rule.onNodeWithText(page).performScrollTo().performClick()
         rule.waitForIdle()
         // Time is held still from here, so nothing below can lean on the timer that refreshes the screen.
@@ -124,7 +124,7 @@ class LiveSettingsTest {
     @Test
     fun resetAllAsksFirst() {
         DriveEngine.setCar(ctx, other.id)
-        rule.setContent { DriveTheme { PhoneApp(actions(), startTab = 3) } }
+        rule.setContent { DriveTheme { PhoneApp(actions(), startTab = 2) } }
         rule.onNodeWithText("Reset all settings").performScrollTo().performClick()
         rule.mainClock.autoAdvance = false
         frame()

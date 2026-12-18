@@ -118,7 +118,8 @@ class CarScreensTest {
     @Test
     fun thePanelListsEveryScreenButZeroToSixtyWithTheCurrentOnePicked() {
         val list = panel(screen(Prefs.Layout.DIAG))
-        val expected = Prefs.Layout.entries - Prefs.Layout.LAUNCH
+        // Driving screens first, the parked ones last.
+        val expected = listOf(Prefs.Layout.GAUGES, Prefs.Layout.MAP, Prefs.Layout.MUSIC, Prefs.Layout.CLOCK, Prefs.Layout.RETRO, Prefs.Layout.DIAG)
         assertEquals(expected.map { it.title }, list.items.map { (it as Row).title.toString() })
         assertEquals(expected.indexOf(Prefs.Layout.DIAG), list.selectedIndex)
         val launch = panel(screen(Prefs.Layout.LAUNCH))

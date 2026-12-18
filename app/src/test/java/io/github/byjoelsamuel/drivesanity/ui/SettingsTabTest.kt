@@ -115,13 +115,13 @@ class SettingsTabTest {
         rule.onNodeWithText("km/h · °C · km").assertIsDisplayed()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
-        rule.onNodeWithText("Car and sensors", ignoreCase = true).assertIsDisplayed()
+        rule.onNodeWithText("Everyday", ignoreCase = true).assertIsDisplayed()
     }
 
     @Test
     fun rowsOpenTheirPagesAndBackReturns() {
         show()
-        rule.onNodeWithText("Car and sensors", ignoreCase = true).assertIsDisplayed()
+        rule.onNodeWithText("Everyday", ignoreCase = true).assertIsDisplayed()
         shot("home")
         val pages = listOf(
             "My car" to "Redline", "Calibration" to "Calibrate", "Units" to "km/h · °C · km",
@@ -138,7 +138,7 @@ class SettingsTabTest {
             shot("page-" + row.lowercase().replace(Regex("[^a-z0-9]+"), "-"))
             rule.onNodeWithContentDescription("Back").performClick()
             rule.waitForIdle()
-            rule.onNodeWithText("Car and sensors", ignoreCase = true).assertIsDisplayed()
+            rule.onNodeWithText("Everyday", ignoreCase = true).assertIsDisplayed()
         }
     }
 }

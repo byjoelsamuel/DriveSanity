@@ -87,7 +87,16 @@ import kotlinx.coroutines.withContext
 
 /** The phone's home screen: what the car is showing (and a way to change it), then what matters right now. */
 @Composable
-fun DriveTab(s: Snapshot, units: Units, tick: Long, actions: PhoneActions, openSetup: () -> Unit, recordings: List<File> = emptyList(), openTrips: () -> Unit = {}) {
+fun DriveTab(
+    s: Snapshot,
+    units: Units,
+    tick: Long,
+    actions: PhoneActions,
+    openSetup: () -> Unit,
+    recordings: List<File> = emptyList(),
+    openTrips: () -> Unit = {},
+    openTimer: () -> Unit = {},
+) {
     TabScreen(
         "Home",
         subtitle = CarProfiles.byId(Prefs.carId(LocalContext.current)).name,
@@ -112,17 +121,32 @@ fun DriveTab(s: Snapshot, units: Units, tick: Long, actions: PhoneActions, openS
         // A debug build is always installed by hand, so only a release build says anything here.
         val playMark = remember { if (BuildConfig.DEBUG) null else PhoneCheck.hasPlayMark(ctx) }
         val shizuku = remember { PlayInstaller.state(ctx) }
-        if (playMark == false) Spacer(Modifier.height(12.dp))
-        CarInstallBanner(
-            playMark, shizuku,
-            onEnable = { PlayInstaller.start(ctx) { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() } },
-            onSteps = { PhoneCheck.fix(ctx, PhoneCheck.Fix.INSTALL_HELP) },
-        )
+        val enable = { PlayInstaller.start(ctx) { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() } }
+        val installSteps = { PhoneCheck.fix(ctx, PhoneCheck.Fix.INSTALL_HELP) }
+        var guideHidden by remember { mutableStateOf(Prefs.guideHidden(ctx)) }
+        val steps = setupSteps(s, playMark, shizuku, actions, enable, installSteps, adapterPaired = s.obdLive || Prefs.obdDevice(ctx) != null)
+        // Until it's all done or put away, the steps are in one card, and the separate prompts below stay quiet.
+        val guide = !guideHidden && steps.any { !it.done }
+        if (guide) {
+            Spacer(Modifier.height(12.dp))
+            GettingStarted(
+                steps,
+                demoOn = s.demo,
+                onDemo = { actions.setDemo(!s.demo) },
+                onHide = {
+                    Prefs.setGuideHidden(ctx, true)
+                    guideHidden = true
+                },
+            )
+        } else {
+            if (playMark == false) Spacer(Modifier.height(12.dp))
+            CarInstallBanner(playMark, shizuku, onEnable = enable, onSteps = installSteps)
+        }
 
         // What the car is showing, live, and a way to change it without opening Settings.
         CarScreenCard(actions)
 
-        if (!s.calibrated || s.calibrating) {
+        if (!guide && (!s.calibrated || s.calibrating)) {
             Spacer(Modifier.height(12.dp))
             CalibrateCallout(s, actions)
         }
@@ -132,12 +156,26 @@ fun DriveTab(s: Snapshot, units: Units, tick: Long, actions: PhoneActions, openS
         Spacer(Modifier.height(12.dp))
         NavCard(units, tick, actions)
 
-        SectionTitle("Engine")
-        if (s.obdLive) EngineCards(s, units) else ConnectObdCard(actions)
+        // Without an adapter, the Getting started card already has the button for it, so this waits until that's put away.
+        if (s.obdLive || !guide) {
+            SectionTitle("Engine")
+            if (s.obdLive) EngineCards(s, units) else ConnectObdCard(actions)
+        }
 
         SectionTitle("This trip")
         TripGlance(units, openTrips)
         LastDriveCard(recordings, units, openTrips)
+
+        SectionTitle("0–60 timer")
+        InfoCard(onClick = openTimer) {
+            Text(
+                "Times a run from a standstill to 60 mph and 100 km/h, with an optional 3-2-1. For a closed road or a track only.",
+                style = Type.subheadline,
+                color = Ui.secondaryLabel,
+            )
+            Spacer(Modifier.height(Space.s))
+            SecondaryButton("Open the Timer", openTimer)
+        }
 
         SectionTitle("Driving")
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -179,7 +217,7 @@ private fun CarScreenCard(actions: PhoneActions) {
         ModalBottomSheet(onDismissRequest = { picking = false }, containerColor = Ui.card) {
             Text("Car screen", style = Type.headline, color = Ui.label, modifier = Modifier.padding(start = Space.l, bottom = Space.s))
             Column(Modifier.padding(bottom = Space.xl)) {
-                Prefs.Layout.entries.forEachIndexed { i, l ->
+                Prefs.Layout.byUse.forEachIndexed { i, l ->
                     if (i > 0) RowDivider(indent = Space.l)
                     ChoiceRow(l.title, layoutNote(l), selected = l == current) {
                         actions.setCarLayout(l)
@@ -309,6 +347,44 @@ private fun StatusRow(s: Snapshot, actions: PhoneActions, openSetup: () -> Unit)
             }
         }
     }
+}
+
+/** The steps on the Getting started card, each with whether it's done and the button that does it. */
+private fun setupSteps(
+    s: Snapshot,
+    playMark: Boolean?,
+    shizuku: PlayInstaller.State,
+    actions: PhoneActions,
+    enable: () -> Unit,
+    installSteps: () -> Unit,
+    adapterPaired: Boolean,
+): List<SetupStep> {
+    val ready = shizuku == PlayInstaller.State.READY || shizuku == PlayInstaller.State.NEEDS_PERMISSION
+    return listOf(
+        SetupStep(
+            "Set it up for Android Auto",
+            "Android Auto only lists DriveSanity when it was installed with the Google Play mark. " +
+                if (ready) "Tap the button and it installs itself again with the mark. Your settings stay." else "Shizuku, a helper app you start once, lets DriveSanity do that itself.",
+            // A debug build can't tell, so it doesn't ask.
+            done = playMark != false,
+            action = if (ready) "Enable for Android Auto" else "Show the Steps",
+            onAction = if (ready) enable else installSteps,
+        ),
+        SetupStep(
+            "Calibrate in the mount",
+            if (s.calibrating) "Hold still for a second…" else "Put the phone in its mount, stop on level ground and tap Calibrate, so braking and turns read the right way round.",
+            done = s.calibrated,
+            action = "Calibrate",
+            onAction = actions::calibrate,
+        ),
+        SetupStep(
+            "Connect an OBD2 adapter (optional)",
+            "For revs, fuel and engine temperatures: plug a Bluetooth OBD2 adapter in under the dashboard and turn the car on. Speed, braking and trips work without one.",
+            done = adapterPaired,
+            action = "Connect Adapter",
+            onAction = actions::pickObd,
+        ),
+    )
 }
 
 @Composable
