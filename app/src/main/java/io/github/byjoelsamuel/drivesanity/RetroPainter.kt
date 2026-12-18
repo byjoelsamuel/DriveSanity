@@ -7,7 +7,13 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.os.SystemClock
+import android.text.TextPaint
+import android.text.TextUtils
+import io.github.byjoelsamuel.drivesanity.map.MapPainter
+import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
+import io.github.byjoelsamuel.drivesanity.nav.Nav
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -23,8 +29,12 @@ class RetroPainter(context: Context) {
     private val lit = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GREEN }
     private val ghost = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GHOST }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = MID }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; letterSpacing = 0.18f }
+    private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; letterSpacing = 0.18f }
     private val seg = Path()
+    private val dot = Paint()
+
+    /** What the side panel shows. Set by the dash before each frame. */
+    var panel = Prefs.RetroPanel.GFORCE
 
     /** Half the time, for blinking warnings. */
     private val blinkOn get() = (SystemClock.uptimeMillis() / 250) % 2 == 0L
@@ -50,7 +60,7 @@ class RetroPainter(context: Context) {
         drawBars(c, box(0f, 0.36f, 0.30f, 0.80f), s, units)
         drawSpeed(c, box(0.33f, 0.36f, 0.72f, 0.80f), s, units)
         val scope = min(w * 0.25f, h * 0.46f)
-        drawScope(c, RectF(b.right - scope, b.top + h * 0.35f, b.right, b.top + h * 0.35f + scope), s)
+        drawPanel(c, RectF(b.right - scope, b.top + h * 0.35f, b.right, b.top + h * 0.35f + scope), s, units)
         drawBrake(c, box(0f, 0.86f, 0.27f, 1f), s)
         drawTires(c, box(0.30f, 0.84f, 0.62f, 1f), s, units)
         drawTrip(c, box(0.65f, 0.86f, 0.80f, 1f), s, units)
@@ -70,7 +80,7 @@ class RetroPainter(context: Context) {
         drawBars(c, box(0.04f, 0.48f, 0.96f, 0.71f), s, units)
         drawBrake(c, box(0f, 0.74f, 1f, 0.80f), s)
         val scope = min(w * 0.5f, h * 0.18f)
-        drawScope(c, RectF(b.left, b.bottom - scope, b.left + scope, b.bottom), s)
+        drawPanel(c, RectF(b.left, b.bottom - scope, b.left + scope, b.bottom), s, units)
         drawTrip(c, box(0.55f, 0.86f, 1f, 0.97f), s, units)
     }
 
@@ -192,6 +202,70 @@ class RetroPainter(context: Context) {
             val x = b.left + i * step
             c.drawRect(x + step * 0.12f, top, x + step * 0.88f, top + segH, if (i < on) lit else ghost)
         }
+    }
+
+    private fun drawPanel(c: Canvas, b: RectF, s: Snapshot, units: Units) {
+        if (panel == Prefs.RetroPanel.ROAD) drawRoad(c, b, s, units) else drawScope(c, b, s)
+    }
+
+    /**
+     * The road panel: a small dot-matrix screen with a heading line over it, the road and your car as an arrow, and an
+     * inverted CURRENT SPEED bar over the speed in both units.
+     */
+    private fun drawRoad(c: Canvas, b: RectF, s: Snapshot, units: Units) {
+        val side = min(b.width(), b.height())
+        val labelH = side * 0.075f
+        label(labelH, MID, Paint.Align.LEFT)
+        val head = TextUtils.ellipsize(roadHeading(s, units), text, b.width(), TextUtils.TruncateAt.END)
+        c.drawText(head, 0, head.length, b.left, b.top + labelH, text)
+
+        // The dots: lit ones in green, the rest faintly showing, like an unlit LCD.
+        val gridTop = b.top + labelH * 1.5f
+        val gridBottom = b.bottom - side * 0.25f
+        val cell = min((gridBottom - gridTop) / RetroRoad.ROWS, b.width() / RetroRoad.COLS)
+        val gx = b.centerX() - cell * RetroRoad.COLS / 2
+        val google = GoogleNav.current()
+        val lit = RetroRoad.dots(RetroRoad.viewFor(s, if (google == null) Nav.route else null, google?.arrow))
+        val gap = max(1f, cell * 0.14f)
+        for (y in 0 until RetroRoad.ROWS) {
+            for (x in 0 until RetroRoad.COLS) {
+                dot.color = if (lit[y * RetroRoad.COLS + x]) GREEN else GHOST
+                val l = gx + x * cell
+                val t = gridTop + y * cell
+                c.drawRect(l, t, l + cell - gap, t + cell - gap, dot)
+            }
+        }
+        line.strokeWidth = side * 0.008f
+        line.color = MID
+        val frame = cell * 0.6f
+        c.drawRect(gx - frame, gridTop - frame, gx + cell * RetroRoad.COLS + frame - gap, gridTop + cell * RetroRoad.ROWS + frame - gap, line)
+
+        // CURRENT SPEED, dark on a lit bar, then the speed in both units.
+        val barTop = gridTop + cell * RetroRoad.ROWS + side * 0.04f
+        val barH = side * 0.09f
+        dot.color = GREEN
+        c.drawRect(b.left, barTop, b.right, barTop + barH, dot)
+        label(barH * 0.62f, BG, Paint.Align.CENTER)
+        c.drawText("CURRENT SPEED", b.centerX(), barTop + barH * 0.75f, text)
+        val main = s.speedMps?.let { units.speed(it).roundToInt().toString() } ?: "–"
+        val other = s.speedMps?.let { units.other.speed(it).roundToInt().toString() } ?: "–"
+        label(barH * 0.8f, GREEN, Paint.Align.LEFT)
+        c.drawText("$main ${units.label.uppercase()}", b.left, b.bottom, text)
+        label(barH * 0.8f, MID, Paint.Align.RIGHT)
+        c.drawText("$other ${units.other.label.uppercase()}", b.right, b.bottom, text)
+    }
+
+    /** The line over the road: the next turn when there is one, otherwise which way you're heading. */
+    private fun roadHeading(s: Snapshot, units: Units): String {
+        GoogleNav.current()?.let { g -> return listOfNotNull(g.toTurn, g.instruction).joinToString("  ").uppercase() }
+        val route = Nav.route
+        if (route != null && route.steps.isNotEmpty()) {
+            val step = route.steps[Nav.next.coerceIn(0, route.steps.size - 1)]
+            return "${MapPainter.distance(Nav.toNextM, units)}  ${step.text}".uppercase()
+        }
+        Nav.message?.let { return it.uppercase() }
+        val h = s.headingDeg ?: return if (s.gpsOn) "WAITING FOR GPS" else "NO GPS"
+        return "HEADING ${compass(h)} %03d°".format(h.roundToInt() % 360)
     }
 
     /** The g-meter as a little round scope with a trail. */
@@ -357,6 +431,11 @@ class RetroPainter(context: Context) {
     }
 
     companion object {
+        private val POINTS = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+
+        /** The nearest of the eight compass points to [deg]. */
+        fun compass(deg: Float): String = POINTS[((deg % 360 + 360) % 360 / 45f).roundToInt() % 8]
+
         /** Saab's instrument green. */
         val GREEN = Color.rgb(124, 240, 140)
         val MID = Color.rgb(70, 150, 86)

@@ -65,6 +65,24 @@ object Prefs {
         }
     }
 
+    /** What the Retro screen shows in its side panel. */
+    enum class RetroPanel(val title: String) {
+        GFORCE("G-force"),
+        ROAD("Road"),
+    }
+
+    @Volatile private var retroPanel: RetroPanel? = null
+
+    fun retroPanel(ctx: Context): RetroPanel = retroPanel ?: run {
+        val saved = prefs(ctx).getString("retro_panel", null)
+        (RetroPanel.entries.firstOrNull { it.name == saved } ?: RetroPanel.GFORCE).also { retroPanel = it }
+    }
+
+    fun setRetroPanel(ctx: Context, p: RetroPanel) {
+        retroPanel = p
+        prefs(ctx).edit().putString("retro_panel", p.name).apply()
+    }
+
     @Volatile private var lyrics: Boolean? = null
 
     /** Whether the Music screen shows the song's lyrics beside the cover. */

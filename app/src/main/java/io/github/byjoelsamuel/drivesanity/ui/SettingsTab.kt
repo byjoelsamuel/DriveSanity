@@ -614,6 +614,15 @@ private fun ScreensPage(draft: SettingsDraft) {
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
         }
     }
+    val panel = draft.values.retroPanel
+    if (layout == Prefs.Layout.RETRO) {
+        SettingsGroup("Retro side panel", footer = "The road panel follows this app's route when you have one, and shows Google Maps' next turn as a plain picture, since Google doesn't share the road's shape. With neither, it's the road straight ahead.") {
+            Prefs.RetroPanel.entries.forEachIndexed { i, p ->
+                if (i > 0) RowDivider()
+                ChoiceRow(p.title, retroPanelNote(p), p == panel) { draft.edit { it.copy(retroPanel = p) } }
+            }
+        }
+    }
     val theme = draft.values.theme
     SettingsGroup("Colours", footer = "The lights on the car screens: the rev bar, the gauge bars and the highlights. Warnings stay amber and red in every colour.") {
         CarTheme.entries.forEachIndexed { i, t ->
@@ -628,6 +637,7 @@ private fun ScreensPage(draft: SettingsDraft) {
             update = {
                 it.layoutOverride = layout
                 it.themeOverride = theme
+                it.retroPanelOverride = panel
             },
             modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(20.dp)),
         )
@@ -635,10 +645,15 @@ private fun ScreensPage(draft: SettingsDraft) {
     ResetGroup(draft, SettingsDraft.Group.SCREEN)
 }
 
+internal fun retroPanelNote(p: Prefs.RetroPanel) = when (p) {
+    Prefs.RetroPanel.GFORCE -> "A round scope of the phone's g-force readings, with a short trail."
+    Prefs.RetroPanel.ROAD -> "A small dot-matrix screen: your car as an arrow, the road ahead, and your speed in km/h and mph."
+}
+
 internal fun layoutNote(l: Prefs.Layout) = when (l) {
     Prefs.Layout.GAUGES -> "After the GR86's track mode: a rev bar lit in your colour, a big gear and speed, oil and coolant beside them, and throttle, fuel, battery, trip and economy along the bottom."
     Prefs.Layout.MAP -> "A live map across the screen, with revs and gear in one corner, speed in the other, and the next turn on the right."
-    Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash."
+    Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash. Its side panel shows g-force or a dot-matrix road."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
     Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. For parked set-up and a closed road; the countdown switch is on Home under 0–60 timer."
     Prefs.Layout.MUSIC -> "The cover's colours as a soft backdrop, the song, and a waveform of how far through you are."

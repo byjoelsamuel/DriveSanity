@@ -115,9 +115,19 @@ class DashPainter(context: Context) {
     private val smooth = Smoother()
 
     /** [r] is the area Android Auto says is clear; [full] is the whole surface, for backdrops that should reach its edges. */
-    fun draw(c: Canvas, r: RectF, s: Snapshot, units: Units, layout: Prefs.Layout = Prefs.Layout.GAUGES, full: RectF = r, theme: CarTheme? = null) {
+    fun draw(
+        c: Canvas,
+        r: RectF,
+        s: Snapshot,
+        units: Units,
+        layout: Prefs.Layout = Prefs.Layout.GAUGES,
+        full: RectF = r,
+        theme: CarTheme? = null,
+        retroPanel: Prefs.RetroPanel? = null,
+    ) {
         smooth.frame()
         CarTheme.current = theme ?: Prefs.carTheme(appContext)
+        retro.panel = retroPanel ?: Prefs.retroPanel(appContext)
         drawScreen(c, r, eased(s), units, layout, full)
         // Warnings go by the real readings, not the eased ones.
         if (Prefs.alerts(appContext)) drawAlerts(c, r, s, units, layout)
