@@ -58,13 +58,19 @@ class StartupLookTest {
     }
 
     @Test
-    fun `the desktop is a blue sky and the star leaves a coloured trail`() {
-        val sky = frame(StartupLook.DESKTOP, 1.5f).getPixel(20, 20)
-        assertTrue("blue sky at the top", Color.blue(sky) > Color.red(sky) + 60)
-        val star = frame(StartupLook.STAR, 1.1f)
-        val colours = (0 until star.height step 3).flatMap { y -> (0 until star.width step 3).map { x -> star.getPixel(x, y) } }
-        assertTrue("some red in the trail", colours.any { Color.red(it) > 150 && Color.green(it) < 120 })
-        assertTrue("some violet-blue in the trail", colours.any { Color.blue(it) > 150 && Color.green(it) < 150 })
+    fun `the expressway is a night road with orange lamps and red tail lights`() {
+        val f = frame(StartupLook.EXPRESSWAY, 1.6f)
+        val sky = f.getPixel(f.width / 2, 6)
+        assertTrue("a dark night sky at the top", Color.red(sky) + Color.green(sky) + Color.blue(sky) < 150)
+        val colours = (0 until f.height step 2).flatMap { y -> (0 until f.width step 2).map { x -> f.getPixel(x, y) } }
+        assertTrue("orange lamps", colours.any { Color.red(it) > 200 && Color.green(it) in 120..220 && Color.blue(it) < 140 })
+        assertTrue("red tail lights", colours.any { Color.red(it) > 180 && Color.green(it) < 90 && Color.blue(it) < 90 })
+    }
+
+    @Test
+    fun `someone who had picked the old desktop look gets the expressway`() {
+        Prefs.saveRawStartupLookForTest(ctx, "DESKTOP")
+        assertEquals(StartupLook.EXPRESSWAY, Prefs.startupLook(ctx))
     }
 
     @Test

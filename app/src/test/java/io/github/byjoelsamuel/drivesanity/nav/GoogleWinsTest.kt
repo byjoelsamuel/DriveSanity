@@ -9,9 +9,11 @@ import io.github.byjoelsamuel.drivesanity.ClusterPainter
 import io.github.byjoelsamuel.drivesanity.Snapshot
 import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.map.LatLon
+import io.github.byjoelsamuel.drivesanity.map.Tiles
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,6 +46,16 @@ class GoogleWinsTest {
         distanceLeft = "5.2 mi",
         arrow = Arrow.RIGHT,
     )
+
+    /**
+     * Another test in the same run may have set the tile cache up, and on a machine with internet the map would then
+     * fill in between two renders and they'd differ for that reason alone. Keep the map blank here.
+     */
+    @Before
+    fun noTiles() {
+        Tiles.clear(ctx)
+        field(Tiles, "dir", null)
+    }
 
     @After
     fun clear() {

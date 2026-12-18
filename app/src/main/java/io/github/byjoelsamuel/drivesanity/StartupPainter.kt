@@ -1,16 +1,15 @@
 package io.github.byjoelsamuel.drivesanity
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PointF
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
-import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -22,10 +21,8 @@ import kotlin.math.sin
  *
  *   - TV: a short CRT power-on. A bright line stretches across a black screen, opens up into a glowing
  *     picture, the name flickers in, and the whole thing, under scanlines and darkened corners, fades away.
- *   - Desktop: a late-90s computer starting. A blue sky with clouds drifting across, the name in the
- *     middle, and three blocks sliding along a bar under it, as an old progress bar did.
- *   - Star: a star streaks across a night sky trailing a rainbow, bursts where it lands, and the name
- *     sparkles in under it.
+ *   - Expressway: a late-night elevated highway in the blocky, dithered look of an early 3D game, with
+ *     orange lamps rushing past, tail lights ahead and the city on the horizon; the name comes up over it.
  *
  * [t] is seconds since the start; it ends at [duration].
  */
@@ -52,19 +49,19 @@ class StartupPainter(context: Context) {
     private var linesFor = RectF()
     private var lines = FloatArray(0)
     private var vigFor = RectF()
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val sky = Paint()
-    private var skyFor = RectF()
-    private val blocks = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
-    private val p0 = PointF()
-    private val p1 = PointF()
+
+    // The expressway's small picture, kept between frames.
+    private var low: Bitmap? = null
+    private var lowCanvas: Canvas? = null
+    private var px: IntArray? = null
+    private val lowFill = Paint() // no smoothing: hard pixel edges are the look
+    private val blit = Paint() // and none when it's blown up either
 
     fun draw(c: Canvas, r: RectF, t: Float) {
         when (look) {
             StartupLook.TV -> tv(c, r, t)
-            StartupLook.DESKTOP -> desktop(c, r, t)
-            StartupLook.STAR -> star(c, r, t)
+            StartupLook.EXPRESSWAY -> expressway(c, r, t)
         }
     }
 
@@ -128,201 +125,192 @@ class StartupPainter(context: Context) {
         c.restoreToCount(layer)
     }
 
-    // ---- Desktop ---------------------------------------------------------------------------------
+    // ---- Expressway ------------------------------------------------------------------------------
 
-    private fun desktop(c: Canvas, r: RectF, t: Float) {
-        val end = StartupLook.DESKTOP.duration
-        val fade = smooth(t, 0f, 0.35f) * (1f - smooth(t, end - 0.45f, end))
-        fill.color = BLACK
-        c.drawRect(r, fill)
+    /**
+     * The expressway at night. The road is drawn into a small picture ([LOW_W] pixels across) with no smoothing,
+     * then every pixel is pushed to a few levels per colour through a 4 × 4 dither, and the picture is blown up
+     * without filtering: chunky, banded, and grainy, like the first 3D games. The name is drawn on top at full
+     * resolution so it stays sharp.
+     *
+     * The road is a one-point perspective: a thing at distance z, x across and y up shows at
+     * (vanishing point + x · f / z, horizon + (eye height - y) · f / z).
+     */
+    private fun expressway(c: Canvas, r: RectF, t: Float) {
+        val end = StartupLook.EXPRESSWAY.duration
+        val fade = smooth(t, 0f, 0.5f) * (1f - smooth(t, end - 0.45f, end))
         if (fade <= 0f) return
+        val lh = (LOW_W * r.height() / r.width()).roundToInt().coerceIn(48, 240)
+        if (low?.width != LOW_W || low?.height != lh) {
+            low?.recycle()
+            low = Bitmap.createBitmap(LOW_W, lh, Bitmap.Config.ARGB_8888)
+            lowCanvas = Canvas(low!!)
+            px = IntArray(LOW_W * lh)
+        }
+        road(lowCanvas!!, LOW_W.toFloat(), lh.toFloat(), t)
+        posterize(low!!, px!!)
         val layer = c.saveLayerAlpha(r, (fade * 255).roundToInt())
-        val w = r.width()
-        val h = r.height()
-        // The sky: deep blue at the top to pale at the horizon.
-        if (skyFor != r) {
-            skyFor.set(r)
-            sky.shader = LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(SKY_TOP, SKY_MID, SKY_LOW), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
-        }
-        c.drawRect(r, sky)
-        // Clouds drifting right, each a cluster of soft round puffs, the far ones smaller and slower.
-        for ((i, cl) in CLOUDS.withIndex()) {
-            val speed = 0.03f + 0.025f * cl[2]
-            val x = r.left + (((cl[0] + t * speed) % 1.3f) - 0.15f) * w
-            val y = r.top + cl[1] * h
-            val size = h * (0.06f + 0.07f * cl[2])
-            cloud(c, x, y, size, 150 + i * 12)
-        }
-        // The name, white with a soft shadow, settling in.
-        val name = smooth(t, 0.35f, 0.9f)
-        val cx = r.centerX()
-        word.textSize = min(w * 0.1f, h * 0.18f)
-        word.textAlign = Paint.Align.CENTER
-        word.letterSpacing = 0.02f
-        word.color = Color.argb((name * 255).roundToInt(), 255, 255, 255)
-        word.setShadowLayer(word.textSize * 0.08f, word.textSize * 0.04f, word.textSize * 0.06f, Color.argb((120 * name).roundToInt(), 0, 20, 60))
-        val y = r.top + h * 0.47f + (1f - name) * h * 0.03f
-        c.drawText("DriveSanity", cx, y, word)
-        word.clearShadowLayer()
-        small.textSize = word.textSize * 0.2f
-        small.textAlign = Paint.Align.CENTER
-        small.letterSpacing = 0.15f
-        small.color = Color.argb((smooth(t, 0.7f, 1.1f) * 230).roundToInt(), 235, 244, 255)
-        c.drawText("STARTING UP", cx, y + word.textSize * 0.55f, small)
-
-        // The bar: a dark rounded track with three blocks sliding along it, round and round.
-        val barW = min(w * 0.3f, h * 0.9f)
-        val barH = max(8f, h * 0.035f)
-        val track = RectF(cx - barW / 2, r.top + h * 0.72f, cx + barW / 2, r.top + h * 0.72f + barH)
-        val shown = smooth(t, 0.6f, 0.9f)
-        fill.color = Color.argb((shown * 200).roundToInt(), 10, 24, 60)
-        c.drawRoundRect(track, barH * 0.3f, barH * 0.3f, fill)
-        stroke.style = Paint.Style.STROKE
-        stroke.strokeWidth = max(1f, barH * 0.08f)
-        stroke.color = Color.argb((shown * 200).roundToInt(), 230, 240, 255)
-        c.drawRoundRect(track, barH * 0.3f, barH * 0.3f, stroke)
-        val block = barH * 0.8f
-        val gap = block * 0.28f
-        val inset = barH * 0.1f
-        val run = barW + 3 * (block + gap)
-        val head = track.left - 3 * (block + gap) + ((t * 0.55f) % 1f) * run
-        c.save()
-        c.clipRect(track.left + inset, track.top, track.right - inset, track.bottom)
-        for (k in 0 until 3) {
-            val x = head + k * (block + gap)
-            blocks.shader = LinearGradient(0f, track.top, 0f, track.bottom, intArrayOf(BLOCK_HI, BLOCK, BLOCK_LO), null, Shader.TileMode.CLAMP)
-            blocks.alpha = (shown * 255).roundToInt()
-            c.drawRect(x, track.top + inset, x + block, track.bottom - inset, blocks)
-        }
-        c.restore()
+        c.drawBitmap(low!!, null, r, blit)
+        roadTitle(c, r, t)
+        scanlines(c, r)
+        vignette(c, r)
         c.restoreToCount(layer)
     }
 
-    private fun cloud(c: Canvas, x: Float, y: Float, size: Float, alpha: Int) {
-        fill.color = Color.argb(alpha, 255, 255, 255)
-        c.drawOval(x - size * 1.6f, y - size * 0.35f, x + size * 1.6f, y + size * 0.45f, fill)
-        c.drawCircle(x - size * 0.7f, y - size * 0.1f, size * 0.55f, fill)
-        c.drawCircle(x + size * 0.1f, y - size * 0.35f, size * 0.75f, fill)
-        c.drawCircle(x + size * 0.9f, y - size * 0.05f, size * 0.5f, fill)
-    }
+    /** The night scene, into the small picture [lc], [w] by [h] pixels, [t] seconds in. */
+    private fun road(lc: Canvas, w: Float, h: Float, t: Float) {
+        val horizon = h * 0.47f
+        val vx = w * 0.5f + sin(t * 0.9f) * w * 0.015f // a gentle drift, as if the road curves
+        val f = h * 0.9f
+        fun sx(x: Float, z: Float) = vx + x * f / z
+        fun sy(y: Float, z: Float) = horizon + (EYE - y) * f / z
+        val travelled = t * SPEED
+        val near = 1.2f
 
-    // ---- Star ------------------------------------------------------------------------------------
+        // Sky: deep blue overhead down to a warm city haze at the horizon; below it, the dark drop off the overpass.
+        lowFill.shader = LinearGradient(0f, 0f, 0f, horizon, NIGHT_TOP, HAZE, Shader.TileMode.CLAMP)
+        lc.drawRect(0f, 0f, w, horizon + 1, lowFill)
+        lowFill.shader = LinearGradient(0f, horizon, 0f, h, HAZE_LOW, NIGHT_TOP, Shader.TileMode.CLAMP)
+        lc.drawRect(0f, horizon, w, h, lowFill)
+        lowFill.shader = null
+        skyline(lc, w, h, horizon, t)
 
-    private fun star(c: Canvas, r: RectF, t: Float) {
-        val end = StartupLook.STAR.duration
-        val fade = 1f - smooth(t, end - 0.45f, end)
-        fill.color = NIGHT
-        c.drawRect(r, fill)
-        if (fade <= 0f) return
-        val layer = c.saveLayerAlpha(r, (fade * 255).roundToInt())
-        val w = r.width()
-        val h = r.height()
-        // A few small stars twinkling in the background.
-        for ((i, p) in SPECKS.withIndex()) {
-            val tw = 0.55f + 0.45f * sin(t * (2.2f + i % 3) + i)
-            fill.color = Color.argb((tw * 170 * smooth(t, 0f, 0.4f)).roundToInt(), 220, 230, 255)
-            c.drawCircle(r.left + p[0] * w, r.top + p[1] * h, max(1.2f, h * 0.0035f), fill)
+        // The road, darker far away, and the low concrete walls along both edges.
+        lowFill.shader = LinearGradient(0f, horizon, 0f, h, ROAD_FAR, ROAD_NEAR, Shader.TileMode.CLAMP)
+        quad(lc, sx(-ROAD, FAR), sy(0f, FAR), sx(-ROAD, near), sy(0f, near), sx(ROAD, near), sy(0f, near), sx(ROAD, FAR), sy(0f, FAR))
+        lowFill.shader = null
+        lowFill.color = WALL
+        for (side in intArrayOf(-1, 1)) {
+            val x = side * ROAD
+            quad(lc, sx(x, FAR), sy(0f, FAR), sx(x, near), sy(0f, near), sx(x, near), sy(WALL_H, near), sx(x, FAR), sy(WALL_H, FAR))
         }
-        // The star flies along a curve from off the left edge to just above the middle, easing in to land.
-        val fly = smooth(t, 0.15f, 1.55f)
-        val land = PointF()
-        at(r, 1f, land)
-        val band = max(3f, h * 0.012f)
-        if (fly > 0f) {
-            // The rainbow: six bands following the star, fading out towards the tail.
-            val tail = 0.45f
-            val from = (fly - tail).coerceAtLeast(0f)
-            val steps = 40
-            val after = 1f - smooth(t, 1.9f, 2.6f) // the trail fades once the star has landed
-            for (b in RAINBOW.indices) {
-                val off = (b - (RAINBOW.size - 1) / 2f) * band
-                stroke.style = Paint.Style.STROKE
-                stroke.strokeCap = Paint.Cap.ROUND
-                stroke.strokeWidth = band * 1.05f
-                for (k in 0 until steps) {
-                    val s0 = from + (fly - from) * k / steps
-                    val s1 = from + (fly - from) * (k + 1) / steps
-                    at(r, s0, p0)
-                    at(r, s1, p1)
-                    val nx = -(p1.y - p0.y)
-                    val ny = p1.x - p0.x
-                    val len = max(0.001f, hypot(nx, ny))
-                    val ox = nx / len * off
-                    val oy = ny / len * off
-                    val along = (k + 1f) / steps
-                    stroke.color = RAINBOW[b]
-                    stroke.alpha = (along * along * 235 * after).roundToInt()
-                    c.drawLine(p0.x + ox, p0.y + oy, p1.x + ox, p1.y + oy, stroke)
+
+        // Dashed lane lines coming at you.
+        lowFill.color = LINE
+        var d = DASH_GAP - travelled % DASH_GAP
+        while (d < FAR) {
+            if (d > near) {
+                val d2 = d + DASH_LEN
+                for (lane in floatArrayOf(-LANE / 2, LANE / 2)) {
+                    quad(lc, sx(lane - 0.08f, d2), sy(0f, d2), sx(lane - 0.08f, d), sy(0f, d), sx(lane + 0.08f, d), sy(0f, d), sx(lane + 0.08f, d2), sy(0f, d2))
                 }
             }
-            // The star itself: a white four-pointed glint with a soft glow.
-            val head = PointF()
-            at(r, fly, head)
-            val size = h * (0.045f + 0.035f * smooth(t, 1.4f, 1.7f) * (1f - smooth(t, 1.7f, 2.4f)))
-            glint(c, head.x, head.y, size, 255)
+            d += DASH_GAP
         }
-        // A burst where it lands: thin rays that grow and fade.
-        val burst = smooth(t, 1.5f, 1.75f) * (1f - smooth(t, 1.75f, 2.3f))
-        if (burst > 0f) {
-            stroke.style = Paint.Style.STROKE
-            stroke.strokeWidth = max(1.5f, h * 0.005f)
-            stroke.color = Color.argb((burst * 220).roundToInt(), 255, 250, 230)
-            val reach = h * 0.16f * smooth(t, 1.5f, 2.1f)
-            for (k in 0 until 8) {
-                val a = Math.PI * 2 * k / 8 + 0.2
-                val inner = reach * 0.45f
-                c.drawLine(
-                    land.x + (cos(a) * inner).toFloat(), land.y + (sin(a) * inner).toFloat(),
-                    land.x + (cos(a) * reach).toFloat(), land.y + (sin(a) * reach).toFloat(), stroke,
-                )
+
+        // The lamps, far ones first so the near ones draw over them: a pool of light on the road, the post, its
+        // arm over the road, and the lamp.
+        val zs = generateSequence(LAMP_GAP - travelled % LAMP_GAP) { it + LAMP_GAP }.takeWhile { it < FAR }.filter { it > near * 2 }.toList()
+        for (z in zs.reversed()) {
+            val near01 = (1f - z / FAR).coerceIn(0f, 1f)
+            for (side in intArrayOf(-1, 1)) {
+                val lampX = sx(side * (ROAD - 1.6f), z)
+                val postX = sx(side * ROAD, z)
+                val top = sy(LAMP_H, z)
+                lowFill.color = Color.argb((55 * near01).roundToInt(), 255, 150, 60)
+                val rad = 1.4f * f / z
+                lc.drawOval(lampX - rad, sy(0f, z) - rad * 0.22f, lampX + rad, sy(0f, z) + rad * 0.22f, lowFill)
+                lowFill.color = mix(NIGHT_TOP, POST, near01)
+                val thick = max(1f, 0.12f * f / z)
+                lc.drawRect(postX - thick / 2, top, postX + thick / 2, sy(WALL_H, z), lowFill)
+                lc.drawRect(min(postX, lampX), top, max(postX, lampX), top + thick, lowFill)
+                val lamp = max(1f, 0.32f * f / z)
+                if (z < FAR * 0.55f) { // far off, the glows would only pile up into a blot at the vanishing point
+                    lowFill.color = Color.argb((90 * near01).roundToInt(), 255, 170, 80)
+                    lc.drawCircle(lampX, top + lamp * 0.25f, lamp * 2.5f, lowFill)
+                }
+                lowFill.color = LAMP
+                lc.drawRect(lampX - lamp, top, lampX + lamp, top + max(1f, lamp * 0.5f), lowFill)
             }
         }
-        // The name sparkles in under where the star landed.
-        val name = smooth(t, 1.65f, 2.2f)
-        if (name > 0f) {
-            word.textSize = min(w * 0.1f, h * 0.17f)
-            word.textAlign = Paint.Align.CENTER
-            word.letterSpacing = 0.03f
-            word.color = Color.argb((name * 255).roundToInt(), 255, 255, 255)
-            word.setShadowLayer(word.textSize * 0.3f, 0f, 0f, Color.argb((name * 150).roundToInt(), 170, 150, 255))
-            val y = land.y + h * 0.2f
-            c.drawText("DriveSanity", r.centerX(), y, word)
-            word.clearShadowLayer()
-            // A few glints along the name as it appears.
-            val half = word.measureText("DriveSanity") / 2
-            for (k in 0 until 3) {
-                val g = smooth(t, 1.8f + k * 0.12f, 1.95f + k * 0.12f) * (1f - smooth(t, 2.1f + k * 0.12f, 2.4f + k * 0.12f))
-                if (g > 0f) glint(c, r.centerX() - half + half * (0.3f + 0.7f * k), y - word.textSize * (0.75f - 0.2f * k), h * 0.025f, (g * 255).roundToInt())
+        car(lc, t, ::sx, ::sy)
+    }
+
+    /** The city on the horizon: blocks of towers, a few windows lit, sliding slowly by. */
+    private fun skyline(lc: Canvas, w: Float, h: Float, horizon: Float, t: Float) {
+        for (b in TOWERS) {
+            val x = ((b[0] * w - t * 2.2f) % w + w) % w
+            val top = horizon - b[1] * h * 0.2f
+            lowFill.color = TOWER
+            lc.drawRect(x, top, x + b[2] * w * 0.09f, horizon + 1, lowFill)
+            lowFill.color = WINDOW
+            var wy = top + 2
+            var k = 0
+            while (wy < horizon - 1) {
+                if ((k * 7 + (b[0] * 100).toInt()) % 5 == 0) lc.drawRect(x + 1, wy, x + 2, wy + 1, lowFill)
+                wy += 3
+                k++
             }
         }
-        c.restoreToCount(layer)
     }
 
-    /** Where the star is at [s] (0 to 1) along its curve: a quadratic swoop from bottom-left to above the middle. */
-    private fun at(r: RectF, s: Float, out: PointF) {
-        val x0 = r.left - r.width() * 0.05f
-        val y0 = r.top + r.height() * 0.8f
-        val xc = r.left + r.width() * 0.25f
-        val yc = r.top + r.height() * 0.02f
-        val x1 = r.centerX()
-        val y1 = r.top + r.height() * 0.38f
-        val u = 1f - s
-        out.set(u * u * x0 + 2 * u * s * xc + s * s * x1, u * u * y0 + 2 * u * s * yc + s * s * y1)
+    /** A car up ahead in the next lane: a dark shape with two tail lights and a red glow on the road under it. */
+    private fun car(lc: Canvas, t: Float, sx: (Float, Float) -> Float, sy: (Float, Float) -> Float) {
+        val z = 15f - sin(t * 0.7f) * 2f
+        val x = LANE + sin(t * 1.3f) * 0.15f
+        val half = 0.9f
+        lowFill.color = Color.argb(70, 220, 40, 40)
+        lc.drawOval(sx(x - half * 1.6f, z), sy(0f, z) - 1, sx(x + half * 1.6f, z), sy(0f, z) + 2, lowFill)
+        lowFill.color = CAR
+        lc.drawRect(sx(x - half, z), sy(1.3f, z), sx(x + half, z), sy(0.15f, z), lowFill)
+        lowFill.color = TAIL
+        for (s in intArrayOf(-1, 1)) {
+            val tx = sx(x + s * (half - 0.2f), z)
+            lc.drawRect(tx - 1, sy(0.75f, z), tx + 1, sy(0.6f, z) + 1, lowFill)
+        }
     }
 
-    /** A four-pointed glint with a soft round glow. */
-    private fun glint(c: Canvas, x: Float, y: Float, size: Float, alpha: Int) {
-        fill.color = Color.argb(alpha * 70 / 255, 255, 245, 220)
-        c.drawCircle(x, y, size * 0.9f, fill)
-        fill.color = Color.argb(alpha, 255, 255, 255)
+    /** The name, sharp, over the sky, with a thin sodium-orange rule and a blinking line under it. */
+    private fun roadTitle(c: Canvas, r: RectF, t: Float) {
+        val title = smooth(t, 1.0f, 1.5f)
+        if (title <= 0f) return
+        val cx = r.centerX()
+        word.textSize = min(r.width() * 0.085f, r.height() * 0.15f)
+        word.textAlign = Paint.Align.CENTER
+        word.letterSpacing = 0.22f
+        word.clearShadowLayer()
+        word.color = Color.argb((title * 255).roundToInt(), 240, 236, 228)
+        val y = r.top + r.height() * 0.3f
+        c.drawText("DRIVESANITY", cx, y, word)
+        val bar = word.measureText("DRIVESANITY") / 2 * smooth(t, 1.3f, 1.8f)
+        fill.color = Color.argb((title * 230).roundToInt(), 235, 150, 70)
+        c.drawRect(cx - bar, y + word.textSize * 0.22f, cx + bar, y + word.textSize * 0.22f + max(2f, r.height() * 0.006f), fill)
+        if (t > 1.8f && (t * 1.6f) % 1f < 0.68f) {
+            small.textSize = word.textSize * 0.24f
+            small.textAlign = Paint.Align.CENTER
+            small.letterSpacing = 0.35f
+            small.color = Color.argb(220, 210, 204, 196)
+            c.drawText("STARTING UP", cx, y + word.textSize * 0.72f, small)
+        }
+    }
+
+    /** Fills the four-cornered shape (x0, y0) → (x1, y1) → (x2, y2) → (x3, y3). */
+    private fun quad(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) {
         path.reset()
-        path.moveTo(x, y - size)
-        path.quadTo(x, y, x + size * 0.55f, y)
-        path.quadTo(x, y, x, y + size)
-        path.quadTo(x, y, x - size * 0.55f, y)
-        path.quadTo(x, y, x, y - size)
+        path.moveTo(x0, y0)
+        path.lineTo(x1, y1)
+        path.lineTo(x2, y2)
+        path.lineTo(x3, y3)
         path.close()
-        c.drawPath(path, fill)
+        c.drawPath(path, lowFill)
+    }
+
+    /** Pushes every pixel of [b] to [LEVELS] levels per colour through a 4 × 4 ordered dither. */
+    private fun posterize(b: Bitmap, px: IntArray) {
+        val w = b.width
+        val hh = b.height
+        b.getPixels(px, 0, w, 0, 0, w, hh)
+        val step = 255f / (LEVELS - 1)
+        for (y in 0 until hh) {
+            for (x in 0 until w) {
+                val i = y * w + x
+                val v = px[i]
+                val th = (BAYER[(y and 3) * 4 + (x and 3)] + 0.5f) / 16f - 0.5f
+                fun q(ch: Int) = (((ch / step) + th).roundToInt().coerceIn(0, LEVELS - 1) * step).roundToInt()
+                px[i] = Color.rgb(q(Color.red(v)), q(Color.green(v)), q(Color.blue(v)))
+            }
+        }
+        b.setPixels(px, 0, w, 0, 0, w, hh)
     }
 
     private fun scanlines(c: Canvas, r: RectF) {
@@ -359,31 +347,48 @@ class StartupPainter(context: Context) {
         private val BLACK = Color.rgb(4, 5, 6)
         private val HOT = Color.rgb(245, 250, 255)
         private val PHOSPHOR = Color.rgb(20, 26, 32)
-        private val SKY_TOP = Color.rgb(28, 78, 168)
-        private val SKY_MID = Color.rgb(84, 146, 222)
-        private val SKY_LOW = Color.rgb(168, 206, 240)
-        private val BLOCK_HI = Color.rgb(150, 230, 140)
-        private val BLOCK = Color.rgb(60, 170, 70)
-        private val BLOCK_LO = Color.rgb(30, 120, 45)
-        private val NIGHT = Color.rgb(8, 10, 28)
 
-        /** Red to violet, softened a little so it isn't harsh on a dark car screen. */
-        private val RAINBOW = intArrayOf(
-            Color.rgb(240, 84, 84), Color.rgb(246, 150, 70), Color.rgb(246, 214, 92),
-            Color.rgb(110, 200, 120), Color.rgb(90, 150, 240), Color.rgb(160, 110, 230),
-        )
+        // The expressway's colours: night sky, city haze, asphalt, concrete, sodium lamps.
+        private val NIGHT_TOP = Color.rgb(8, 10, 26)
+        private val HAZE = Color.rgb(78, 48, 44)
+        private val HAZE_LOW = Color.rgb(34, 22, 26)
+        private val TOWER = Color.rgb(18, 18, 30)
+        private val WINDOW = Color.rgb(190, 140, 80)
+        private val ROAD_FAR = Color.rgb(20, 20, 26)
+        private val ROAD_NEAR = Color.rgb(44, 40, 42)
+        private val WALL = Color.rgb(74, 66, 60)
+        private val POST = Color.rgb(96, 92, 90)
+        private val LAMP = Color.rgb(255, 196, 110)
+        private val LINE = Color.rgb(196, 190, 176)
+        private val CAR = Color.rgb(12, 12, 16)
+        private val TAIL = Color.rgb(235, 50, 44)
 
-        /** Clouds: where each starts across (0 to 1), how high (0 to 1), and how near (0 far to 1 near). */
-        private val CLOUDS = listOf(
-            floatArrayOf(0.05f, 0.18f, 0.2f), floatArrayOf(0.55f, 0.12f, 0.1f), floatArrayOf(0.3f, 0.82f, 0.9f),
-            floatArrayOf(0.85f, 0.3f, 0.5f), floatArrayOf(0.7f, 0.88f, 0.7f), floatArrayOf(0.15f, 0.62f, 0.4f),
-        )
+        /** How many pixels across the expressway is drawn at before it's blown up. */
+        private const val LOW_W = 200
 
-        /** Background stars, across and down (0 to 1). */
-        private val SPECKS = listOf(
-            floatArrayOf(0.08f, 0.15f), floatArrayOf(0.22f, 0.4f), floatArrayOf(0.35f, 0.1f), floatArrayOf(0.48f, 0.7f),
-            floatArrayOf(0.62f, 0.2f), floatArrayOf(0.72f, 0.55f), floatArrayOf(0.85f, 0.12f), floatArrayOf(0.93f, 0.42f),
-            floatArrayOf(0.15f, 0.85f), floatArrayOf(0.4f, 0.88f), floatArrayOf(0.66f, 0.86f), floatArrayOf(0.9f, 0.78f),
+        /** Levels per colour channel after the dither. */
+        private const val LEVELS = 6
+
+        private const val SPEED = 34f
+        private const val EYE = 1.3f
+        private const val WALL_H = 0.9f
+        private const val FAR = 90f
+        private const val ROAD = 5.6f
+        private const val LANE = 3.6f
+        private const val LAMP_GAP = 16f
+        private const val LAMP_H = 5.5f
+        private const val DASH_GAP = 9f
+        private const val DASH_LEN = 3.2f
+
+        private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+
+        /** Towers on the horizon: across (0 to 1), height (0 to 1), width (0 to 1). */
+        private val TOWERS = listOf(
+            floatArrayOf(0.02f, 0.35f, 0.6f), floatArrayOf(0.09f, 0.7f, 0.4f), floatArrayOf(0.14f, 0.45f, 0.8f),
+            floatArrayOf(0.23f, 0.9f, 0.35f), floatArrayOf(0.29f, 0.5f, 0.7f), floatArrayOf(0.38f, 0.3f, 0.9f),
+            floatArrayOf(0.47f, 0.62f, 0.45f), floatArrayOf(0.55f, 1f, 0.3f), floatArrayOf(0.6f, 0.4f, 0.8f),
+            floatArrayOf(0.69f, 0.75f, 0.5f), floatArrayOf(0.77f, 0.38f, 0.7f), floatArrayOf(0.84f, 0.85f, 0.4f),
+            floatArrayOf(0.9f, 0.5f, 0.6f), floatArrayOf(0.96f, 0.3f, 0.5f),
         )
 
         private fun smooth(t: Float, a: Float, b: Float): Float {

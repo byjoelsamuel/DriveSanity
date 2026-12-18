@@ -167,7 +167,15 @@ object Prefs {
     /** Which startup animation plays. TV unless the owner picks another. */
     fun startupLook(ctx: Context): StartupLook = look ?: run {
         val saved = prefs(ctx).getString("startup_look", null)
-        (StartupLook.entries.firstOrNull { it.name == saved } ?: StartupLook.TV).also { look = it }
+        // "DESKTOP" was the look Expressway replaced; anyone who picked it gets its successor.
+        val name = if (saved == "DESKTOP") StartupLook.EXPRESSWAY.name else saved
+        (StartupLook.entries.firstOrNull { it.name == name } ?: StartupLook.TV).also { look = it }
+    }
+
+    /** For tests: stores [name] as the saved look, as an older version might have, and forgets the remembered one. */
+    internal fun saveRawStartupLookForTest(ctx: Context, name: String) {
+        look = null
+        prefs(ctx).edit(commit = true) { putString("startup_look", name) }
     }
 
     fun setStartupLook(ctx: Context, v: StartupLook) {
