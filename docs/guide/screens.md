@@ -40,13 +40,28 @@ wide bar, then engine load, intake air temperature and fuel level. Everything on
 Everything is sized from the space it's given, so it fills any shape of screen. The numbers meant for
 restyling it are together at the top of `GaugesPainter.kt`.
 
-**Clock**: the time and date on the left, the weather where you are in the middle (now, today's high and
-low, and the hours ahead), and the oil, coolant, intake and outside temperatures on the right. Each hour
-shows its sky as a small drawing rather than a word, so the columns stay apart however narrow the screen is,
-and as many hours are shown as fit. In the weather's bottom-right corner an ASCII cat sits washing its tail;
-**Settings → Car screens → Clock screen cat** moves it at 14, 30 or 60 frames a second, or turns it off. Oil and
-outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46); otherwise
-they show a dash. The weather is from [Open-Meteo](https://open-meteo.com), which needs no account: the app
+**Clock**: the oil, intake and outside temperatures in a slim strip across the top, each a number and a bar of
+ticks. Oil and outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46);
+otherwise they show a dash. Under the strip, the clock is on the left and the weather where you are on the right
+(stacked on a tall screen).
+
+The clock shows the date in small capitals and the time large in the thin weight of Chakra Petch, as 08:05 or
+8:05 PM depending on how the phone is set. A row of twelve ticks under it fills through the minute.
+
+The cards are tinted glass over a background coloured by the weather, as two soft pools of colour. One is for
+how warm it is: blue-grey when it's freezing, muted green around 15 °C, dusty sand from 30 °C. The other is for
+the sky: the same colour when it's clear, greyer as the cloud thickens, slate for rain, pale for snow and
+violet-grey for a storm. Without a forecast, the car's outside temperature sets the colour.
+
+The weather card works like a roadside flip billboard: its upright slats turn, one just after the next, to
+change the picture every 12 seconds. It shows three pictures in turn: the weather now (temperature, sky,
+today's high and low), the hours ahead (their temperatures as a dotted hill, then a column per hour with the
+hour, the sky and the temperature), and today in large type. The shading is dithered into dots in a 4 × 4
+pattern, so it looks printed, while the text on top stays sharp. The sky is a 16 × 16 pixel picture rather
+than a word, so the hour columns stay apart however narrow the screen is. Until the first forecast arrives,
+the card doesn't flip and says it's loading.
+
+The weather is from [Open-Meteo](https://open-meteo.com), which needs no account: the app
 sends your position rounded to two decimal places (about 1 km) at most every 15 minutes while the Clock
 screen is showing, and shows "Needs an internet connection" when it can't reach it.
 

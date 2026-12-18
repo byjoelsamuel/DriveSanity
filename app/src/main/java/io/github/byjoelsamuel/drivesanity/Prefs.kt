@@ -60,26 +60,6 @@ object Prefs {
         val next get() = entries[(ordinal + 1) % entries.size]
     }
 
-    /** How often the ASCII cat on the Clock screen is redrawn, or OFF for no cat. */
-    enum class CatFps(val title: String, val fps: Int) {
-        OFF("Off", 0),
-        SLOW("14 fps", 14),
-        SMOOTH("30 fps", 30),
-        FAST("60 fps", 60),
-    }
-
-    @Volatile private var cat: CatFps? = null
-
-    fun catFps(ctx: Context): CatFps = cat ?: run {
-        val saved = prefs(ctx).getString("cat_fps", null)
-        (CatFps.entries.firstOrNull { it.name == saved } ?: CatFps.SLOW).also { cat = it }
-    }
-
-    fun setCatFps(ctx: Context, v: CatFps) {
-        cat = v
-        prefs(ctx).edit { putString("cat_fps", v.name) }
-    }
-
     @Volatile private var lyrics: Boolean? = null
 
     /** Whether the Music screen shows the song's lyrics beside the cover. */
