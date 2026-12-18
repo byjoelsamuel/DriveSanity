@@ -697,8 +697,7 @@ private fun StartupPage(draft: SettingsDraft, actions: PhoneActions) {
                 Text(
                     when (v.look) {
                         StartupLook.TV -> "An old TV switching on: a bright line opens into a glowing picture and the name flickers in."
-                        StartupLook.DESKTOP -> "A late-90s computer starting up: clouds drifting across a blue sky, the name, and blocks sliding along a bar."
-                        StartupLook.STAR -> "A star streaks across the night sky trailing a rainbow, bursts, and the name sparkles in."
+                        StartupLook.EXPRESSWAY -> "A late-night elevated expressway, blocky and grainy like an early 3D game: orange lamps rushing past, tail lights ahead, the city on the horizon, then the name."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ui.dim,

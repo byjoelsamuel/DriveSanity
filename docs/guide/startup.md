@@ -1,17 +1,16 @@
 # Startup animation and sound
 
 The app opens with a short animation. It plays on the phone, and in the car when Android Auto
-connects. Tap to skip, or turn it off in Settings → Startup. Pick one of three styles there:
+connects. Tap to skip, or turn it off in Settings → Startup. Pick one of two styles there:
 
 - **TV** (the default): a soft old-TV power-on. A glowing line swells until light fills the
   screen and the name fades in.
-- **Desktop**: a late-90s computer starting up. Clouds drift across a blue sky, the name sits
-  in the middle, and three green blocks slide along a bar under it.
-- **Star**: a star streaks across the night sky trailing a rainbow, bursts where it lands, and
-  the name sparkles in under it.
+- **Expressway**: a late-night elevated highway, drawn small, blocky and grainy like an early 3D
+  game. Orange street lamps rush past overhead, a car's tail lights glow in the next lane, the
+  city glows on the horizon, and the name comes up over the sky with a blinking "STARTING UP".
 
-Desktop and Star are drawn for this app in the spirit of those old start screens; they don't
-use any company's logo, sound or slogan.
+Expressway is an original scene made for this app. It isn't copied from any game, and it uses no
+other company's logo, art or sound. If you had the old Desktop look picked, you now get Expressway.
 
 A sound plays with it: by default a recording of a Japanese Toyota ETC card reader switching
 on, like the reader at a toll gate. Choose Off, **Reader**, Chime, **Sparkle**, Voice or
@@ -20,7 +19,6 @@ directions, so it doesn't talk over them (this needs notification access, the sa
 
 - **Reader** is "JDM Toyota ETC card reader turning on" by qopsinonstudios, from Freesound.
 - The chime is a short rising sound I made for the app.
-- **Sparkle** is a quick run of bell notes with a shimmer on top, made for the app to go with
-  the Star animation.
+- **Sparkle** is a quick run of bell notes with a shimmer on top, made for the app.
 - The voice is your phone's own Japanese text-to-speech saying "ETC card inserted" after the
   chime. If none is installed you get just the chime.
