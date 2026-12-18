@@ -260,8 +260,35 @@ private fun Home(
             }
         }
 
-        SettingsGroup("Car and sensors") {
-            SettingsRow(SettingsIcon.CAR, "My car", "Gear logic and redline", Ui.accent) { open(Page.CAR) }
+        SettingsGroup("Everyday") {
+            SettingsRow(SettingsIcon.SCREEN, "Car screens", v.layout.title, Ui.accent) { open(Page.SCREENS) }
+            RowDivider()
+            SettingsRow(SettingsIcon.UNITS, "Units", if (v.units == Units.MPH) "MPH · °F · mi" else "km/h · °C · km", Ui.sand) { open(Page.UNITS) }
+            RowDivider()
+            SettingsRow(SettingsIcon.BELL, "Alerts and shift light", if (v.alerts) "On" else "Off", Ui.clay) { open(Page.ALERTS) }
+            RowDivider()
+            SettingsRow(
+                SettingsIcon.MAP, "Google Maps directions",
+                when {
+                    !v.googleDirections -> "Off"
+                    !access -> "Needs notification access"
+                    GoogleNav.current() != null -> "Showing Google Maps' next turn"
+                    else -> "On, waiting for Google Maps navigation"
+                },
+                Ui.good,
+            ) { open(Page.NAVIGATION) }
+            RowDivider()
+            SettingsRow(
+                SettingsIcon.MUSIC, "Music",
+                if (access) "Notification access on" else "Needs notification access",
+                Ui.accent, if (access) Ui.good else Ui.sand,
+            ) { open(Page.MUSIC) }
+        }
+
+        SettingsGroup("Setting up") {
+            SettingsRow(SettingsIcon.WHEEL, "Android Auto", "Installing for the car", Ui.accent) { open(Page.AUTO) }
+            RowDivider()
+            SettingsRow(SettingsIcon.PLUG, "OBD2 adapter", obdShort(obdName), Ui.accent, if (link == Obd.Link.LIVE) Ui.good else Ui.dim) { open(Page.ADAPTER) }
             RowDivider()
             SettingsRow(
                 SettingsIcon.CALIBRATE, "Calibration",
@@ -269,12 +296,16 @@ private fun Home(
                 Ui.good, if (s.calibrated || s.calibrating) Ui.dim else Ui.sand,
             ) { open(Page.CALIBRATION) }
             RowDivider()
-            SettingsRow(SettingsIcon.UNITS, "Units", if (v.units == Units.MPH) "MPH · °F · mi" else "km/h · °C · km", Ui.sand) { open(Page.UNITS) }
+            SettingsRow(SettingsIcon.CAR, "My car", "Gear logic and redline", Ui.accent) { open(Page.CAR) }
+            RowDivider()
+            SettingsRow(
+                SettingsIcon.PHONE, "Phone check",
+                if (toFix == 0) "All good" else "$toFix to fix",
+                Ui.accent, if (toFix == 0) Ui.good else Ui.sand,
+            ) { open(Page.PHONE_CHECK) }
         }
 
-        SettingsGroup("Connection") {
-            SettingsRow(SettingsIcon.PLUG, "OBD2 adapter", obdShort(obdName), Ui.accent, if (link == Obd.Link.LIVE) Ui.good else Ui.dim) { open(Page.ADAPTER) }
-            RowDivider()
+        SettingsGroup("Car health") {
             SettingsRow(
                 SettingsIcon.CODES, "Fault codes",
                 when {
@@ -296,49 +327,18 @@ private fun Home(
                 if (v.letCarSleep) "Car sleeps when off" else "Car stays awake",
                 Ui.good,
             ) { open(Page.BATTERY) }
-            RowDivider()
-            SettingsRow(
-                SettingsIcon.PHONE, "Phone check",
-                if (toFix == 0) "All good" else "$toFix to fix",
-                Ui.accent, if (toFix == 0) Ui.good else Ui.sand,
-            ) { open(Page.PHONE_CHECK) }
         }
 
-        SettingsGroup("On the car screen") {
-            SettingsRow(SettingsIcon.SCREEN, "Car screens", v.layout.title, Ui.accent) { open(Page.SCREENS) }
-            RowDivider()
-            SettingsRow(
-                SettingsIcon.MAP, "Google Maps directions",
-                when {
-                    !v.googleDirections -> "Off"
-                    !access -> "Needs notification access"
-                    GoogleNav.current() != null -> "Showing Google Maps' next turn"
-                    else -> "On, waiting for Google Maps navigation"
-                },
-                Ui.good,
-            ) { open(Page.NAVIGATION) }
-            RowDivider()
-            SettingsRow(SettingsIcon.BELL, "Alerts and shift light", if (v.alerts) "On" else "Off", Ui.clay) { open(Page.ALERTS) }
-            RowDivider()
+        SettingsGroup("Extras") {
             SettingsRow(
                 SettingsIcon.SOUND, "Startup",
                 (if (v.startupAnim) v.look.title else "Animation off") + " · " + v.sound.title,
                 Ui.sand,
             ) { open(Page.STARTUP) }
             RowDivider()
-            SettingsRow(
-                SettingsIcon.MUSIC, "Music",
-                if (access) "Notification access on" else "Needs notification access",
-                Ui.accent, if (access) Ui.good else Ui.sand,
-            ) { open(Page.MUSIC) }
-        }
-
-        SettingsGroup("More") {
-            SettingsRow(SettingsIcon.STORAGE, "Storage and data", "Trips, recordings and the map cache", Ui.accent) { open(Page.STORAGE) }
-            RowDivider()
             SettingsRow(SettingsIcon.FLASK, "Demo and recordings", if (s.demo) "Demo is playing" else "Try the app without a car", Ui.sand, if (s.demo) Ui.good else Ui.dim) { open(Page.DEMO) }
             RowDivider()
-            SettingsRow(SettingsIcon.WHEEL, "Android Auto", "Installing for the car", Ui.accent) { open(Page.AUTO) }
+            SettingsRow(SettingsIcon.STORAGE, "Storage and data", "Trips, recordings and the map cache", Ui.accent) { open(Page.STORAGE) }
             RowDivider()
             val update = Updater.status as? Updater.Status.Available
             SettingsRow(
@@ -609,7 +609,7 @@ private fun BatteryPage(draft: SettingsDraft) {
 private fun ScreensPage(draft: SettingsDraft) {
     val layout = draft.values.layout
     SettingsGroup(footer = "What Android Auto shows. The phone app keeps its own layout. In the car, the \"Screens\" button on the top row lists them.") {
-        Prefs.Layout.entries.forEachIndexed { i, l ->
+        Prefs.Layout.byUse.forEachIndexed { i, l ->
             if (i > 0) RowDivider()
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
         }
@@ -640,7 +640,7 @@ internal fun layoutNote(l: Prefs.Layout) = when (l) {
     Prefs.Layout.MAP -> "A live map across the screen, with revs and gear in one corner, speed in the other, and the next turn on the right."
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
-    Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. The countdown is on the 0–60 tab."
+    Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. For parked set-up and a closed road; the countdown switch is on Home under 0–60 timer."
     Prefs.Layout.MUSIC -> "The cover's colours as a soft backdrop, the song, and a waveform of how far through you are."
     Prefs.Layout.CLOCK -> "The oil, intake and outside temperatures across the top; under them the time, and the weather where you are on a flip board that turns between now, the hours ahead and today. The background takes its colour from the weather. The weather needs an internet connection."
 }

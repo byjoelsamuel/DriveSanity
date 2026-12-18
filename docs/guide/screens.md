@@ -1,13 +1,20 @@
 # The screens
 
-The phone app has four tabs: **Home**, **0–60**, **Trips**
-(your recordings) and **Settings**, a list of grouped pages like a phone's own settings app: car and sensors, connection, the car screens, and more. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. At the top it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's side panel does the same). Above it, one strip shows the GPS, the OBD2 adapter and whether the phone is calibrated; press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, and the record button.
+The phone app has three tabs: **Home**, **Trips** (your recordings) and **Settings**. Settings is a list of
+grouped pages like a phone's own settings app, ordered by how often you'd open them: **Everyday** (car screens,
+units, alerts, Google Maps directions, music), **Setting up** (Android Auto, the OBD2 adapter, calibration, your
+car, the phone check), **Car health** (fault codes, battery) and **Extras** (startup, demo, storage, about). What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. Until it's all done (or you tap **Hide**), it opens with a **Getting started** card:
+set the app up for Android Auto, calibrate it in the mount, and connect an OBD2 adapter if you have one. Each step
+has its own button and ticks itself off when it's done, and **Try a Demo Drive** runs the app with no car. Under
+that it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's side panel does the same). Above it, one strip shows the GPS, the OBD2 adapter and whether the phone is calibrated; press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, the **0–60 timer** (tap **Open the Timer**), and the record button.
 
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
 The car shows one of seven
-dashboards. Pick it in Settings → Car screens, or in the list of screens down the side of the car screen. The car's list leaves out 0–60, which is set up on the phone: pick 0–60 on the phone and the car lists it
-while it's showing.
+dashboards. Pick it in Settings → Car screens, or in the list of screens down the side of the car screen. Both lists
+put the screens for driving first (Gauges, Map, Music, Clock), then Retro, then the ones for when you're parked
+(OBD2, 0–60), which say so. The car's list leaves out 0–60, which is set up on the phone: pick 0–60 on the phone
+and the car lists it while it's showing.
 
 **The side panel.** Every car screen has a list of the screens down one side; press one to switch. Android Auto
 always shows a panel like this for the kind of app DriveSanity registers as, which is what lets Google Maps keep

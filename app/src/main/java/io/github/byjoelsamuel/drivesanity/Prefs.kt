@@ -57,7 +57,12 @@ object Prefs {
         MUSIC("Music"),
         CLOCK("Clock");
 
-        val next get() = entries[(ordinal + 1) % entries.size]
+        val next get() = byUse[(byUse.indexOf(this) + 1) % byUse.size]
+
+        companion object {
+            /** The order screens are listed in, on the car and the phone: the ones for driving first, then the parked ones. */
+            val byUse = listOf(GAUGES, MAP, MUSIC, CLOCK, RETRO, DIAG, LAUNCH)
+        }
     }
 
     @Volatile private var lyrics: Boolean? = null
@@ -125,6 +130,11 @@ object Prefs {
     fun shareConfig(ctx: Context): String? = prefs(ctx).getString("share_config", null)
 
     fun setShareConfig(ctx: Context, encoded: String) = prefs(ctx).edit { putString("share_config", encoded) }
+
+    /** Whether the Getting started card on Home has been hidden, before or after all its steps are done. */
+    fun guideHidden(ctx: Context): Boolean = prefs(ctx).getBoolean("guide_hidden", false)
+
+    fun setGuideHidden(ctx: Context, hidden: Boolean) = prefs(ctx).edit { putBoolean("guide_hidden", hidden) }
 
     /** Whether the 0–60 screen gives a 3, 2, 1 before a run (it's off unless you turn it on). */
     fun launchCountdown(ctx: Context): Boolean = prefs(ctx).getBoolean("launch_countdown", false)

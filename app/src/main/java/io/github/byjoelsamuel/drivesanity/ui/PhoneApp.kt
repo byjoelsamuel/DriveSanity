@@ -63,7 +63,8 @@ interface PhoneActions {
 }
 
 /**
- * The phone app: four tabs, Drive, 0–60, Trips and Settings. Separate from the car screen, which keeps
+ * The phone app: three tabs, Home, Trips and Settings. The 0–60 timer opens from a card on Home, since it's only
+ * for a closed road or a track and doesn't need a tab of its own. Separate from the car screen, which keeps
  * its own dashboards. The live numbers refresh ten times a second. The power-on animation plays
  * over it once when the app opens.
  */
@@ -71,6 +72,7 @@ interface PhoneActions {
 fun PhoneApp(actions: PhoneActions, startTab: Int = 0) {
     val ctx = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
+    var timerOpen by rememberSaveable { mutableStateOf(false) }
     var introDone by rememberSaveable { mutableStateOf(!Prefs.startupAnim(ctx)) }
     // Kept here, not inside Settings, so a change you haven't applied survives a visit to another tab.
     val settings = remember { SettingsDraft(ctx) }
@@ -96,18 +98,25 @@ fun PhoneApp(actions: PhoneActions, startTab: Int = 0) {
             containerColor = Ui.bg,
             bottomBar = {
                 TabBar(
-                    listOf("Home" to TabIcon.DRIVE, "0–60" to TabIcon.LAUNCH, "Trips" to TabIcon.TRIPS, "Settings" to TabIcon.SETUP),
+                    listOf("Home" to TabIcon.DRIVE, "Trips" to TabIcon.TRIPS, "Settings" to TabIcon.SETUP),
                     selected = tab,
-                    onSelect = { tab = it },
+                    onSelect = {
+                        // The Home tab always brings back Home itself, even if the timer was left open.
+                        if (it == 0) timerOpen = false
+                        tab = it
+                    },
                 )
             },
         ) { pad ->
             Box(Modifier.fillMaxSize().padding(pad)) {
                 Crossfade(targetState = tab, animationSpec = tween(180), label = "tab") { t ->
                     when (t) {
-                        0 -> DriveTab(s, units, tick, actions, openSetup = { tab = 3 }, recordings = recordings, openTrips = { tab = 2 })
-                        1 -> LaunchTab(s, units)
-                        2 -> TripsTab(units, recordings, tick, actions)
+                        0 -> if (timerOpen) {
+                            LaunchTab(s, units, onBack = { timerOpen = false })
+                        } else {
+                            DriveTab(s, units, tick, actions, openSetup = { tab = 2 }, recordings = recordings, openTrips = { tab = 1 }, openTimer = { timerOpen = true })
+                        }
+                        1 -> TripsTab(units, recordings, tick, actions)
                         else -> SettingsTab(s, settings, Prefs.obdDevice(ctx)?.name, tick, actions)
                     }
                 }

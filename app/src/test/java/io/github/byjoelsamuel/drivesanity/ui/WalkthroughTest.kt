@@ -63,6 +63,7 @@ class WalkthroughTest {
         Prefs.setStartupAnim(ctx, false)
         Prefs.setStartupSound(ctx, StartupSoundMode.OFF)
         Prefs.setAutoUpdateCheck(ctx, false)
+        Prefs.setGuideHidden(ctx, false)
         MediaWatcher.holdForTest = true
         MediaWatcher.access = true
         MediaWatcher.now = song()
@@ -158,7 +159,10 @@ class WalkthroughTest {
         shot("phone-2-drive-demo")
         shot("phone-2-drive-demo-full", 2300)
 
-        rule.onNodeWithTag("tab:0–60").performClick()
+        // Three tabs; the 0–60 timer opens from its card on Home.
+        rule.onNodeWithTag("tab:0–60").assertDoesNotExist()
+        rule.onNodeWithText("Open the Timer").performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(300)
         shot("phone-3-launch")
         // The 0–60 result can be turned into a picture.
         rule.onNodeWithText("Make a Picture").performClick()
@@ -238,17 +242,29 @@ class WalkthroughTest {
         // The empty state offers one way to do each thing, not two: Calibrate once, and no dead "– km/h".
         rule.onAllNodesWithText("Calibrate").assertCountEquals(1)
         rule.onNodeWithText("Not calibrated").assertDoesNotExist()
+        // A test build can't tell how it was installed, so the Android Auto step counts as done.
+        rule.onNodeWithText("Getting started · 1 of 3 done").assertExists()
         rule.onNodeWithText("Allow Location").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Not connected").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Start Recording").performClick()
         rule.mainClock.advanceTimeBy(300)
         org.junit.Assert.assertEquals(listOf("calibrate", "navigate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
+        // The card's own adapter button, and putting the card away for good.
+        asked.clear()
+        rule.onAllNodesWithText("Connect Adapter").onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        org.junit.Assert.assertEquals(listOf("pickObd"), asked)
+        rule.onNodeWithText("Hide").performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(300)
+        rule.onNodeWithText("Getting started", substring = true).assertDoesNotExist()
+        org.junit.Assert.assertTrue(Prefs.guideHidden(ctx))
         rule.onNodeWithTag("tab:Settings").performClick()
         rule.mainClock.advanceTimeBy(600)
-        rule.onNodeWithText("Car and sensors", ignoreCase = true).assertExists()
+        rule.onNodeWithText("Everyday", ignoreCase = true).assertExists()
 
-        // 0–60: the countdown switch brings up the Start button, and both buttons press.
-        rule.onNodeWithTag("tab:0–60").performClick()
+        // 0–60, from its card on Home: the countdown switch brings up the Start button, and both buttons press.
+        rule.onNodeWithTag("tab:Home").performClick()
+        rule.mainClock.advanceTimeBy(300)
+        rule.onNodeWithText("Open the Timer").performSemanticsAction(SemanticsActions.OnClick)
         rule.mainClock.advanceTimeBy(600)
         rule.onNodeWithText("Countdown before a run").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)

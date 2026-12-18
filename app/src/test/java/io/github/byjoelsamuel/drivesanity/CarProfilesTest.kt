@@ -57,9 +57,11 @@ class CarProfilesTest {
     @Test
     fun `the screen switcher goes round all seven screens`() {
         assertEquals(7, Prefs.Layout.entries.size)
+        // In the order they're listed: driving screens first, the parked ones last, then round again.
+        assertEquals(Prefs.Layout.MAP, Prefs.Layout.GAUGES.next)
+        assertEquals(Prefs.Layout.RETRO, Prefs.Layout.CLOCK.next)
         assertEquals(Prefs.Layout.LAUNCH, Prefs.Layout.DIAG.next)
-        assertEquals(Prefs.Layout.MUSIC, Prefs.Layout.LAUNCH.next)
-        assertEquals(Prefs.Layout.CLOCK, Prefs.Layout.MUSIC.next)
-        assertEquals(Prefs.Layout.GAUGES, Prefs.Layout.CLOCK.next)
+        assertEquals(Prefs.Layout.GAUGES, Prefs.Layout.LAUNCH.next)
+        assertEquals(Prefs.Layout.entries.toSet(), Prefs.Layout.byUse.toSet())
     }
 }
