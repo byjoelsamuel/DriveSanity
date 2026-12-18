@@ -22,9 +22,12 @@ enum class Block(val genre: Genre, val label: String) {
 
     DISTANCE(Genre.TRIP, "Distance"),
     TIME(Genre.TRIP, "Time"),
+    START_TIME(Genre.TRIP, "Start time"),
+    END_TIME(Genre.TRIP, "Finish time"),
     DRIVES(Genre.TRIP, "Drives"),
 
     PATH(Genre.ROUTE, "Path"),
+    MAP(Genre.ROUTE, "Map"),
 
     TOP_SPEED(Genre.SPEED, "Top speed"),
     AVG_SPEED(Genre.SPEED, "Average"),
@@ -41,6 +44,9 @@ enum class Block(val genre: Genre, val label: String) {
 
     companion object {
         fun of(genre: Genre) = entries.filter { it.genre == genre }
+
+        /** Blocks added after pictures were first saved: a saved picture from before them gets them switched on. */
+        internal val ADDED_LATER = setOf(START_TIME, END_TIME, MAP)
     }
 }
 
@@ -59,16 +65,21 @@ data class ShareConfig(
 
     fun withGenre(genre: Genre, on: Boolean) = copy(blocks = if (on) blocks + Block.of(genre) else blocks - Block.of(genre).toSet())
 
-    /** For keeping between visits: "BLOCK,BLOCK;dim;PANEL;PLACE". */
-    fun encode(): String = "${blocks.joinToString(",") { it.name }};$dim;${panel.name};${place.name}"
+    /**
+     * For keeping between visits: "BLOCK,BLOCK;dim;PANEL;PLACE;KNOWN,KNOWN", where the last part is every block
+     * there was when it was saved, so blocks added since come in switched on rather than missing.
+     */
+    fun encode(): String = "${blocks.joinToString(",") { it.name }};$dim;${panel.name};${place.name};${Block.entries.joinToString(",") { it.name }}"
 
     companion object {
         fun decode(s: String?): ShareConfig {
             val p = s?.split(';') ?: return ShareConfig()
             if (p.size < 4) return ShareConfig()
+            fun names(s: String) = s.split(',').mapNotNull { n -> Block.entries.firstOrNull { it.name == n } }.toSet()
+            val known = if (p.size >= 5) names(p[4]) else Block.entries.toSet() - Block.ADDED_LATER
             return runCatching {
                 ShareConfig(
-                    blocks = p[0].split(',').mapNotNull { n -> Block.entries.firstOrNull { it.name == n } }.toSet(),
+                    blocks = names(p[0]) + (Block.entries.toSet() - known),
                     dim = p[1].toFloat().coerceIn(0f, 0.9f),
                     panel = PanelStyle.valueOf(p[2]),
                     place = Place.valueOf(p[3]),
@@ -86,6 +97,9 @@ class CardData(
     val units: Units,
     val distanceM: Double? = null,
     val durationS: Double? = null,
+    /** When the drive started and finished, as clock times ("7:42 AM"). */
+    val startText: String? = null,
+    val endText: String? = null,
     val drives: Int? = null,
     val topKmh: Float? = null,
     val avgKmh: Float? = null,
@@ -104,8 +118,11 @@ class CardData(
         Block.TITLE, Block.CAR, Block.DATE -> true
         Block.DISTANCE -> distanceM != null
         Block.TIME -> durationS != null
+        Block.START_TIME -> startText != null
+        Block.END_TIME -> endText != null
         Block.DRIVES -> drives != null
         Block.PATH -> path.size > 1 || pathHidden
+        Block.MAP -> path.size > 1
         Block.TOP_SPEED -> topKmh != null && topKmh > 0f
         Block.AVG_SPEED -> avgKmh != null && avgKmh > 0f
         Block.BRAKING -> brakeG != null
@@ -117,11 +134,20 @@ class CardData(
     }
 
     companion object {
-        fun ofSession(session: Session, title: String, whenText: String, car: String, units: Units, hideEnds: Boolean): CardData {
+        fun ofSession(
+            session: Session,
+            title: String,
+            whenText: String,
+            car: String,
+            units: Units,
+            hideEnds: Boolean,
+            startText: String? = null,
+            endText: String? = null,
+        ): CardData {
             val path = if (hideEnds) session.trimmedPath(ShareCard.HIDE_ENDS_M) else session.path
             return CardData(
                 title = title, whenText = whenText, car = car, units = units,
-                distanceM = session.distanceM, durationS = session.durationS,
+                distanceM = session.distanceM, durationS = session.durationS, startText = startText, endText = endText,
                 topKmh = session.topKmh, avgKmh = session.avgMovingKmh, maxRpm = session.maxRpm,
                 brakeG = session.peakBrakeG, accelG = session.peakAccelG, latG = session.peakLatG,
                 path = path, pathHidden = hideEnds && path.size < 2 && session.path.size > 1,
