@@ -6,10 +6,9 @@ weather for the Clock screen from Open-Meteo (with the position rounded to about
 they're switched on (the song's title, artist, album and length), and release notes and
 updates from GitHub.
 
-The one exception is voice search. Pressing the microphone on the car's Map screen, or **Speak** in "Where to?"
-on the phone, records you and hands that recording to whatever speech recogniser your phone uses, which on most
-phones is Google's and sends the audio to Google. The app records only while that screen is open, and never in
-the background. Typing the address instead avoids this entirely.
+The one exception is voice search. Pressing **Speak** in "Where to?" on the phone records you and hands that recording to whatever speech recogniser your phone uses, which on most
+phones is Google's and sends the audio to Google. The phone's own speech screen does the recording, and only while it's open; the app itself has no microphone
+permission. Typing the address instead avoids this entirely.
 
 ## Reporting a problem
 

@@ -19,7 +19,8 @@ import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Template
-import androidx.car.app.navigation.model.NavigationTemplate
+import androidx.car.app.navigation.model.MapController
+import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -38,7 +39,11 @@ import io.github.byjoelsamuel.drivesanity.track.Launch
 
 /**
  * The car screen: the same dashboard as the phone, drawn onto the surface Android Auto gives
- * navigation apps, with record and Screens buttons at the top.
+ * map-drawing apps, with the list of screens in a panel beside it and a record button at the top.
+ *
+ * It's a map-with-content screen rather than a navigation screen, so Android Auto doesn't treat
+ * DriveSanity as a navigation app: opening it no longer ends Google Maps' route. The panel is what
+ * that costs; Android Auto always shows one on this kind of screen.
  */
 class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     private val painter = DashPainter(carContext)
@@ -52,6 +57,9 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     private val intro = StartupPainter(carContext)
     private var introStartMs: Long? = null
     private var introPlayed = false
+
+    /** The screens listed in the panel. Kept the same while the car is connected, so switching is a refresh, not a new step. */
+    private var rows = ScreenList.shown(Prefs.layout(carContext))
 
     private val tick = object : Runnable {
         override fun run() {
@@ -86,13 +94,16 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     } catch (e: Exception) {
         // If the full set of buttons can't be built, still show a working screen with the one that matters.
         CarHealth.error(carContext, "car buttons", e)
-        NavigationTemplate.Builder()
-            .setActionStrip(
-                ActionStrip.Builder()
-                    .addAction(screensAction())
-                    .build(),
-            )
-            .build()
+        MapWithContentTemplate.Builder().setContentTemplate(panel(Prefs.layout(carContext))).build()
+    }
+
+    /** The panel beside the dashboard: every screen, the current one picked. Choosing one switches to it. */
+    private fun panel(now: Prefs.Layout): Template {
+        if (now !in rows) rows = ScreenList.shown(now)
+        return ScreenList.panel(rows, now) { picked ->
+            Prefs.setLayout(carContext, picked)
+            invalidate()
+        }
     }
 
     private fun buildTemplate(): Template {
@@ -102,13 +113,11 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         shownPlaying = MediaWatcher.now?.playing
         val onDiag = now == Prefs.Layout.DIAG
         val onLaunch = now == Prefs.Layout.LAUNCH
-        val onMap = now == Prefs.Layout.MAP
         val onMusic = now == Prefs.Layout.MUSIC
         val countdown = Prefs.launchCountdown(carContext)
         // Icons where an icon says it plainly, so Android Auto draws small round buttons instead of wide pills.
         // Words stay only where an icon would be a guess: reading fault codes, and the 0–60 run.
         val first: Action? = when {
-            onMap -> iconAction(R.drawable.ic_search) { screenManager.push(SearchScreen(carContext)) }
             onMusic -> iconAction(R.drawable.ic_lyrics) {
                 Prefs.setLyrics(carContext, !Prefs.lyrics(carContext))
                 invalidate()
@@ -135,24 +144,17 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
             CarToast.makeText(carContext, DriveEngine.status, CarToast.LENGTH_SHORT).show()
             invalidate()
         }
-        // Every screen in one list, instead of stepping through them one at a time.
-        val layout = screensAction()
         val mapStrip = mapActionStrip(now)
-        val mic = if (onMap && VoiceScreen.supported(carContext)) {
-            iconAction(R.drawable.ic_mic) { screenManager.push(VoiceScreen(carContext)) }
-        } else {
-            null
-        }
-        val strip = ActionStrip.Builder().apply { mic?.let { addAction(it) }; first?.let { addAction(it) } }
-            .addAction(record).addAction(layout).build()
-        // A car whose screen won't take the side buttons still gets the ones at the top.
+        val strip = ActionStrip.Builder().apply { first?.let { addAction(it) } }.addAction(record).build()
+        val template = MapWithContentTemplate.Builder().setContentTemplate(panel(now)).setActionStrip(strip)
+        // A car whose screen won't take the corner buttons still gets the ones at the top.
         if (mapStrip != null) {
             try {
-                return NavigationTemplate.Builder().setActionStrip(strip).setMapActionStrip(mapStrip).build()
+                return template.setMapController(MapController.Builder().setMapActionStrip(mapStrip).build()).build()
             } catch (_: IllegalArgumentException) {
             }
         }
-        return NavigationTemplate.Builder().setActionStrip(strip).build()
+        return template.build()
     }
 
     /** An icon-only button; Android Auto draws it as a small round button. */
@@ -161,12 +163,10 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         return Action.Builder().setIcon(icon).setOnClickListener { press() }.build()
     }
 
-    private fun screensAction() = iconAction(R.drawable.ic_screens) { screenManager.push(ScreenPickerScreen(carContext)) }
-
     /**
-     * The icon buttons over the map, which a knob can press: search on the map, and the music controls on the
-     * Music screen, or on the map while something is playing. They are Android Auto's own and appear at the
-     * corner when the knob is turned or the screen touched.
+     * The icon buttons over the dashboard, which a knob can press: the music controls on the Music screen, or on
+     * the map while something is playing. They are Android Auto's own and appear at the corner when the knob is
+     * turned or the screen touched.
      */
     private fun mapActionStrip(now: Prefs.Layout): ActionStrip? {
         fun ActionStrip.Builder.addMusicButtons() = apply {
@@ -180,11 +180,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         }
         return when (now) {
             Prefs.Layout.MUSIC -> ActionStrip.Builder().addMusicButtons().build()
-            Prefs.Layout.MAP -> {
-                // "Where to?" (keyboard and voice) over the map.
-                val search = iconAction(R.drawable.ic_search) { screenManager.push(SearchScreen(carContext)) }
-                ActionStrip.Builder().addAction(search).apply { if (MediaWatcher.now != null) addMusicButtons() }.build()
-            }
+            Prefs.Layout.MAP -> if (MediaWatcher.now != null) ActionStrip.Builder().addMusicButtons().build() else null
             else -> null
         }
     }

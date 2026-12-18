@@ -13,9 +13,10 @@ import io.github.byjoelsamuel.drivesanity.CarHealth
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 
 /**
- * Android Auto's way in. The app registers as a navigation app, because that's the only kind
- * Android Auto lets draw its own screen. It takes a destination typed or spoken on the car screen. It
- * deliberately doesn't answer "navigate to" requests, so those always go to Google Maps.
+ * Android Auto's way in. The app registers as a weather app (the Clock screen's forecast), one of the kinds
+ * Android Auto lets draw its own screen, and not as a navigation app. Android Auto runs one navigation app at
+ * a time, so as a navigation app, opening DriveSanity ended Google Maps' route. It doesn't answer
+ * "navigate to" requests either, so those always go to Google Maps.
  * Since it isn't on the Play Store, Android Auto only shows it if it was installed with the Play
  * mark (see the README), or with "Unknown sources" turned on in its developer settings.
  */
