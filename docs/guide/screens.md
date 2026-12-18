@@ -129,6 +129,16 @@ nothing leaves the phone.
 
 ![The retro screen, with sample data](../retro-screen.png)
 
+Its side panel shows one of two things; pick in Settings → Car screens, under the Retro choice:
+
+- **G-force** (the default): a round scope of the phone's g-force readings, with a short trail.
+- **Road**: a small dot-matrix screen. Your car is an arrow at the bottom and the road runs up
+  from it. If this app is guiding you, that's the route itself, to scale, about 450 m ahead and
+  turned the way you're facing. If Google Maps is guiding you, it's a plain picture of the next
+  turn, because Google only shares the turn and not the road's shape. With neither, it's the road
+  straight ahead with its centre marks sliding past. A line over it gives the next turn or your
+  heading, and an inverted CURRENT SPEED bar under it has your speed in km/h and mph.
+
 **OBD2**: the check-engine lamp, fault codes, live engine readings and facts about the car.
 For parked moments.
 
