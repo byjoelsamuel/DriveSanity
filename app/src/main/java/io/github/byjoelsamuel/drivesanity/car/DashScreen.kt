@@ -214,11 +214,10 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         surface = null
     }
 
-    /** About 30 frames a second; 60 while the lyrics glide, and to match a 60 fps cat on the Clock screen. */
+    /** About 30 frames a second; 60 while the lyrics glide. */
     private fun frameMs(): Long {
         val layout = Prefs.layout(carContext)
-        val fast = (layout == Prefs.Layout.MUSIC && Prefs.lyrics(carContext)) ||
-            (layout == Prefs.Layout.CLOCK && Prefs.catFps(carContext).fps > 30)
+        val fast = layout == Prefs.Layout.MUSIC && Prefs.lyrics(carContext)
         return if (fast) FRAME_MS_FAST else FRAME_MS
     }
 

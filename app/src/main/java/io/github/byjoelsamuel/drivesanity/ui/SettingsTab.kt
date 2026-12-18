@@ -621,16 +621,6 @@ private fun ScreensPage(draft: SettingsDraft) {
             ChoiceRow(t.title, null, t == theme, leading = { ThemeSwatch(t) }) { draft.edit { it.copy(theme = t) } }
         }
     }
-    val cat = draft.values.catFps
-    SettingsGroup(
-        "Clock screen cat",
-        footer = "A small ASCII cat sits in the bottom-right corner of the Clock screen. A higher rate is smoother and asks a little more of the phone.",
-    ) {
-        Prefs.CatFps.entries.forEachIndexed { i, v ->
-            if (i > 0) RowDivider()
-            ChoiceRow(v.title, null, v == cat) { draft.edit { it.copy(catFps = v) } }
-        }
-    }
     SettingsGroup("Preview") {
         // Shows the screen and colour you've just tapped, even before they're applied.
         AndroidView(
@@ -652,7 +642,7 @@ internal fun layoutNote(l: Prefs.Layout) = when (l) {
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
     Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. The countdown is on the 0–60 tab."
     Prefs.Layout.MUSIC -> "The cover's colours as a soft backdrop, the song, and a waveform of how far through you are."
-    Prefs.Layout.CLOCK -> "The time and date, the weather where you are with the hours ahead, and the oil, coolant, intake and outside temperatures. An ASCII cat sits in the weather's corner. The weather needs an internet connection."
+    Prefs.Layout.CLOCK -> "The oil, intake and outside temperatures across the top; under them the time, and the weather where you are on a flip board that turns between now, the hours ahead and today. The background takes its colour from the weather. The weather needs an internet connection."
 }
 
 @Composable

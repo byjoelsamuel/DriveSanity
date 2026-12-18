@@ -99,4 +99,44 @@ class ClockAndThemesTest {
             }
         }
     }
+
+    @Test
+    fun theWeatherFlipBoardShowsThreeFacesAndTurnsBetweenThem() {
+        Weather.setForTest(Weather.parse(sample, 1_000))
+        val painter = ClockPainter(ctx)
+        val (w, h) = 1280 to 480
+        val r = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val snap = DriveEngine.snapshot()
+        // A board on this screen has as many slats as this; the times below are picked from its cycle.
+        val period = FlipBoard.HOLD_MS + FlipBoard.flipTotal(12)
+        val moments = mapOf(
+            "now" to 1_000L,
+            "flip" to FlipBoard.HOLD_MS + FlipBoard.FLIP_MS / 2 + 120,
+            "hours" to period + 1_000,
+            "today" to period * 2 + 1_000,
+        )
+        val pictures = moments.mapValues { (name, t) ->
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            painter.draw(Canvas(bmp), r, snap, Units.KMH, r, nowMs = t)
+            System.getenv("SHOTS_DIR")?.let { dir ->
+                File(dir).mkdirs()
+                File(dir, "clock-weather-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            // Only the weather card's half of the screen: the clock moves on its own.
+            IntArray(w / 3 * (h / 2)).also { bmp.getPixels(it, 0, w / 3, w / 3, 0, w / 3, h / 2) }.toList()
+        }
+        assertEquals("three different faces and a frame mid-turn", 4, pictures.values.toSet().size)
+    }
+
+    @Test
+    fun `the background follows the weather outside`() {
+        val cold = WeatherSky.warmth(-5f)
+        val hot = WeatherSky.warmth(35f)
+        assertTrue("hot is warmer than cold", android.graphics.Color.red(hot) > android.graphics.Color.red(cold))
+        assertTrue("cold is bluer", android.graphics.Color.blue(cold) > android.graphics.Color.blue(hot))
+        assertEquals("a clear sky is just the warmth", hot, WeatherSky.sky(0, hot))
+        assertTrue("rain is a different colour from sun", WeatherSky.sky(63, hot) != WeatherSky.sky(0, hot))
+        assertTrue("cloud greys it", WeatherSky.sky(3, hot) != hot)
+        assertEquals("no forecast, no sky colour", hot, WeatherSky.sky(null, hot))
+    }
 }

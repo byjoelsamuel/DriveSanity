@@ -607,12 +607,17 @@ object Fonts {
 
     @Volatile private var semibold: Typeface? = null
 
+    @Volatile private var light: Typeface? = null
+
     /** The type the dashboards use: Chakra Petch, the same as the rest of the app. */
     fun dashLabels(ctx: Context): Typeface = medium(ctx)
     fun dashNumbers(ctx: Context): Typeface = semibold(ctx)
 
     fun medium(ctx: Context): Typeface = medium ?: load(ctx, R.font.chakra_petch_medium).also { medium = it }
     fun semibold(ctx: Context): Typeface = semibold ?: load(ctx, R.font.chakra_petch_semibold).also { semibold = it }
+
+    /** The thin weight, for the big clock face: at that size the heavier weights look clumsy. */
+    fun light(ctx: Context): Typeface = light ?: load(ctx, R.font.chakra_petch_light).also { light = it }
 
     private fun load(ctx: Context, id: Int): Typeface =
         runCatching { ResourcesCompat.getFont(ctx.applicationContext, id) }.getOrNull() ?: Typeface.DEFAULT_BOLD
