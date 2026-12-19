@@ -2,11 +2,12 @@
 
 The phone app has three tabs: **Home**, **Trips** (your recordings) and **Settings**. Settings is a list of
 grouped pages like a phone's own settings app, ordered by how often you'd open them: **Everyday** (car screens,
-units, alerts, Google Maps directions, music), **Setting up** (Android Auto, the OBD2 adapter, calibration, your
-car, the phone check), **Car health** (fault codes, battery) and **Extras** (startup, demo, storage, about). What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. Until it's all done (or you tap **Hide**), it opens with a **Getting started** card:
+units, alerts, recording and fuel price, Google Maps directions), **Setting up** (Android Auto, the OBD2 adapter, your
+car, the phone check), **Car health** (fault codes, maintenance, battery), then **Extras** (startup, music, demo,
+storage, calibration) and **About and updates**. That's 15 rows; see [Extras](extras.md) for what moved and why. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Extras → Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. Until it's all done (or you tap **Hide**), it opens with a **Getting started** card:
 set the app up for Android Auto and connect an OBD2 adapter if you have one. Each step
 has its own button and ticks itself off when it's done, and **Try a Demo Drive** runs the app with no car. Under
-that it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's side panel does the same). Above it, one strip shows the GPS, the OBD2 adapter and where the g-force figure comes from (car speed, GPS, or the phone); press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, the **0–60 timer** (tap **Open the Timer**), and the record button.
+that it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's side panel does the same). Above it, one strip shows the GPS, the OBD2 adapter and where the g-force figure comes from (car speed, GPS, or the phone); press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, braking and g-force, and at the bottom, under Extras, the **0–60 timer** (tap **Open the Timer**). The record button sits at the foot of the screen.
 
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
@@ -31,7 +32,7 @@ Both show the same screens and remember the same choice.
 **The top buttons.** Every car screen has a red dot to start recording (a red square while it records). Some
 screens add one more in front: a lyrics button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
 where an icon is clear, because Android Auto draws an app's top buttons itself and an icon gets a small round
-button instead of a wide pill. Calibrate is on the phone only (Settings → Calibration) and optional: it sets up the
+button instead of a wide pill. Calibrate is on the phone only (Settings → Extras → Calibration) and optional: it sets up the
 phone's own motion sensor, which is only used when neither the car's speed nor GPS is coming in.
 
 **Colours**: the lights on the car screens (the rev bar, the gauge bars and the highlights) come in six
@@ -110,7 +111,7 @@ and the song's length as a waveform that fills in as it plays (the bars near the
 plays). A song or artist name too long to fit slides sideways so you can read all of it. It reads
 whatever the phone is playing, so YouTube Music, Spotify or a podcast app all work.
 
-**Lyrics.** Press the lyrics button (lines and a note), the first one on the Music screen's top row, or turn on **Settings → Music →
+**Lyrics.** Press the lyrics button (lines and a note), the first one on the Music screen's top row, or turn on **Settings → Extras → Music →
 Lyrics on the Music screen**. The cover moves left with the song's short title under it in small type (no
 "(feat. …)" or "Remaster"), and the words run beside it three lines at a time: the line being sung in full white
 and a little bigger, the previous and next lines smaller and faded. A long line wraps onto up to three rows (after
@@ -131,7 +132,7 @@ screen beside it, were tried: a knob can't press the first, and the second took 
 ![The Music screen, with a stand-in song](../music-screen.png)
 
 To read what's playing, Android needs you to allow DriveSanity under **notification access**
-(Settings → Music → Allow notification access). That's how any app is allowed to see another app's
+(Settings → Extras → Music → Allow notification access). That's how any app is allowed to see another app's
 playback. The app only looks at what's playing: it doesn't read, keep or send your notifications, and
 nothing leaves the phone.
 

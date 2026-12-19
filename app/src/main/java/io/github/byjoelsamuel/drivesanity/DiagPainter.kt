@@ -94,7 +94,7 @@ class DiagPainter(context: Context) {
         val report = Obd.dtcReport
         val demo = io.github.byjoelsamuel.drivesanity.demo.Demo.active
         if (Obd.status.link != Obd.Link.LIVE && !demo) {
-            note(c, b, top, "Connect the adapter to read fault codes.")
+            note(c, b, top, "Connect the adapter.")
             return
         }
         // Nothing is read, or shown, until it's asked for with the Read codes button on the top row.
@@ -102,9 +102,9 @@ class DiagPainter(context: Context) {
             note(
                 c, b, top,
                 when (Obd.codesState) {
-                    Obd.CodesState.NOT_ASKED -> "Press Read codes to check the car."
+                    Obd.CodesState.NOT_ASKED -> "Press Read codes."
                     Obd.CodesState.READING -> "Reading…"
-                    Obd.CodesState.FAILED -> "The car didn't answer. Press Read codes to try again."
+                    Obd.CodesState.FAILED -> "No answer. Press Read codes."
                     Obd.CodesState.DONE -> if (demo) "The demo has no fault codes." else "Reading…"
                 },
             )

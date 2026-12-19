@@ -156,7 +156,7 @@ class MusicPainter(context: Context) {
             number(h * 0.1f, Colors.FG)
             c.drawText(fit(if (access) "Nothing playing" else "Allow notification access", tw), tx, top + art * 0.46f, text)
             label(h * 0.055f, soft)
-            hint(c, if (access) "Start a song in YouTube Music, or any music app." else "On the phone: DriveSanity → Settings → Music.", tx, top + art * 0.62f, tw)
+            hint(c, if (access) "Play something on the phone." else "Set up on the phone.", tx, top + art * 0.62f, tw)
             return
         }
         // Sized from the cover as well as the screen, so in a narrow space the lines don't run into each other.
@@ -201,7 +201,7 @@ class MusicPainter(context: Context) {
             is Lyrics.State.Ready -> st.lines
             Lyrics.State.Loading -> return lyricsNote(c, b, "Finding lyrics…")
             Lyrics.State.None -> return lyricsNote(c, b, "No timed lyrics for this song")
-            Lyrics.State.Failed -> return lyricsNote(c, b, "Lyrics need an internet connection")
+            Lyrics.State.Failed -> return lyricsNote(c, b, "Lyrics need internet")
         }
         val big = min(b.height() * 0.15f, b.width() * 0.075f)
         val width = b.width().toInt()
@@ -391,7 +391,7 @@ class MusicPainter(context: Context) {
             number(min(w * 0.075f, h * 0.05f), Colors.FG, Paint.Align.CENTER)
             c.drawText(fit(if (access) "Nothing playing" else "Allow notification access", inner), r.centerX(), r.top + h * 0.56f, text)
             label(min(w * 0.05f, h * 0.034f), soft, Paint.Align.CENTER)
-            hint(c, if (access) "Start a song in any music app." else "On the phone: Settings → Music.", r.left + p, r.top + h * 0.62f, inner, centred = true)
+            hint(c, if (access) "Start a song in any music app." else "Set up on the phone.", r.left + p, r.top + h * 0.62f, inner, centred = true)
             c.restore()
             return
         }

@@ -167,8 +167,16 @@ fun DriveTab(
         TripGlance(units, openTrips)
         LastDriveCard(recordings, units, openTrips)
 
-        SectionTitle("0–60 timer")
+        SectionTitle("Driving")
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BrakeCard(s, Modifier.weight(1f).fillMaxHeight())
+            GForceCard(s, Modifier.weight(1f).fillMaxHeight())
+        }
+
+        // An extra: kept, but below everything used on an ordinary drive.
+        SectionTitle("Extras")
         InfoCard(onClick = openTimer) {
+            Text("0–60 timer", style = Type.headline, color = Ui.label)
             Text(
                 "Times a run from a standstill to 60 mph and 100 km/h, with an optional 3-2-1. For a closed road or a track only.",
                 style = Type.subheadline,
@@ -176,12 +184,6 @@ fun DriveTab(
             )
             Spacer(Modifier.height(Space.s))
             SecondaryButton("Open the Timer", openTimer)
-        }
-
-        SectionTitle("Driving")
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BrakeCard(s, Modifier.weight(1f).fillMaxHeight())
-            GForceCard(s, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }

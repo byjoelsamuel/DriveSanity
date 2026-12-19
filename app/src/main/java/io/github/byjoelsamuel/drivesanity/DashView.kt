@@ -9,6 +9,7 @@ import android.view.View
 class DashView(context: Context) : View(context) {
     private val painter = DashPainter(context)
     private val rect = RectF()
+    private val pacer = FramePacer()
 
     /** A screen to show instead of the one that's applied, for previews of a choice that hasn't been applied yet. */
     var layoutOverride: Prefs.Layout? = null
@@ -21,7 +22,11 @@ class DashView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        painter.draw(canvas, rect, DriveEngine.snapshot(), Prefs.units(context), layoutOverride ?: Prefs.layout(context), theme = themeOverride, retroPanel = retroPanelOverride)
-        postInvalidateDelayed(33)
+        val s = DriveEngine.snapshot()
+        val layout = layoutOverride ?: Prefs.layout(context)
+        painter.draw(canvas, rect, s, Prefs.units(context), layout, theme = themeOverride, retroPanel = retroPanelOverride)
+        // The same pacing as the car: 30 frames a second while something moves, 10 when it's all still.
+        val key = layout.ordinal * 16 + (themeOverride?.ordinal ?: 15) + (retroPanelOverride?.ordinal ?: 0) * 256
+        postInvalidateDelayed(pacer.next(android.os.SystemClock.uptimeMillis(), s, key = key))
     }
 }

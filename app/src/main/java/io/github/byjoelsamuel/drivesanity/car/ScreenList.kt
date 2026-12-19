@@ -8,7 +8,7 @@ import io.github.byjoelsamuel.drivesanity.Prefs
 
 /**
  * The panel beside the car's dashboard: every screen in one list, the current one picked, so any of them is
- * one press away. The screens for driving come first; the ones for when you're parked come last and say so.
+ * one press away. The main four come first; the extras come last and say so.
  */
 object ScreenList {
     /**
@@ -32,10 +32,10 @@ object ScreenList {
     private fun blurb(l: Prefs.Layout) = when (l) {
         Prefs.Layout.GAUGES -> "Revs, throttle, temperatures"
         Prefs.Layout.MAP -> "Map, speed, next turn"
-        Prefs.Layout.RETRO -> "Saab-green digital dash"
+        Prefs.Layout.RETRO -> "Extra: green digital dash"
         Prefs.Layout.DIAG -> "Parked: fault codes, live readings"
-        Prefs.Layout.LAUNCH -> "Closed road: 0–60 timer"
-        Prefs.Layout.MUSIC -> "What's playing"
+        Prefs.Layout.LAUNCH -> "Extra, closed road: 0–60 timer"
+        Prefs.Layout.MUSIC -> "Extra: what's playing"
         Prefs.Layout.CLOCK -> "Time, weather, temperatures"
     }
 }

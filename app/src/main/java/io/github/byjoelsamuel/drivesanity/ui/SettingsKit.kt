@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -101,7 +102,7 @@ fun SettingsRow(
     // A short value sits on the right, as in iOS Settings; a longer one goes under the title so it isn't cut off.
     val trailing = !value.isNullOrEmpty() && value.length <= TRAILING_MAX
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = Space.l, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).testTag("settingsRow").padding(horizontal = Space.l, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon, tint)
