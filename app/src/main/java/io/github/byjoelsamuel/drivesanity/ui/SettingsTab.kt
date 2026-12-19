@@ -69,6 +69,7 @@ import io.github.byjoelsamuel.drivesanity.map.Tiles
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
 import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import io.github.byjoelsamuel.drivesanity.obd.Dtc
+import io.github.byjoelsamuel.drivesanity.obd.MazdaReads
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.update.Updater
 import java.io.File
@@ -308,8 +309,8 @@ private fun Home(
             RowDivider()
             SettingsRow(
                 SettingsIcon.CALIBRATE, "Calibration",
-                when { s.calibrating -> "Hold still…"; s.calibrated -> "Calibrated"; else -> "Not calibrated yet" },
-                Ui.good, if (s.calibrated || s.calibrating) Ui.dim else Ui.sand,
+                when { s.calibrating -> "Hold still…"; s.calibrated -> "Optional · calibrated"; else -> "Optional" },
+                Ui.good, Ui.dim,
             ) { open(Page.CALIBRATION) }
             RowDivider()
             SettingsRow(SettingsIcon.CAR, "My car", "Gear logic and redline", Ui.accent) { open(Page.CAR) }
@@ -455,10 +456,16 @@ private fun CalibrationPage(s: Snapshot, actions: PhoneActions) {
                 when {
                     s.calibrating -> "Hold still…"
                     s.calibrated -> "Calibrated. Do it again if you move the phone mount."
-                    else -> "Not calibrated yet."
+                    else -> "Not calibrated. That's fine."
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (s.calibrated) Ui.good else Ui.fg,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Braking, speeding up and cornering come from the car: how fast its speed changes (from the adapter, or GPS without one) and how fast the GPS heading turns. Calibrating only lets the phone's motion sensor fill in when neither is coming in, in a tunnel say. Right now: ${s.gSource ?: "waiting for speed"}.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Ui.dim,
             )
             Spacer(Modifier.height(10.dp))
             Steps(
@@ -515,6 +522,20 @@ private fun AdapterPage(obdName: String?, tick: Long, actions: PhoneActions) {
     SettingsGroup("Diagnostics") {
         GroupBody {
             Text(Obd.report(), style = MaterialTheme.typography.bodySmall, color = Ui.dim)
+        }
+    }
+    SettingsGroup(
+        "Mazda-specific readings",
+        footer = "Not confirmed on your car. Only the ones it answers with a believable number are used.",
+    ) {
+        GroupBody {
+            val found = Obd.mazdaFound
+            val text = when {
+                !Prefs.advancedReads(ctx) -> "Off. With \"Manufacturer-specific reads\" on, the app asks for transmission fluid and engine oil temperature once each time it connects, and keeps reading the ones that answer."
+                found.isEmpty() -> "Tried once the adapter connects."
+                else -> MazdaReads.describe(found).joinToString("\n")
+            }
+            Text(text, style = MaterialTheme.typography.bodySmall, color = Ui.dim)
         }
     }
     SettingsGroup(

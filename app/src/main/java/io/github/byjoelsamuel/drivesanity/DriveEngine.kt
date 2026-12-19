@@ -39,6 +39,10 @@ data class Snapshot(
     val gpsOn: Boolean,
     /** The recording running now was started by the app itself, not the Record button. */
     val autoRecording: Boolean = false,
+    /** There's a g-force to show: from the car's speed, GPS, or a calibrated phone. */
+    val gReady: Boolean = false,
+    /** Where the g-force comes from, in a few words ("from the car's speed"); null when there's none. */
+    val gSource: String? = null,
     // From OBD2; null until an adapter is connected and the car answers.
     val rpm: Float? = null,
     val coolantC: Float? = null,
@@ -129,6 +133,10 @@ object DriveEngine : SensorEventListener, LocationListener {
 
     private val gears = GearLearner()
 
+    /** The g-force from the car's speed and the GPS heading; the phone's sensor only fills in without them. */
+    private val motion = CarMotion()
+    private var gSource: CarMotion.Source? = null
+
     /** Fuel use, estimated from air flow. */
     val economy = Economy()
 
@@ -195,6 +203,8 @@ object DriveEngine : SensorEventListener, LocationListener {
         recording = recording,
         gpsOn = gpsOn,
         autoRecording = summary?.auto == true,
+        gReady = carG != null || calibration != null || Demo.active,
+        gSource = if (Demo.active) "from the demo drive" else gSource?.label,
         rpm = Obd.rpm,
         coolantC = Obd.coolantC,
         intakeC = Obd.intakeC,
@@ -233,6 +243,7 @@ object DriveEngine : SensorEventListener, LocationListener {
             Obd.onSpeed = { t, mps ->
                 Launch.onSpeed(t, mps)
                 summary?.speed(mps)
+                mainHandler.post { motion.obdSpeed(t, mps) }
             }
             status = if (calibration != null) "Calibrated" else "Not calibrated"
         }
@@ -335,6 +346,8 @@ object DriveEngine : SensorEventListener, LocationListener {
             serviceOn = false
         }
         smooth.reset()
+        motion.reset()
+        gSource = null
         lastSensorNs = 0L
         calSamples = null
         carG = null
@@ -563,8 +576,16 @@ object DriveEngine : SensorEventListener, LocationListener {
         }
 
         if (Demo.active) return // the demo supplies its own g-force
-        val cal = calibration ?: return
-        val g = cal.toCar(v)
+        // The car's own speed (or GPS) first; the phone's sensor only when neither is coming in and it's calibrated.
+        val now = SystemClock.elapsedRealtime()
+        val fromCar = motion.current(now)
+        val g = fromCar ?: calibration?.toCar(v)
+        if (g == null) {
+            carG = null
+            gSource = null
+            return
+        }
+        gSource = if (fromCar != null) motion.source(now) else CarMotion.Source.PHONE
         carG = g
         RawRecorder.g(g.lon, g.lat)
         // Parked, the phone gets picked up and bumped; only driving counts towards the trip.
@@ -595,6 +616,12 @@ object DriveEngine : SensorEventListener, LocationListener {
 
     // --- GPS --------------------------------------------------------------------------------
 
+    /** GPS speed and heading for the car's g-force, see [CarMotion]. */
+    private fun feedMotion(loc: Location) {
+        if (!loc.hasSpeed()) return
+        motion.gpsFix(loc.elapsedRealtimeNanos / 1_000_000, gpsSpeed(loc), loc.bearing.takeIf { loc.hasBearing() })
+    }
+
     override fun onLocationChanged(loc: Location) {
         // While a demo is playing, only its own fixes count.
         if (Demo.active && loc.provider != "demo") return
@@ -614,6 +641,7 @@ object DriveEngine : SensorEventListener, LocationListener {
         } else if (loc.hasSpeed()) {
             stats.feedGps(gpsSpeed(loc), 0f, 0f)
         }
+        feedMotion(loc)
         lastFix = loc
         lastFixAtMs = SystemClock.elapsedRealtime()
         speedMps?.let { summary?.speed(it) }

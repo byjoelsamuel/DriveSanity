@@ -4,9 +4,9 @@ The phone app has three tabs: **Home**, **Trips** (your recordings) and **Settin
 grouped pages like a phone's own settings app, ordered by how often you'd open them: **Everyday** (car screens,
 units, alerts, Google Maps directions, music), **Setting up** (Android Auto, the OBD2 adapter, calibration, your
 car, the phone check), **Car health** (fault codes, battery) and **Extras** (startup, demo, storage, about). What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. Until it's all done (or you tap **Hide**), it opens with a **Getting started** card:
-set the app up for Android Auto, calibrate it in the mount, and connect an OBD2 adapter if you have one. Each step
+set the app up for Android Auto and connect an OBD2 adapter if you have one. Each step
 has its own button and ticks itself off when it's done, and **Try a Demo Drive** runs the app with no car. Under
-that it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's side panel does the same). Above it, one strip shows the GPS, the OBD2 adapter and whether the phone is calibrated; press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, the **0–60 timer** (tap **Open the Timer**), and the record button.
+that it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's side panel does the same). Above it, one strip shows the GPS, the OBD2 adapter and where the g-force figure comes from (car speed, GPS, or the phone); press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, the **0–60 timer** (tap **Open the Timer**), and the record button.
 
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
@@ -31,8 +31,8 @@ Both show the same screens and remember the same choice.
 **The top buttons.** Every car screen has a red dot to start recording (a red square while it records). Some
 screens add one more in front: a lyrics button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
 where an icon is clear, because Android Auto draws an app's top buttons itself and an icon gets a small round
-button instead of a wide pill. Calibrate is on the phone only (Home, or Settings → Calibration): it sets up the
-phone's own motion sensor, not anything in the car.
+button instead of a wide pill. Calibrate is on the phone only (Settings → Calibration) and optional: it sets up the
+phone's own motion sensor, which is only used when neither the car's speed nor GPS is coming in.
 
 **Colours**: the lights on the car screens (the rev bar, the gauge bars and the highlights) come in six
 presets: Classic green, GR86 orange, Ice blue, Track red, White and Violet. Change them on the Home tab
@@ -141,7 +141,7 @@ nothing leaves the phone.
 
 Its side panel shows one of two things; pick in Settings → Car screens, under the Retro choice:
 
-- **G-force** (the default): a round scope of the phone's g-force readings, with a short trail.
+- **G-force** (the default): a round scope of the car's g-force, with a short trail.
 - **Road**: a small dot-matrix screen. Your car is an arrow at the bottom and the road runs up
   from it. If this app is guiding you, that's the route itself, to scale, about 450 m ahead and
   turned the way you're facing. If Google Maps is guiding you, it's a plain picture of the next

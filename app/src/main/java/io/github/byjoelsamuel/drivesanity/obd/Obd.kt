@@ -78,6 +78,14 @@ object Obd {
     @Volatile var probeResult: String? = null
         private set
 
+    /** The Mazda-specific reads tried on this link, and what each gave. Empty until advanced reads are on and connected. */
+    @Volatile var mazdaFound: List<MazdaReads.Found> = emptyList()
+        private set
+
+    /** The Mazda-specific reads that answered, with their latest value. */
+    fun mazdaValues(): List<Pair<MazdaReads.Read, Float>> =
+        mazdaFound.filter { it.works }.mapNotNull { f -> value("m22_" + f.read.id, 30_000)?.let { f.read to it } }
+
     @Volatile private var readCodesRequested = false
 
     @Volatile private var probeRequested = false
@@ -341,6 +349,8 @@ object Obd {
         var voltsAt = 0L
         var odoAt = 0L
         var vinTried = false
+        mazdaFound = emptyList()
+        var mazdaTried = false
         var misses = 0
         var quietSince = 0L
         failures = 0
@@ -395,6 +405,15 @@ object Obd {
                 // Oil and outside temperature change slowly, so every 10 s is plenty; only on cars that report them.
                 if (s.supports(Pid.OIL)) put("oil", tolerate { s.read(Pid.OIL) })
                 if (s.supports(Pid.AMBIENT)) put("ambient", tolerate { s.read(Pid.AMBIENT) })
+                // Mazda-specific reads: asked once to see which answer, then only those, every 10 s.
+                if (Prefs.advancedReads(app)) {
+                    if (!mazdaTried) {
+                        mazdaTried = true
+                        mazdaFound = tolerate { detectMazda(s) } ?: emptyList()
+                    } else {
+                        readMazda(s, !s.supports(Pid.OIL))
+                    }
+                }
                 slowAt = now + 10_000
             }
             val wasRunning = health.engineRunning
@@ -421,6 +440,25 @@ object Obd {
             // The adapter stays powered with the engine off; stop hammering a sleeping car.
             misses = if (rpm == null && s.supports(Pid.RPM)) misses + 1 else 0
             if (misses >= 5) Thread.sleep(1_000)
+        }
+    }
+
+    private fun detectMazda(s: ObdSession): List<MazdaReads.Found> {
+        val raws = s.mazda(MazdaReads.candidates)
+        return MazdaReads.candidates.zip(raws).map { (r, raw) ->
+            MazdaReads.Found(r, r.value(raw), raw).also { f -> f.first?.let { put("m22_" + r.id, it) } }
+        }
+    }
+
+    /** Reads the ones that answered. If the car has no standard oil reading, a working Mazda one fills that gauge. */
+    private fun readMazda(s: ObdSession, oilFromMazda: Boolean) {
+        val working = mazdaFound.filter { it.works }.map { it.read }
+        if (working.isEmpty()) return
+        val raws = tolerate { s.mazda(working) } ?: return
+        working.zip(raws).forEach { (r, raw) ->
+            val v = r.value(raw)
+            put("m22_" + r.id, v)
+            if (r.id == "oil_temp" && oilFromMazda) put("oil", v)
         }
     }
 
@@ -533,7 +571,8 @@ object Obd {
         "Pedal reading: $pedalSource\n" +
         "Link dropped and restarted: ${if (reconnects == 1) "1 time" else "$reconnects times"} since the app opened\n" +
         (lastProblem?.let { "Last problem: $it\n" } ?: "") +
-        (probeResult?.let { "\nMazda-specific probe:\n$it\n" } ?: "")
+        (probeResult?.let { "\nMazda-specific probe:\n$it\n" } ?: "") +
+        (mazdaFound.takeIf { it.isNotEmpty() }?.let { "\nMazda-specific readings:\n" + MazdaReads.describe(it).joinToString("\n") + "\n" } ?: "")
 
     /** For the car report: the adapter, what the car supports, and how often each reading really came back. */
     fun carReport(): String = buildString {
@@ -555,6 +594,13 @@ object Obd {
         appendLine("Pedal reading: $pedalSource")
         appendLine("How often each reading came back:")
         s.timingLines().forEach { appendLine("  $it") }
+        appendLine(
+            "Mazda-specific readings: " + if (mazdaFound.isEmpty()) {
+                if (Prefs.advancedReads(app)) "not tried yet" else "off (Manufacturer-specific reads)"
+            } else {
+                "\n" + MazdaReads.describe(mazdaFound).joinToString("\n") { "  $it" }
+            },
+        )
         appendLine("Mazda-specific probe: " + (probeResult?.let { "\n" + it.lines().joinToString("\n") { l -> "  $l" } } ?: "not run (Settings → OBD2 adapter → Fuel and tires)"))
     }
 

@@ -124,7 +124,7 @@ fun DriveTab(
         val enable = { PlayInstaller.start(ctx) { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() } }
         val installSteps = { PhoneCheck.fix(ctx, PhoneCheck.Fix.INSTALL_HELP) }
         var guideHidden by remember { mutableStateOf(Prefs.guideHidden(ctx)) }
-        val steps = setupSteps(s, playMark, shizuku, actions, enable, installSteps, adapterPaired = s.obdLive || Prefs.obdDevice(ctx) != null)
+        val steps = setupSteps(playMark, shizuku, actions, enable, installSteps, adapterPaired = s.obdLive || Prefs.obdDevice(ctx) != null)
         // Until it's all done or put away, the steps are in one card, and the separate prompts below stay quiet.
         val guide = !guideHidden && steps.any { !it.done }
         if (guide) {
@@ -146,7 +146,8 @@ fun DriveTab(
         // What the car is showing, live, and a way to change it without opening Settings.
         CarScreenCard(actions)
 
-        if (!guide && (!s.calibrated || s.calibrating)) {
+        // Calibrating is optional now (g-force comes from the car's speed and GPS), so this only shows while it runs.
+        if (s.calibrating) {
             Spacer(Modifier.height(12.dp))
             CalibrateCallout(s, actions)
         }
@@ -320,11 +321,14 @@ private fun StatusRow(s: Snapshot, actions: PhoneActions, openSetup: () -> Unit)
         else -> Part("GPS", "±${s.accuracyM.roundToInt()} m", Ui.good, null)
     }
     val obd = if (s.obdLive) Part("OBD2", "Connected", Ui.good, null) else Part("OBD2", "Not connected", Ui.dim, actions::pickObd)
+    val src = s.gSource
     val setup = when {
-        s.calibrating -> Part("Phone", "Hold still…", Ui.sand, null)
-        s.calibrated -> Part("Phone", "Calibrated", Ui.good, openSetup)
-        // The setup card below has the Calibrate button, so this doesn't ask twice.
-        else -> Part("Phone", "Not set up", Ui.dim, null)
+        s.calibrating -> Part("G-force", "Hold still…", Ui.sand, null)
+        src == null -> Part("G-force", "Waiting", Ui.dim, null)
+        src.contains("car") -> Part("G-force", "Car speed", Ui.good, openSetup)
+        src.contains("GPS") -> Part("G-force", "GPS", Ui.good, openSetup)
+        src.contains("demo") -> Part("G-force", "Demo", Ui.accent, null)
+        else -> Part("G-force", "Phone", Ui.sand, openSetup)
     }
     Surface(Modifier.fillMaxWidth(), shape = CardShape, color = Ui.groupedCell) {
         Row(Modifier.height(IntrinsicSize.Min)) {
@@ -351,7 +355,6 @@ private fun StatusRow(s: Snapshot, actions: PhoneActions, openSetup: () -> Unit)
 
 /** The steps on the Getting started card, each with whether it's done and the button that does it. */
 private fun setupSteps(
-    s: Snapshot,
     playMark: Boolean?,
     shizuku: PlayInstaller.State,
     actions: PhoneActions,
@@ -369,13 +372,6 @@ private fun setupSteps(
             done = playMark != false,
             action = if (ready) "Enable for Android Auto" else "Show the Steps",
             onAction = if (ready) enable else installSteps,
-        ),
-        SetupStep(
-            "Calibrate in the mount",
-            if (s.calibrating) "Hold still for a second…" else "Put the phone in its mount, stop on level ground and tap Calibrate, so braking and turns read the right way round.",
-            done = s.calibrated,
-            action = "Calibrate",
-            onAction = actions::calibrate,
         ),
         SetupStep(
             "Connect an OBD2 adapter (optional)",
@@ -530,8 +526,7 @@ private fun BrakeCard(s: Snapshot, modifier: Modifier) {
         Text(if (s.g == null) "–" else brakeWords(level), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = if (level == BrakeLevel.NONE) Ui.fg else Color(Colors.brake(level)))
         Text(
             when {
-                !s.calibrated -> "Calibrate to see"
-                s.g == null -> "Waiting for the motion sensor"
+                s.g == null -> "Waiting for speed"
                 else -> "%.2f g".format(brake)
             },
             style = MaterialTheme.typography.bodySmall,

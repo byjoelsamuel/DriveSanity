@@ -245,9 +245,9 @@ class ClusterPainter(context: Context) {
         label(rad * 0.17f, Colors.DIM, Paint.Align.CENTER)
         c.drawText("ACCEL", cx, cy - rad * 1.07f, text)
         c.drawText("BRAKE", cx, cy + rad * 1.24f, text)
-        if (!s.calibrated || s.calibrating) {
+        if (!s.gReady || s.calibrating) {
             label(rad * 0.2f, Colors.FG, Paint.Align.CENTER)
-            c.drawText(if (s.calibrating) "HOLD STILL" else "CALIBRATE", cx, cy + rad * 0.07f, text)
+            c.drawText(if (s.calibrating) "HOLD STILL" else "WAITING", cx, cy + rad * 0.07f, text)
             return
         }
         fun px(g: CarG): Pair<Float, Float> {

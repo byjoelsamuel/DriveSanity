@@ -171,6 +171,9 @@ class DiagPainter(context: Context) {
         add("AIR / FUEL", Pid.LAMBDA) { "%.1f : 1".format(it * 14.7f) }
         add("OUTSIDE", Pid.AMBIENT) { if (units == Units.MPH) "${(it * 9 / 5 + 32).roundToInt()}°F" else "${it.roundToInt()}°C" }
         add("ENGINE ON", Pid.RUNTIME) { "%d:%02d".format((it / 60).toInt(), (it % 60).toInt()) }
+        for ((read, v) in Obd.mazdaValues()) {
+            rows += read.label.uppercase() to if (units == Units.MPH) "${(v * 9 / 5 + 32).roundToInt()}°F" else "${v.roundToInt()}°C"
+        }
         if (rows.isEmpty()) {
             note(c, b, top, if (Obd.status.link == Obd.Link.LIVE) "Waiting for readings…" else "Not connected.")
             return

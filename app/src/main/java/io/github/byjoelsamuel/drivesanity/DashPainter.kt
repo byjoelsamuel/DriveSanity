@@ -563,9 +563,9 @@ class DashPainter(context: Context) {
         c.drawText("ACCEL", cx, cy - radius - label * 0.4f, text)
         c.drawText("BRAKE", cx, cy + radius + label * 1.1f, text)
 
-        if (!s.calibrated || s.calibrating) {
+        if (!s.gReady || s.calibrating) {
             text.textSize = label * 1.05f
-            val lines = if (s.calibrating) listOf("Hold still…") else listOf("Stop the car,", "tap CALIBRATE")
+            val lines = if (s.calibrating) listOf("Hold still…") else listOf("Waiting for", "speed")
             val w = lines.maxOf { text.measureText(it) } / 2f + label * 0.5f
             val top = cy - radius * 0.08f - label * 1.2f
             fill.color = Colors.BG
