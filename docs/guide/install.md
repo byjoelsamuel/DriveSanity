@@ -41,6 +41,9 @@ installer app is needed.
 3. Open Android Auto on the car screen. DriveSanity is in the app list twice: **DriveSanity** fills the screen,
    and **DriveSanity + Maps** keeps Google Maps running beside it (see [Car screens](screens.md)).
 
+Want to stop needing Shizuku altogether? [Install options](install-options.md) compares the ways, such as a Google Play
+internal testing track.
+
 The installer step is adapted from [UnknownAuto](https://github.com/GitMag/UnknownAuto) (MIT), whose code
 this app now includes, so you no longer need it.
 
@@ -86,7 +89,8 @@ Play mark, Home also shows a warning with an **Enable for Android Auto** button.
   order:
 
   1. In Android Auto's settings, tap **Version** about 10 times, open the three-dot menu →
-     **Developer settings** and turn on **Unknown sources**.
+     **Developer settings** and turn on **Unknown sources**. Google says this switch doesn't cover apps built like
+     DriveSanity, so it may change nothing, but it does no harm.
   2. In Android Auto's settings, open **Customize launcher** and make sure DriveSanity is
      ticked.
   3. Force stop Android Auto (phone Settings → Apps), then reconnect to the car.
