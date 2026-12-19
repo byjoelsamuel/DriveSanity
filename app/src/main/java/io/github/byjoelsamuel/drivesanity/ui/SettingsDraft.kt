@@ -37,10 +37,13 @@ class SettingsDraft(context: Context) {
         val googleDirections: Boolean,
         val letCarSleep: Boolean,
         val advancedReads: Boolean,
+        val autoRecord: Boolean,
+        /** Fuel price per litre, or null when none is entered. */
+        val fuelPricePerL: Double?,
     )
 
     /** What each part of the draft covers, for "Reset to Default". */
-    enum class Group { CAR, UNITS, SCREEN, NAV, ALERTS, STARTUP, BATTERY, ALL }
+    enum class Group { CAR, UNITS, SCREEN, NAV, ALERTS, STARTUP, BATTERY, TRIPS, ALL }
 
     class Change(val label: String, val from: String, val to: String)
 
@@ -58,6 +61,8 @@ class SettingsDraft(context: Context) {
         googleDirections = Prefs.googleDirections(ctx),
         letCarSleep = Prefs.letCarSleep(ctx),
         advancedReads = Prefs.advancedReads(ctx),
+        autoRecord = Prefs.autoRecord(ctx),
+        fuelPricePerL = Prefs.fuelPricePerL(ctx),
     )
 
     /** What the app is using right now. */
@@ -115,6 +120,9 @@ class SettingsDraft(context: Context) {
         googleDirections = true,
         letCarSleep = true,
         advancedReads = false,
+        autoRecord = true,
+        // A price is the owner's own figure, not a setting with a default, so a reset keeps it.
+        fuelPricePerL = values.fuelPricePerL,
     )
 
     private fun withDefaults(v: Values, g: Group): Values {
@@ -127,6 +135,7 @@ class SettingsDraft(context: Context) {
             Group.ALERTS -> v.copy(alerts = d.alerts)
             Group.STARTUP -> v.copy(startupAnim = d.startupAnim, look = d.look, sound = d.sound)
             Group.BATTERY -> v.copy(letCarSleep = d.letCarSleep, advancedReads = d.advancedReads)
+            Group.TRIPS -> v.copy(autoRecord = d.autoRecord)
             Group.ALL -> d
         }
     }
@@ -153,6 +162,10 @@ class SettingsDraft(context: Context) {
         if (v.sound != a.sound) add(Change("Startup sound", a.sound.title, v.sound.title))
         if (v.letCarSleep != a.letCarSleep) add(Change("Let the car sleep", onOff(a.letCarSleep), onOff(v.letCarSleep)))
         if (v.advancedReads != a.advancedReads) add(Change("Manufacturer-specific reads", onOff(a.advancedReads), onOff(v.advancedReads)))
+        if (v.autoRecord != a.autoRecord) add(Change("Record drives on its own", onOff(a.autoRecord), onOff(v.autoRecord)))
+        if (v.fuelPricePerL != a.fuelPricePerL) {
+            add(Change("Fuel price", a.fuelPricePerL?.let { fuelPriceText(it, a.units) } ?: "Not set", v.fuelPricePerL?.let { fuelPriceText(it, v.units) } ?: "Not set"))
+        }
     }
 
     /** Makes the draft real. Returns how many things changed. */
@@ -176,6 +189,8 @@ class SettingsDraft(context: Context) {
         if (v.sound != a.sound) actions.setStartupSound(v.sound)
         if (v.letCarSleep != a.letCarSleep) Prefs.setLetCarSleep(ctx, v.letCarSleep)
         if (v.advancedReads != a.advancedReads) Prefs.setAdvancedReads(ctx, v.advancedReads)
+        if (v.autoRecord != a.autoRecord) Prefs.setAutoRecord(ctx, v.autoRecord)
+        if (v.fuelPricePerL != a.fuelPricePerL) Prefs.setFuelPricePerL(ctx, v.fuelPricePerL)
         val now = read()
         applied = now
         values = now
@@ -194,3 +209,11 @@ class SettingsDraft(context: Context) {
     private fun onOff(b: Boolean) = if (b) "On" else "Off"
     private fun unitsName(u: Units) = if (u == Units.MPH) "MPH · °F · mi" else "km/h · °C · km"
 }
+
+/** Litres in a US gallon, for showing a price per gallon. */
+const val LITRES_PER_GALLON = 3.78541
+
+/** "$1.85/L" or "$7.00/gal", in the units the app is showing. */
+fun fuelPriceText(perL: Double, units: Units): String =
+    if (units == Units.MPH) io.github.byjoelsamuel.drivesanity.TripSummary.money(perL * LITRES_PER_GALLON) + "/gal"
+    else io.github.byjoelsamuel.drivesanity.TripSummary.money(perL) + "/L"

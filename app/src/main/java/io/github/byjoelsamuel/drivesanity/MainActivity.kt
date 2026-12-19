@@ -171,6 +171,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
     override fun delete(file: File) {
         if (DriveEngine.recordingFile == file) return toast("Stop recording first")
         file.delete()
+        TripSummary.delete(file)
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()

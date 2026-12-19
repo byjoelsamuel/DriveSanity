@@ -249,14 +249,19 @@ class GaugesPainter(context: Context) {
     private fun engineTemps(c: Canvas, b: RectF, s: Snapshot, units: Units) {
         val half = b.height() / 2f
         val oil = s.oilC
+        // Still warming up: the name says so, in the warning colour, until the engine is warm.
+        val oilCold = oil != null && oil < WarmUp.OIL_WARM_C
         readout(
-            c, RectF(b.left, b.top, b.right, b.top + half * 0.9f), "OIL", tempText(oil, units), oil?.let { (it - 40f) / 100f },
-            when { oil == null -> Colors.DIM; oil >= 130f -> Colors.RED; oil < 60f -> Colors.ACCENT; else -> Colors.LIGHT },
+            c, RectF(b.left, b.top, b.right, b.top + half * 0.9f), if (oilCold) listOf("OIL · COLD", "COLD") else listOf("OIL"), tempText(oil, units), oil?.let { (it - 40f) / 100f },
+            when { oil == null -> Colors.DIM; oil >= 130f -> Colors.RED; oilCold -> Colors.SAND; else -> Colors.LIGHT },
+            if (oilCold) Colors.SAND else Colors.DIM,
         )
         val cool = s.coolantC
+        val coolCold = cool != null && cool < WarmUp.COOLANT_WARM_C
         readout(
-            c, RectF(b.left, b.top + half, b.right, b.bottom - half * 0.1f), "COOLANT", tempText(cool, units), cool?.let { (it - 40f) / 80f },
-            when { cool == null -> Colors.DIM; cool > 105f -> Colors.RED; cool < 60f -> Colors.ACCENT; else -> Colors.LIGHT },
+            c, RectF(b.left, b.top + half, b.right, b.bottom - half * 0.1f), if (coolCold) listOf("COOLANT · COLD", "COLD") else listOf("COOLANT"), tempText(cool, units), cool?.let { (it - 40f) / 80f },
+            when { cool == null -> Colors.DIM; cool > 105f -> Colors.RED; coolCold -> Colors.SAND; else -> Colors.LIGHT },
+            if (coolCold) Colors.SAND else Colors.DIM,
         )
     }
 
@@ -282,15 +287,15 @@ class GaugesPainter(context: Context) {
         // Only what a driver pushing the car needs, all from the car: how hard the engine works, how hot the air it
         // breathes is (heat soak), and how much fuel is left.
         val load = s.loadPct
-        readout(c, cell(0), "LOAD", load?.let { "${it.roundToInt()}%" } ?: "–", load?.div(100f), if (load == null) Colors.DIM else Colors.LIGHT)
+        readout(c, cell(0), listOf("LOAD"), load?.let { "${it.roundToInt()}%" } ?: "–", load?.div(100f), if (load == null) Colors.DIM else Colors.LIGHT)
         val intake = s.intakeC
         readout(
-            c, cell(1), "INTAKE", tempText(intake, units), intake?.let { (it - 10f) / 70f },
+            c, cell(1), listOf("INTAKE"), tempText(intake, units), intake?.let { (it - 10f) / 70f },
             when { intake == null -> Colors.DIM; intake >= 70f -> Colors.RED; intake >= 55f -> Colors.SAND; else -> Colors.LIGHT },
         )
         val fuel = s.fuelPct
         readout(
-            c, cell(2), "FUEL", fuel?.let { "${it.roundToInt()}%" } ?: "–", fuel?.div(100f),
+            c, cell(2), listOf("FUEL"), fuel?.let { "${it.roundToInt()}%" } ?: "–", fuel?.div(100f),
             when { fuel == null -> Colors.DIM; fuel < 12.5f -> Colors.RED; fuel < 25f -> Colors.SAND; else -> Colors.LIGHT },
         )
     }
@@ -316,10 +321,12 @@ class GaugesPainter(context: Context) {
     }
 
     /** A caption, a value and a short bar of ticks under it. */
-    private fun readout(c: Canvas, b: RectF, name: String, value: String, frac: Float?, color: Int) {
+    private fun readout(c: Canvas, b: RectF, names: List<String>, value: String, frac: Float?, color: Int, nameColor: Int = Colors.DIM) {
         val h = b.height()
         val ls = max(h * 0.22f, g.minText)
-        label(ls)
+        label(ls, nameColor)
+        // The longest name that fits.
+        val name = names.firstOrNull { text.measureText(it) <= b.width() } ?: names.last()
         c.drawText(name, b.left, b.top + ls * 0.85f, text)
         number(h * 0.42f, if (frac == null) Colors.DIM else Colors.FG)
         c.drawText(value, b.left, b.top + h * 0.68f, text)

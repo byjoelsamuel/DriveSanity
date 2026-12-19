@@ -194,7 +194,7 @@ class WalkthroughTest {
         shot("phone-6-trips-one-full", 1800)
 
         // Open the trip, then its picture maker.
-        rule.onAllNodesWithTag("recording").onFirst().performClick()
+        rule.onAllNodesWithTag("recording").onFirst().performScrollTo().performClick()
         drive(2)
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithContentDescription("Back").assertExists()
@@ -290,7 +290,7 @@ class WalkthroughTest {
         rule.mainClock.advanceTimeBy(300)
         asked.clear()
         // Two recordings are listed (the Start Recording press made a short one); open the first. Share and Delete are inside.
-        rule.onAllNodesWithTag("recording").onFirst().performClick()
+        rule.onAllNodesWithTag("recording").onFirst().performScrollTo().performClick()
         drive(2)
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("Share Spreadsheet").performScrollTo().performClick()

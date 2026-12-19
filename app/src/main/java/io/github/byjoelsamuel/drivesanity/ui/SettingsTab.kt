@@ -26,10 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.byjoelsamuel.drivesanity.BuildConfig
@@ -59,6 +62,7 @@ import io.github.byjoelsamuel.drivesanity.StartupLook
 import io.github.byjoelsamuel.drivesanity.StartupSound
 import io.github.byjoelsamuel.drivesanity.StartupSoundMode
 import io.github.byjoelsamuel.drivesanity.TripLog
+import io.github.byjoelsamuel.drivesanity.TripSummary
 import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.demo.RawRecorder
 import io.github.byjoelsamuel.drivesanity.map.Tiles
@@ -86,6 +90,7 @@ private enum class Page(val title: String) {
     ALERTS("Alerts and shift light"),
     STARTUP("Startup"),
     MUSIC("Music"),
+    TRIPS("Recording and fuel price"),
     STORAGE("Storage and data"),
     DEMO("Demo and recordings"),
     AUTO("Android Auto"),
@@ -165,6 +170,7 @@ fun SettingsTab(
                         Page.ALERTS -> AlertsPage(draft)
                         Page.STARTUP -> StartupPage(draft, actions)
                         Page.MUSIC -> MusicPage(tick)
+                        Page.TRIPS -> TripsPage(draft)
                         Page.STORAGE -> StoragePage(actions)
                         Page.DEMO -> DemoPage(s, tick, actions)
                         Page.AUTO -> AutoPage()
@@ -268,6 +274,12 @@ private fun Home(
             SettingsRow(SettingsIcon.UNITS, "Units", if (v.units == Units.MPH) "MPH · °F · mi" else "km/h · °C · km", Ui.sand) { open(Page.UNITS) }
             RowDivider()
             SettingsRow(SettingsIcon.BELL, "Alerts and shift light", if (v.alerts) "On" else "Off", Ui.clay) { open(Page.ALERTS) }
+            RowDivider()
+            SettingsRow(
+                SettingsIcon.STORAGE, "Recording and fuel price",
+                (if (v.autoRecord) "Records drives on its own" else "Record button only") + (v.fuelPricePerL?.let { " · " + fuelPriceText(it, v.units) } ?: ""),
+                Ui.accent,
+            ) { open(Page.TRIPS) }
             RowDivider()
             SettingsRow(
                 SettingsIcon.MAP, "Google Maps directions",
@@ -818,6 +830,40 @@ private fun bytesText(b: Long): String = when {
 }
 
 @Composable
+private fun TripsPage(draft: SettingsDraft) {
+    val v = draft.values
+    SettingsGroup(
+        "Recording",
+        footer = "A drive starts recording when Android Auto opens the app, when the adapter sees the engine start, or after about 20 seconds above walking pace. It stops a minute after the engine goes off, or after 4 minutes standing still (10 if the engine is still running). The app has to be running for this: open, in the background, or on the car screen. The Record button still starts and stops a recording whenever you like.",
+    ) {
+        SwitchRow("Record drives on its own", "Drives that never get past 200 m aren't kept", v.autoRecord) { on -> draft.edit { it.copy(autoRecord = on) } }
+    }
+    val gallons = v.units == Units.MPH
+    val shown = v.fuelPricePerL?.let { if (gallons) it * LITRES_PER_GALLON else it }
+    var text by remember(v.units) { mutableStateOf(shown?.let { "%.2f".format(it) } ?: "") }
+    SettingsGroup(
+        "Fuel price",
+        footer = "Used to work out what each drive cost, from the fuel the adapter's air flow reading suggests was used. That fuel figure is an estimate, so the cost is too. Without an adapter there's no fuel figure, so no cost.",
+    ) {
+        GroupBody {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { typed ->
+                    text = typed
+                    val n = typed.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
+                    draft.edit { it.copy(fuelPricePerL = n?.let { p -> if (gallons) p / LITRES_PER_GALLON else p }) }
+                },
+                label = { Text(if (gallons) "Price per gallon" else "Price per litre") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+    ResetGroup(draft, SettingsDraft.Group.TRIPS)
+}
+
+@Composable
 private fun StoragePage(actions: PhoneActions) {
     Live.beat() // redraw with the engine's live values
     val ctx = LocalContext.current
@@ -843,7 +889,7 @@ private fun StoragePage(actions: PhoneActions) {
             destructive = what != "tiles",
             onConfirm = {
                 when (what) {
-                    "trips" -> trips.filter { it != recording }.forEach { it.delete() }
+                    "trips" -> trips.filter { it != recording }.forEach { it.delete(); TripSummary.delete(it) }
                     "raw" -> raws.forEach { it.delete() }
                     else -> Tiles.clear(ctx)
                 }
