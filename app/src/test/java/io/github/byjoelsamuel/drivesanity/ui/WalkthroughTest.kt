@@ -151,10 +151,12 @@ class WalkthroughTest {
      * can still say "Reading…" when the next button is looked for. Fails with what is on screen instead.
      */
     private fun awaitText(text: String) {
-        repeat(100) {
+        repeat(200) {
             if (rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()) return
-            rule.mainClock.advanceTimeBy(100)
+            // The loaded recording comes back as a task on the main thread; run it, then let a frame draw it.
             Thread.sleep(20)
+            looper.idle()
+            rule.mainClock.advanceTimeBy(100)
         }
         throw AssertionError("\"$text\" never showed. On screen:\n" + rule.onRoot().printToString())
     }
@@ -314,7 +316,7 @@ class WalkthroughTest {
         awaitText("Delete Recording")
         rule.onNodeWithText("Delete Recording").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
-        rule.onNodeWithText("Delete this recording?").assertExists()
+        awaitText("Delete this recording?")
         org.junit.Assert.assertEquals("nothing is deleted until it's confirmed", listOf("share"), asked)
         rule.onNodeWithText("Delete").performClick()
         rule.mainClock.advanceTimeBy(300)
