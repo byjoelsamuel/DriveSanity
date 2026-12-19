@@ -49,6 +49,16 @@ fun TripsTab(units: Units, recordings: List<File>, tick: Long, actions: PhoneAct
     var confirmReset by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<File?>(null) }
     var open by remember { mutableStateOf<File?>(null) }
+    var sharingMonth by remember { mutableStateOf(false) }
+
+    // The month as a picture to post.
+    if (sharingMonth) {
+        androidx.activity.compose.BackHandler { sharingMonth = false }
+        NavPage("Share Your Month", backLabel = "Trips", onBack = { sharingMonth = false }) {
+            MonthShare(recordings, units)
+        }
+        return
+    }
 
     // A recording opened up: its path, graphs and laps.
     open?.takeIf { it.exists() }?.let { f ->
@@ -97,7 +107,7 @@ fun TripsTab(units: Units, recordings: List<File>, tick: Long, actions: PhoneAct
             ActionRow("Reset Trip", destructive = true) { confirmReset = true }
         }
 
-        TotalsGroup(recordings, units)
+        TotalsGroup(recordings, units) { sharingMonth = true }
 
         SettingsGroup("Recordings", footer = if (recordings.isEmpty()) null else "Open a drive to see its path and graphs, share it as a spreadsheet, or delete it.") {
             if (recordings.isEmpty()) {
@@ -177,7 +187,7 @@ fun prettyName(f: File): String {
 
 /** This week's and this month's drives, added up, from each recording's summary. */
 @Composable
-private fun TotalsGroup(recordings: List<File>, units: Units) {
+private fun TotalsGroup(recordings: List<File>, units: Units, onShareMonth: () -> Unit) {
     val totals by produceState<Pair<TripTotals, TripTotals>?>(null, recordings) {
         value = withContext(Dispatchers.IO) {
             TripTotals.weekAndMonth(recordings.filter { it != DriveEngine.recordingFile }.mapNotNull { TripSummary.load(it) }, System.currentTimeMillis())
@@ -208,6 +218,10 @@ private fun TotalsGroup(recordings: List<File>, units: Units) {
                     }
                 }
             }
+        }
+        if (loaded != null) {
+            RowDivider(indent = Space.l)
+            ActionRow("Share Your Month", onClick = onShareMonth)
         }
     }
 }

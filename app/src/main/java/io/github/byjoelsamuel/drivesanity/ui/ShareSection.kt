@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import io.github.byjoelsamuel.drivesanity.Block
 import io.github.byjoelsamuel.drivesanity.CarProfiles
 import io.github.byjoelsamuel.drivesanity.CardData
+import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.Genre
 import io.github.byjoelsamuel.drivesanity.PanelStyle
 import io.github.byjoelsamuel.drivesanity.Place
@@ -52,6 +53,8 @@ import io.github.byjoelsamuel.drivesanity.ShareCard
 import io.github.byjoelsamuel.drivesanity.ShareConfig
 import io.github.byjoelsamuel.drivesanity.ShareImage
 import io.github.byjoelsamuel.drivesanity.TripLog
+import io.github.byjoelsamuel.drivesanity.TripSummary
+import io.github.byjoelsamuel.drivesanity.TripTotals
 import io.github.byjoelsamuel.drivesanity.Units
 import java.io.File
 import java.text.SimpleDateFormat
@@ -96,6 +99,57 @@ fun SessionShare(file: File, session: Session, units: Units) {
                     else "The whole path is drawn, start and end included, on a map. Think before posting it, since drives usually start at home.",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (hideEnds) Ui.dim else Ui.sand,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A picture of a whole month of drives: this month so far, or last month. Built from each drive's summary, so it has
+ * no path (it would be a tangle of every drive, starting at home) and no highest revs (not kept per drive).
+ */
+@Composable
+fun MonthShare(recordings: List<File>, units: Units, now: Long = System.currentTimeMillis()) {
+    val ctx = LocalContext.current
+    val car = remember { CarProfiles.byId(Prefs.carId(ctx)).name }
+    var back by remember { mutableIntStateOf(0) } // 0 this month, 1 last month
+    val summaries by produceState<List<TripSummary>?>(null, recordings) {
+        value = withContext(Dispatchers.IO) { recordings.filter { it != DriveEngine.recordingFile }.mapNotNull { TripSummary.load(it) } }
+    }
+    val month = remember(summaries, back, now) { summaries?.let { TripTotals.month(it, now, back) } }
+    val data = remember(month, units) {
+        month?.let { (start, drives) ->
+            CardData.ofMonth(drives, SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(start)).uppercase(), car, units)
+        }
+    }
+    InfoCard {
+        Text(
+            "Your month as a picture for Instagram or anywhere else. It's made on your phone: nothing is uploaded. It has no map, so it doesn't show where you live.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Ui.dim,
+        )
+        Spacer(Modifier.height(12.dp))
+        val stamp = month?.first?.let { SimpleDateFormat("yyyy-MM", Locale.US).format(Date(it)) } ?: "month"
+        if (month != null && month.second.isEmpty()) {
+            // Nothing to draw: say so, and keep the way to the other month.
+            Segments(listOf("This month", "Last month"), back) { back = it }
+            Text(
+                if (back == 0) "No drives recorded this month yet." else "No drives recorded last month.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Ui.sand,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            return@InfoCard
+        }
+        ShareEditor(data, "drivesanity-$stamp") {
+            Segments(listOf("This month", "Last month"), back) { back = it }
+            if (data != null && data.fuelL == null) {
+                Text(
+                    "Fuel and cost only show for drives recorded with the adapter connected.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Ui.dim,
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
