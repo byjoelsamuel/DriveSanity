@@ -20,9 +20,11 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.DashPainter
 import io.github.byjoelsamuel.drivesanity.DriveEngine
@@ -143,6 +145,19 @@ class WalkthroughTest {
     }
 
     private fun drive(seconds: Int) = repeat(seconds) { looper.idleFor(Duration.ofSeconds(1)) }
+
+    /**
+     * Steps the clock until [text] is on screen. A recording is read off the main thread, so on a slow machine its page
+     * can still say "Reading…" when the next button is looked for. Fails with what is on screen instead.
+     */
+    private fun awaitText(text: String) {
+        repeat(100) {
+            if (rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()) return
+            rule.mainClock.advanceTimeBy(100)
+            Thread.sleep(20)
+        }
+        throw AssertionError("\"$text\" never showed. On screen:\n" + rule.onRoot().printToString())
+    }
 
     @Test
     fun phoneTabsWithTheDemoRunning() {
@@ -292,9 +307,11 @@ class WalkthroughTest {
         rule.onAllNodesWithTag("recording").onFirst().performScrollTo().performClick()
         drive(2)
         rule.mainClock.advanceTimeBy(500)
+        awaitText("Share Spreadsheet")
         rule.onNodeWithText("Share Spreadsheet").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         rule.waitForIdle()
+        awaitText("Delete Recording")
         rule.onNodeWithText("Delete Recording").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText("Delete this recording?").assertExists()
