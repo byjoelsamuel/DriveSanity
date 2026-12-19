@@ -12,6 +12,7 @@ enum class Genre(val label: String) {
     SPEED("Speed"),
     PERFORMANCE("Performance"),
     ENGINE("Engine"),
+    FUEL("Fuel"),
     STANDING("Standing start"),
 }
 
@@ -38,6 +39,10 @@ enum class Block(val genre: Genre, val label: String) {
 
     REVS(Genre.ENGINE, "Highest revs"),
 
+    FUEL_USED(Genre.FUEL, "Fuel used"),
+    FUEL_COST(Genre.FUEL, "Cost"),
+    ECONOMY(Genre.FUEL, "Economy"),
+
     ZERO_60(Genre.STANDING, "0–60 mph"),
     ZERO_100(Genre.STANDING, "0–100 km/h"),
     ;
@@ -46,7 +51,7 @@ enum class Block(val genre: Genre, val label: String) {
         fun of(genre: Genre) = entries.filter { it.genre == genre }
 
         /** Blocks added after pictures were first saved: a saved picture from before them gets them switched on. */
-        internal val ADDED_LATER = setOf(START_TIME, END_TIME, MAP)
+        internal val ADDED_LATER = setOf(START_TIME, END_TIME, MAP, FUEL_USED, FUEL_COST, ECONOMY)
     }
 }
 
@@ -112,6 +117,10 @@ class CardData(
     /** A 0–60 run: the time to 60 mph and to 100 km/h, in milliseconds. */
     val to60Ms: Long? = null,
     val to100Ms: Long? = null,
+    /** Fuel: litres used, what it cost, and litres per 100 km. Estimates, from drives recorded with the adapter. */
+    val fuelL: Double? = null,
+    val cost: Double? = null,
+    val litresPer100: Double? = null,
 ) {
     /** Whether there's something for [b] to show. */
     fun has(b: Block): Boolean = when (b) {
@@ -131,6 +140,13 @@ class CardData(
         Block.REVS -> maxRpm != null && maxRpm > 0f
         Block.ZERO_60 -> to60Ms != null
         Block.ZERO_100 -> to100Ms != null
+        Block.FUEL_USED, Block.FUEL_COST, Block.ECONOMY -> hasFuel(b)
+    }
+
+    private fun hasFuel(b: Block): Boolean = when (b) {
+        Block.FUEL_USED -> (fuelL ?: 0.0) > 0.0
+        Block.FUEL_COST -> (cost ?: 0.0) > 0.0
+        else -> litresPer100 != null
     }
 
     companion object {
@@ -165,6 +181,28 @@ class CardData(
                 topKmh = real.maxOfOrNull { it.topKmh }, avgKmh = if (totalS > 0) (dist / totalS * 3.6).toFloat() else null,
                 maxRpm = real.maxOfOrNull { it.maxRpm },
                 brakeG = real.maxOfOrNull { it.peakBrakeG }, accelG = real.maxOfOrNull { it.peakAccelG }, latG = real.maxOfOrNull { it.peakLatG },
+            )
+        }
+
+        /**
+         * One calendar month of drives, from their summaries (so no recording has to be read). Fuel, cost and economy
+         * only count drives that have a fuel figure, and economy only their distance, so a month of mixed drives with
+         * and without the adapter isn't made to look thriftier than it was.
+         */
+        fun ofMonth(month: List<TripSummary>, monthName: String, car: String, units: Units): CardData {
+            val dist = month.sumOf { it.distanceM }
+            val moving = month.sumOf { it.movingSec }
+            val fuelled = month.filter { it.fuelL != null }
+            val fuel = fuelled.sumOf { it.fuelL!! }.takeIf { fuelled.isNotEmpty() }
+            val fuelledDist = fuelled.sumOf { it.distanceM }
+            val costs = month.mapNotNull { it.cost }
+            return CardData(
+                title = "My month", whenText = monthName, car = car, units = units,
+                distanceM = dist, durationS = moving, drives = month.size,
+                topKmh = month.maxOfOrNull { it.topKmh }, avgKmh = if (moving > 0) (dist / moving * 3.6).toFloat() else null,
+                brakeG = month.maxOfOrNull { it.peakBrakeG }, accelG = month.maxOfOrNull { it.peakAccelG }, latG = month.maxOfOrNull { it.peakTurnG },
+                fuelL = fuel, cost = costs.takeIf { it.isNotEmpty() }?.sum(),
+                litresPer100 = if (fuel != null && fuelledDist >= 1_000.0) fuel / fuelledDist * 100_000.0 else null,
             )
         }
 

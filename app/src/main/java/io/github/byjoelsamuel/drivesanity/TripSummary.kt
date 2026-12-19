@@ -185,6 +185,22 @@ data class TripTotals(val trips: Int, val distanceM: Double, val movingSec: Doub
             cost = list.mapNotNull { it.cost }.takeIf { it.isNotEmpty() }?.sum(),
         )
 
+        /**
+         * The drives in one calendar month: [back] 0 is this month up to [now], 1 is last month, and so on. Returns the
+         * month's first moment too, for naming it.
+         */
+        fun month(list: List<TripSummary>, now: Long, back: Int = 0, locale: Locale = Locale.getDefault()): Pair<Long, List<TripSummary>> {
+            val cal = Calendar.getInstance(locale).apply {
+                timeInMillis = now
+                set(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                add(Calendar.MONTH, -back)
+            }
+            val start = cal.timeInMillis
+            val end = cal.apply { add(Calendar.MONTH, 1) }.timeInMillis
+            return start to list.filter { it.startMs >= start && it.startMs < end && it.startMs <= now }.sortedBy { it.startMs }
+        }
+
         /** This week (from the first day of the week where the phone is set up) and this calendar month. */
         fun weekAndMonth(list: List<TripSummary>, now: Long, locale: Locale = Locale.getDefault()): Pair<TripTotals, TripTotals> {
             val week = Calendar.getInstance(locale).apply {

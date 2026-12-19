@@ -24,7 +24,7 @@ brakes, launches and turns it had. With the adapter connected it also has the fu
 estimated from the air flow reading. Enter your fuel price in **Settings → Recording and fuel price** and each drive
 also shows what it cost. Recordings made before this version get a summary worked out from their rows, without fuel.
 
-The **Trips** tab adds the drives up for this week and this month: distance, driving time, fuel and cost.
+The **Trips** tab adds the drives up for this week and this month: distance, driving time, fuel and cost. **Share Your Month** under the totals makes a picture of the month for Instagram; see [Sharing](sharing.md).
 
 ## The recording file
 
