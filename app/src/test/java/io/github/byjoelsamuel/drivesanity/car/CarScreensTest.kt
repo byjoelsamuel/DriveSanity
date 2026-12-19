@@ -1,6 +1,8 @@
 package io.github.byjoelsamuel.drivesanity.car
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.SystemClock
 import androidx.car.app.HandshakeInfo
 import androidx.car.app.OnDoneCallback
@@ -10,7 +12,10 @@ import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapWithContentTemplate
+import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.car.app.testing.TestCarContext
+import androidx.car.app.testing.TestScreenManager
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
@@ -79,11 +84,10 @@ class CarScreensTest {
     }
 
     @Test
-    fun theAppIsAWeatherAppForAndroidAuto() {
+    fun theDefaultScreenIsTheOneBesideGoogleMaps() {
+        // DashScreen on its own is the "+ Maps" entry; only the full-screen entry is a navigation screen.
+        assertTrue(screen(Prefs.Layout.GAUGES) is MapWithContentTemplate)
         val manifest = File("src/main/AndroidManifest.xml").readText()
-        assertTrue(manifest.contains("androidx.car.app.category.WEATHER"))
-        assertFalse("never a navigation app again", manifest.contains("androidx.car.app.category.NAVIGATION"))
-        assertFalse(manifest.contains("androidx.car.app.NAVIGATION_TEMPLATES"))
         assertTrue(manifest.contains("androidx.car.app.MAP_TEMPLATES"))
         assertFalse("the car's microphone went with in-car search", manifest.contains("RECORD_AUDIO"))
     }
@@ -124,6 +128,45 @@ class CarScreensTest {
         assertEquals(expected.indexOf(Prefs.Layout.DIAG), list.selectedIndex)
         val launch = panel(screen(Prefs.Layout.LAUNCH))
         assertEquals("0–60 is listed while it's the one showing", Prefs.Layout.entries.size, launch.items.size)
+    }
+
+    @Test
+    fun theFullScreenEntryIsANavigationScreenWithAScreensButton() {
+        for (layout in Prefs.Layout.entries) {
+            Prefs.setLayout(ctx, layout)
+            val t = DashScreen(car, fullScreen = true).onGetTemplate()
+            assertTrue("$layout fills the display", t is NavigationTemplate)
+            val buttons = titles((t as NavigationTemplate).actionStrip!!.actions)
+            assertTrue("$layout: $buttons", "ic_screens" in buttons && "ic_record" in buttons)
+        }
+    }
+
+    @Test
+    fun theScreensButtonOpensTheListAndPickingGoesBackToTheDashboard() {
+        Prefs.setLayout(ctx, Prefs.Layout.GAUGES)
+        car.lifecycleOwner.registry.currentState = Lifecycle.State.RESUMED
+        val screens = car.getCarService(TestScreenManager::class.java)
+        val dash = DashScreen(car, fullScreen = true)
+        screens.push(dash)
+        val strip = (dash.onGetTemplate() as NavigationTemplate).actionStrip!!.actions
+        strip.first { titles(listOf(it)) == listOf("ic_screens") }.onClickDelegate!!.sendClick(done)
+        val picker = screens.top
+        assertTrue(picker is ScreenPickerScreen)
+        val list = (picker.onGetTemplate() as ListTemplate).singleList!!
+        list.onSelectedDelegate!!.sendSelected(ScreenList.shown(Prefs.Layout.GAUGES).indexOf(Prefs.Layout.CLOCK), done)
+        assertEquals(Prefs.Layout.CLOCK, Prefs.layout(ctx))
+        assertEquals("back on the dashboard", dash, screens.top)
+    }
+
+    @Test
+    fun androidAutoListsTwoEntriesOneFullScreenOneBesideMaps() {
+        val found = ctx.packageManager.queryIntentServices(
+            Intent("androidx.car.app.CarAppService").setPackage(ctx.packageName),
+            PackageManager.GET_RESOLVED_FILTER,
+        )
+        val byName = found.associate { it.serviceInfo.name.substringAfterLast('.') to it.filter.categoriesIterator().asSequence().toList() }
+        assertEquals(listOf("androidx.car.app.category.NAVIGATION"), byName["DriveFullCarAppService"])
+        assertEquals(listOf("androidx.car.app.category.WEATHER"), byName["DriveCarAppService"])
     }
 
     @Test

@@ -11,14 +11,22 @@ that it shows the screen the car is showing, live; tap **Screen** under it to pi
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
 The car shows one of seven
-dashboards. Pick it in Settings → Car screens, or in the list of screens down the side of the car screen. Both lists
+dashboards. Pick it in Settings → Car screens, or in the car's list of screens. Both lists
 put the screens for driving first (Gauges, Map, Music, Clock), then Retro, then the ones for when you're parked
 (OBD2, 0–60), which say so. The car's list leaves out 0–60, which is set up on the phone: pick 0–60 on the phone
 and the car lists it while it's showing.
 
-**The side panel.** Every car screen has a list of the screens down one side; press one to switch. Android Auto
-always shows a panel like this for the kind of app DriveSanity registers as, which is what lets Google Maps keep
-navigating while DriveSanity is open (see [The map](map.md)), so the dashboard is drawn in the rest of the screen.
+**Two ways in.** Android Auto's app list has DriveSanity twice:
+
+- **DriveSanity** fills the whole display. A Screens button at the top opens the list of screens. It has to
+  register as a navigation app to get the whole display, and Android Auto runs one navigation app at a time, so
+  opening it ends a Google Maps route. Tap Android Auto's navigation button to open Google Maps when you need it;
+  starting a route there hands the screen to Maps.
+- **DriveSanity + Maps** keeps Google Maps running alongside, in Android Auto's split screen. Android Auto always
+  shows a panel on this kind of screen, so the list of screens sits down one side and the dashboard is drawn in the
+  rest. Press a screen in the list to switch.
+
+Both show the same screens and remember the same choice.
 
 **The top buttons.** Every car screen has a red dot to start recording (a red square while it records). Some
 screens add one more in front: a lyrics button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons

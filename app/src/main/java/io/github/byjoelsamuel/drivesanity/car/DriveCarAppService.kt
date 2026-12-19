@@ -13,14 +13,15 @@ import io.github.byjoelsamuel.drivesanity.CarHealth
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 
 /**
- * Android Auto's way in. The app registers as a weather app (the Clock screen's forecast), one of the kinds
- * Android Auto lets draw its own screen, and not as a navigation app. Android Auto runs one navigation app at
- * a time, so as a navigation app, opening DriveSanity ended Google Maps' route. It doesn't answer
- * "navigate to" requests either, so those always go to Google Maps.
+ * Android Auto's way in, as "DriveSanity + Maps". It registers as a weather app (the Clock screen's forecast), one of
+ * the kinds Android Auto lets draw its own screen, and not as a navigation app, so Google Maps keeps its route
+ * alongside; the cost is a list of screens beside the dashboard. [DriveFullCarAppService] is the full-screen entry.
  * Since it isn't on the Play Store, Android Auto only shows it if it was installed with the Play
  * mark (see the README), or with "Unknown sources" turned on in its developer settings.
  */
-class DriveCarAppService : CarAppService() {
+open class DriveCarAppService : CarAppService() {
+    /** Whether the dashboard fills the display (a navigation app) or shares it with Google Maps. */
+    protected open val full = false
 
     override fun createHostValidator(): HostValidator =
         if (BuildConfig.DEBUG) {
@@ -31,16 +32,26 @@ class DriveCarAppService : CarAppService() {
                 .build()
         }
 
-    override fun onCreateSession(sessionInfo: SessionInfo): Session = DriveSession()
+    override fun onCreateSession(sessionInfo: SessionInfo): Session = DriveSession(full)
 }
 
-class DriveSession : Session() {
+/**
+ * The "DriveSanity" entry: the dashboard over the whole display. It registers as a navigation app, which is the only
+ * kind Android Auto gives the whole screen to. Android Auto runs one navigation app at a time, so opening this ends a
+ * Google Maps route, and starting one in Maps takes the screen back. It never starts navigation itself and doesn't
+ * answer "navigate to" requests, so those go to Google Maps.
+ */
+class DriveFullCarAppService : DriveCarAppService() {
+    override val full = true
+}
+
+class DriveSession(private val full: Boolean = false) : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         CarHealth.sessionStarted(carContext)
         DriveEngine.hold(carContext, DriveEngine.CAR)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) = DriveEngine.release(DriveEngine.CAR)
         })
-        return DashScreen(carContext)
+        return DashScreen(carContext, full)
     }
 }
