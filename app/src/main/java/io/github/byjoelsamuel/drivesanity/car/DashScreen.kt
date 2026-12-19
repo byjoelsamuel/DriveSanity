@@ -30,6 +30,7 @@ import io.github.byjoelsamuel.drivesanity.CarReport
 import io.github.byjoelsamuel.drivesanity.Colors
 import io.github.byjoelsamuel.drivesanity.DashPainter
 import io.github.byjoelsamuel.drivesanity.DriveEngine
+import io.github.byjoelsamuel.drivesanity.FramePacer
 import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.R
 import io.github.byjoelsamuel.drivesanity.RetroPainter
@@ -75,8 +76,8 @@ class DashScreen(carContext: CarContext, private val fullScreen: Boolean = false
             }
             CarReport.frame(SystemClock.uptimeMillis() - started)
             CarReport.sample(carContext, DriveEngine.snapshot().accuracyM)
-            // About 30 frames a second on every screen, counting the time the drawing took.
-            handler.postDelayed(this, maxOf(4L, frameMs() - (SystemClock.uptimeMillis() - started)))
+            // At most 30 frames a second while something moves, 10 once it's all still; counting the time the drawing took.
+            handler.postDelayed(this, maxOf(4L, frameMs(started) - (SystemClock.uptimeMillis() - started)))
         }
     }
 
@@ -244,16 +245,14 @@ class DashScreen(carContext: CarContext, private val fullScreen: Boolean = false
         surface = null
     }
 
-    /** About 30 frames a second; 60 while the lyrics glide. */
-    private fun frameMs(): Long {
-        val layout = Prefs.layout(carContext)
-        val fast = layout == Prefs.Layout.MUSIC && Prefs.lyrics(carContext)
-        return if (fast) FRAME_MS_FAST else FRAME_MS
-    }
+    private val pacer = FramePacer()
 
-    private companion object {
-        const val FRAME_MS = 33L
-        const val FRAME_MS_FAST = 16L
+    /** See [FramePacer]. The startup animation and gliding lyrics count as moving. */
+    private fun frameMs(now: Long): Long {
+        val layout = Prefs.layout(carContext)
+        val busy = introStartMs != null || (layout == Prefs.Layout.MUSIC && Prefs.lyrics(carContext))
+        val key = layout.ordinal * 4 + (if (DriveEngine.recording) 1 else 0) + (if (MediaWatcher.now?.playing == true) 2 else 0)
+        return pacer.next(now, DriveEngine.snapshot(), busy, key)
     }
 
     /** Every way into drawing goes through here, so a failure is recorded, not fatal. */
@@ -286,8 +285,8 @@ class DashScreen(carContext: CarContext, private val fullScreen: Boolean = false
             // Say so on the screen, and in Settings → Phone check, instead of crashing.
             CarHealth.error(carContext, "${Prefs.layout(carContext).title} screen", e)
             canvas.drawColor(Colors.BG)
-            canvas.drawText("DriveSanity couldn't draw this screen.", full.width() * 0.06f, full.height() * 0.45f, errorPaint)
-            canvas.drawText("Pick another one with Screens. Details are in Settings → Phone check.", full.width() * 0.06f, full.height() * 0.55f, errorPaintSmall)
+            canvas.drawText("Couldn't draw this screen.", full.width() * 0.06f, full.height() * 0.45f, errorPaint)
+            canvas.drawText("Pick another with Screens.", full.width() * 0.06f, full.height() * 0.55f, errorPaintSmall)
         } finally {
             s.unlockCanvasAndPost(canvas)
         }

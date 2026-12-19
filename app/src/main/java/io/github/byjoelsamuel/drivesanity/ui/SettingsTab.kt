@@ -77,10 +77,10 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** The pages of Settings. HOME is the list; every other one opens from a row on it. */
-private enum class Page(val title: String) {
+private enum class Page(val title: String, val inExtras: Boolean = false) {
     HOME("Settings"),
     CAR("My car"),
-    CALIBRATION("Calibration"),
+    CALIBRATION("Calibration", inExtras = true),
     UNITS("Units"),
     ADAPTER("OBD2 adapter"),
     FAULTS("Fault codes"),
@@ -90,13 +90,24 @@ private enum class Page(val title: String) {
     SCREENS("Car screens"),
     NAVIGATION("Google Maps directions"),
     ALERTS("Alerts and shift light"),
-    STARTUP("Startup"),
-    MUSIC("Music"),
+    STARTUP("Startup", inExtras = true),
+    MUSIC("Music", inExtras = true),
     TRIPS("Recording and fuel price"),
-    STORAGE("Storage and data"),
-    DEMO("Demo and recordings"),
+    STORAGE("Storage and data", inExtras = true),
+    DEMO("Demo and recordings", inExtras = true),
     AUTO("Android Auto"),
     ABOUT("About and updates"),
+    EXTRAS("Extras"),
+    ;
+
+    /** Where Back goes: the Extras page for the pages listed there, the list for the rest. */
+    val parent get() = if (inExtras) EXTRAS else HOME
+
+    val depth: Int get() = when {
+        this == HOME -> 0
+        inExtras -> 2
+        else -> 1
+    }
 }
 
 /**
@@ -133,14 +144,14 @@ fun SettingsTab(
     var saved by rememberSaveable { mutableStateOf(Page.HOME.name) }
     var confirmApply by remember { mutableStateOf(false) }
     val page = Page.entries.firstOrNull { it.name == saved } ?: Page.HOME
-    BackHandler(enabled = page != Page.HOME) { saved = Page.HOME.name }
+    BackHandler(enabled = page != Page.HOME) { saved = page.parent.name }
 
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = page,
             modifier = Modifier.fillMaxSize(),
             transitionSpec = {
-                val forward = targetState != Page.HOME
+                val forward = targetState.depth > initialState.depth
                 if (forward) {
                     (slideInHorizontally(tween()) { it / 5 } + fadeIn(tween())) togetherWith (slideOutHorizontally(tween()) { -it / 8 } + fadeOut(tween())) using SizeTransform(clip = false)
                 } else {
@@ -152,7 +163,7 @@ fun SettingsTab(
             if (p == Page.HOME) {
                 Home(s, draft, obdName, tick, actions) { saved = it.name }
             } else {
-                PageFrame(p.title, onBack = { saved = Page.HOME.name }, bottomRoom = draft.dirty) {
+                PageFrame(p.title, backLabel = p.parent.title, onBack = { saved = p.parent.name }, bottomRoom = draft.dirty) {
                     when (p) {
                         Page.CAR -> CarPage(draft)
                         Page.CALIBRATION -> CalibrationPage(s, actions)
@@ -178,6 +189,7 @@ fun SettingsTab(
                         Page.DEMO -> DemoPage(s, tick, actions)
                         Page.AUTO -> AutoPage()
                         Page.ABOUT -> AboutPage()
+                        Page.EXTRAS -> ExtrasPage(s, draft) { saved = it.name }
                         Page.HOME -> {}
                     }
                 }
@@ -220,8 +232,8 @@ fun SettingsTab(
 private fun <T> tween() = androidx.compose.animation.core.tween<T>(durationMillis = 260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
 
 @Composable
-private fun PageFrame(title: String, onBack: () -> Unit, bottomRoom: Boolean, content: @Composable () -> Unit) {
-    NavPage(title, backLabel = "Settings", onBack = onBack, bottomPadding = if (bottomRoom) 110.dp else Space.xxl) {
+private fun PageFrame(title: String, backLabel: String, onBack: () -> Unit, bottomRoom: Boolean, content: @Composable () -> Unit) {
+    NavPage(title, backLabel = backLabel, onBack = onBack, bottomPadding = if (bottomRoom) 110.dp else Space.xxl) {
         content()
     }
 }
@@ -294,24 +306,12 @@ private fun Home(
                 },
                 Ui.good,
             ) { open(Page.NAVIGATION) }
-            RowDivider()
-            SettingsRow(
-                SettingsIcon.MUSIC, "Music",
-                if (access) "Notification access on" else "Needs notification access",
-                Ui.accent, if (access) Ui.good else Ui.sand,
-            ) { open(Page.MUSIC) }
         }
 
         SettingsGroup("Setting up") {
             SettingsRow(SettingsIcon.WHEEL, "Android Auto", "Installing for the car", Ui.accent) { open(Page.AUTO) }
             RowDivider()
             SettingsRow(SettingsIcon.PLUG, "OBD2 adapter", obdShort(obdName), Ui.accent, if (link == Obd.Link.LIVE) Ui.good else Ui.dim) { open(Page.ADAPTER) }
-            RowDivider()
-            SettingsRow(
-                SettingsIcon.CALIBRATE, "Calibration",
-                when { s.calibrating -> "Hold still…"; s.calibrated -> "Optional · calibrated"; else -> "Optional" },
-                Ui.good, Ui.dim,
-            ) { open(Page.CALIBRATION) }
             RowDivider()
             SettingsRow(SettingsIcon.CAR, "My car", "Gear logic and redline", Ui.accent) { open(Page.CAR) }
             RowDivider()
@@ -352,16 +352,12 @@ private fun Home(
             ) { open(Page.BATTERY) }
         }
 
-        SettingsGroup("Extras") {
+        SettingsGroup {
             SettingsRow(
-                SettingsIcon.SOUND, "Startup",
-                (if (v.startupAnim) v.look.title else "Animation off") + " · " + v.sound.title,
-                Ui.sand,
-            ) { open(Page.STARTUP) }
-            RowDivider()
-            SettingsRow(SettingsIcon.FLASK, "Demo and recordings", if (s.demo) "Demo is playing" else "Try the app without a car", Ui.sand, if (s.demo) Ui.good else Ui.dim) { open(Page.DEMO) }
-            RowDivider()
-            SettingsRow(SettingsIcon.STORAGE, "Storage and data", "Trips, recordings and the map cache", Ui.accent) { open(Page.STORAGE) }
+                SettingsIcon.FLASK, "Extras",
+                if (s.demo) "Demo is playing" else "Startup, music, demo, storage, calibration",
+                Ui.sand, if (s.demo) Ui.good else Ui.dim,
+            ) { open(Page.EXTRAS) }
             RowDivider()
             val update = Updater.status as? Updater.Status.Available
             SettingsRow(
@@ -390,6 +386,37 @@ private fun Home(
                 color = Ui.dim,
             )
         }
+    }
+}
+
+/** The things most people set once or never: each still works, they're just not on the first list. */
+@Composable
+private fun ExtrasPage(s: Snapshot, draft: SettingsDraft, open: (Page) -> Unit) {
+    val ctx = LocalContext.current
+    val v = draft.values
+    val access = MediaWatcher.hasAccess(ctx)
+    SettingsGroup(footer = "The Retro, Music and 0–60 car screens are under Car screens → Extras.") {
+        SettingsRow(
+            SettingsIcon.SOUND, "Startup",
+            (if (v.startupAnim) v.look.title else "Animation off") + " · " + v.sound.title,
+            Ui.sand,
+        ) { open(Page.STARTUP) }
+        RowDivider()
+        SettingsRow(
+            SettingsIcon.MUSIC, "Music",
+            if (access) "Notification access on" else "Needs notification access",
+            Ui.accent, if (access) Ui.good else Ui.sand,
+        ) { open(Page.MUSIC) }
+        RowDivider()
+        SettingsRow(SettingsIcon.FLASK, "Demo and recordings", if (s.demo) "Demo is playing" else "Try the app without a car", Ui.sand, if (s.demo) Ui.good else Ui.dim) { open(Page.DEMO) }
+        RowDivider()
+        SettingsRow(SettingsIcon.STORAGE, "Storage and data", "Trips, recordings and the map cache", Ui.accent) { open(Page.STORAGE) }
+        RowDivider()
+        SettingsRow(
+            SettingsIcon.CALIBRATE, "Calibration",
+            when { s.calibrating -> "Hold still…"; s.calibrated -> "Optional · calibrated"; else -> "Optional" },
+            Ui.good, Ui.dim,
+        ) { open(Page.CALIBRATION) }
     }
 }
 
@@ -655,7 +682,13 @@ private fun BatteryPage(draft: SettingsDraft, tick: Long) {
 private fun ScreensPage(draft: SettingsDraft) {
     val layout = draft.values.layout
     SettingsGroup(footer = "What Android Auto shows. The phone app keeps its own layout. In the car, the Screens button (DriveSanity) or the list on the side (DriveSanity + Maps) switches between them.") {
-        Prefs.Layout.byUse.forEachIndexed { i, l ->
+        Prefs.Layout.main.forEachIndexed { i, l ->
+            if (i > 0) RowDivider()
+            ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
+        }
+    }
+    SettingsGroup("Extras", footer = "Still here and still in the car's list, after the four above.") {
+        Prefs.Layout.extras.forEachIndexed { i, l ->
             if (i > 0) RowDivider()
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
         }
@@ -692,7 +725,7 @@ private fun ScreensPage(draft: SettingsDraft) {
 }
 
 internal fun retroPanelNote(p: Prefs.RetroPanel) = when (p) {
-    Prefs.RetroPanel.GFORCE -> "A round scope of the phone's g-force readings, with a short trail."
+    Prefs.RetroPanel.GFORCE -> "A round scope of the car's g-force, with a short trail."
     Prefs.RetroPanel.ROAD -> "A small dot-matrix screen: your car as an arrow, the road ahead, and your speed in km/h and mph."
 }
 

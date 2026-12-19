@@ -7,10 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -157,12 +159,11 @@ class SettingsTabTest {
         rule.onNodeWithText("Everyday", ignoreCase = true).assertIsDisplayed()
         shot("home")
         val pages = listOf(
-            "My car" to "Redline", "Calibration" to "Calibrate", "Units" to "km/h · °C · km",
+            "My car" to "Redline", "Units" to "km/h · °C · km",
             "OBD2 adapter" to "Setting up", "Fault codes" to "Read codes",
             "Battery and read-only" to "Let the car sleep", "Maintenance" to "Save Odometer", "Car screens" to "Gauges",
             "Recording and fuel price" to "Record drives on its own",
             "Google Maps directions" to "no screen recording", "Alerts and shift light" to "banner for a hot engine",
-            "Startup" to "Startup animation", "Music" to "How it works", "Storage and data" to "Map cache", "Demo and recordings" to "Start demo",
             "Android Auto" to "Shizuku", "About and updates" to "Check for updates",
         )
         for ((row, marker) in pages) {
@@ -174,5 +175,37 @@ class SettingsTabTest {
             rule.waitForIdle()
             rule.onNodeWithText("Everyday", ignoreCase = true).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun theListIsFifteenRowsAndTheRestIsUnderExtras() {
+        show()
+        rule.onAllNodesWithTag("settingsRow").assertCountEquals(15)
+        for (gone in listOf("Startup", "Music", "Calibration", "Storage and data", "Demo and recordings")) {
+            rule.onNodeWithText(gone).assertDoesNotExist()
+        }
+        val extras = listOf(
+            "Startup" to "Startup animation", "Music" to "How it works", "Storage and data" to "Map cache",
+            "Demo and recordings" to "Start demo", "Calibration" to "Calibrate",
+        )
+        for ((row, marker) in extras) {
+            rule.onNodeWithText("Extras").performScrollTo().performClick()
+            rule.waitForIdle()
+            rule.onNodeWithText(row).performScrollTo().performClick()
+            rule.waitForIdle()
+            rule.onAllNodesWithText(marker, substring = true, ignoreCase = true).onFirst().assertIsDisplayed()
+            shot("page-extras-" + row.lowercase().replace(Regex("[^a-z0-9]+"), "-"))
+            // Back goes to Extras first, then to the list.
+            rule.onNodeWithContentDescription("Back").performClick()
+            rule.waitForIdle()
+            rule.onNodeWithText("Demo and recordings").assertIsDisplayed()
+            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+            rule.waitForIdle()
+            rule.onNodeWithText("Everyday", ignoreCase = true).assertIsDisplayed()
+        }
+        // The car screens page lists the main four, then the extras.
+        rule.onNodeWithText("Car screens").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Still here", substring = true).performScrollTo().assertIsDisplayed()
     }
 }

@@ -60,8 +60,14 @@ object Prefs {
         val next get() = byUse[(byUse.indexOf(this) + 1) % byUse.size]
 
         companion object {
-            /** The order screens are listed in, on the car and the phone: the ones for driving first, then the parked ones. */
-            val byUse = listOf(GAUGES, MAP, MUSIC, CLOCK, RETRO, DIAG, LAUNCH)
+            /** The four main screens: for driving first, then OBD2 for parked moments. */
+            val main = listOf(GAUGES, MAP, CLOCK, DIAG)
+
+            /** Kept, but listed after the main four: see docs/guide/extras.md. */
+            val extras = listOf(MUSIC, RETRO, LAUNCH)
+
+            /** The order screens are listed in, on the car and the phone. */
+            val byUse = main + extras
         }
     }
 
