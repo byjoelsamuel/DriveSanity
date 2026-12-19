@@ -32,6 +32,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import io.github.byjoelsamuel.drivesanity.Session
 import io.github.byjoelsamuel.drivesanity.SessionPoint
+import io.github.byjoelsamuel.drivesanity.TripSummary
 import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.hms
 import io.github.byjoelsamuel.drivesanity.oneDecimal
@@ -52,6 +53,7 @@ import kotlinx.coroutines.withContext
 fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     BackHandler(onBack = onBack)
     val session by produceState<Session?>(null, file) { value = withContext(Dispatchers.IO) { Session.read(file) } }
+    val summary by produceState<TripSummary?>(null, file) { value = withContext(Dispatchers.IO) { TripSummary.load(file) } }
     var at by remember { mutableFloatStateOf(0f) } // 0..1 along the drive
 
     NavPage(prettyName(file), backLabel = "Trips", onBack = onBack) {
@@ -93,6 +95,8 @@ fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> U
                 ValueRow(label, value)
             }
         }
+
+        summary?.let { sum -> SummaryGroup(sum, units) }
 
         if (s.path.size > 1) {
             SectionTitle("Path")
@@ -205,5 +209,26 @@ private fun Chart(s: Session, at: Float, onAt: (Float) -> Unit) {
         }
         val sx = size.width * at
         drawLine(Ui.fg, Offset(sx, 0f), Offset(sx, size.height), strokeWidth = 1.5.dp.toPx())
+    }
+}
+
+/** When the drive was, the fuel it used and what that cost, and how many hard moments it had. */
+@Composable
+private fun SummaryGroup(sum: TripSummary, units: Units) {
+    val time = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+    val rows = buildList {
+        add("Started and ended" to "${time.format(java.util.Date(sum.startMs))} – ${time.format(java.util.Date(sum.endMs))}")
+        add("Driving time" to hms(sum.movingSec))
+        add("Fuel used (estimate)" to (sum.fuelL?.let { if (units == Units.MPH) "%.2f gal".format(it / LITRES_PER_GALLON) else "%.2f L".format(it) } ?: "Needs the adapter"))
+        add("Average economy (estimate)" to (sum.litresPer100?.let { units.economyText(it.toFloat(), null) } ?: "–"))
+        add("Cost (estimate)" to (sum.cost?.let { TripSummary.money(it) } ?: if (sum.fuelL != null) "Add a fuel price in Settings" else "–"))
+        add("Hard brakes, launches, turns" to "${sum.hardBrakes} · ${sum.hardLaunches} · ${sum.hardTurns}")
+        if (sum.auto) add("Recorded" to "On its own")
+    }
+    SettingsGroup("Fuel and driving") {
+        rows.forEachIndexed { i, (label, value) ->
+            if (i > 0) RowDivider(indent = Space.l)
+            ValueRow(label, value)
+        }
     }
 }

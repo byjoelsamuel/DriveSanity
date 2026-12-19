@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.Session
+import io.github.byjoelsamuel.drivesanity.TripSummary
+import io.github.byjoelsamuel.drivesanity.TripTotals
 import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.hms
 import io.github.byjoelsamuel.drivesanity.oneDecimal
@@ -95,11 +97,13 @@ fun TripsTab(units: Units, recordings: List<File>, tick: Long, actions: PhoneAct
             ActionRow("Reset Trip", destructive = true) { confirmReset = true }
         }
 
+        TotalsGroup(recordings, units)
+
         SettingsGroup("Recordings", footer = if (recordings.isEmpty()) null else "Open a drive to see its path and graphs, share it as a spreadsheet, or delete it.") {
             if (recordings.isEmpty()) {
                 GroupBody {
                     Text(
-                        "Nothing recorded yet. Tap Start Recording on the Home tab and the drive is saved here.",
+                        "Nothing recorded yet. Drives are recorded on their own while the app is running (you can turn that off in Settings), or tap Start Recording on the Home tab.",
                         style = Type.subheadline,
                         color = Ui.secondaryLabel,
                     )
@@ -138,6 +142,7 @@ fun TripsTab(units: Units, recordings: List<File>, tick: Long, actions: PhoneAct
 @Composable
 private fun RecordingRow(f: File, units: Units, onOpen: () -> Unit) {
     val session by produceState<Session?>(null, f) { value = withContext(Dispatchers.IO) { Session.read(f) } }
+    val summary by produceState<TripSummary?>(null, f) { value = withContext(Dispatchers.IO) { TripSummary.load(f) } }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("recording").clickable(onClick = onOpen).padding(horizontal = Space.l, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -149,7 +154,8 @@ private fun RecordingRow(f: File, units: Units, onOpen: () -> Unit) {
                 if (s == null || s.points.isEmpty()) {
                     "%.1f KB".format(f.length() / 1000.0)
                 } else {
-                    "${oneDecimal(units.distance(s.distanceM))} ${units.distanceLabel} · ${hms(s.durationS)} · top ${units.speed(s.topKmh / 3.6f).roundToInt()} ${units.label}"
+                    "${oneDecimal(units.distance(s.distanceM))} ${units.distanceLabel} · ${hms(s.durationS)} · top ${units.speed(s.topKmh / 3.6f).roundToInt()} ${units.label}" +
+                        (summary?.cost?.let { " · " + TripSummary.money(it) } ?: "")
                 },
                 style = Type.footnote,
                 color = Ui.secondaryLabel,
@@ -167,4 +173,41 @@ fun prettyName(f: File): String {
         val d = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(stamp)!!
         SimpleDateFormat("EEE d MMM, h:mm a", Locale.getDefault()).format(d)
     }.getOrDefault(f.name)
+}
+
+/** This week's and this month's drives, added up, from each recording's summary. */
+@Composable
+private fun TotalsGroup(recordings: List<File>, units: Units) {
+    val totals by produceState<Pair<TripTotals, TripTotals>?>(null, recordings) {
+        value = withContext(Dispatchers.IO) {
+            TripTotals.weekAndMonth(recordings.filter { it != DriveEngine.recordingFile }.mapNotNull { TripSummary.load(it) }, System.currentTimeMillis())
+        }
+    }
+    // Shown at its full size straight away (dashes until the numbers are in), so the list below doesn't jump while
+    // someone is reaching for a drive.
+    if (recordings.isEmpty()) return
+    val loaded = totals
+    val (week, month) = loaded ?: (TripTotals.of(emptyList()) to TripTotals.of(emptyList()))
+    fun fuel(t: TripTotals) = t.fuelL?.let { if (units == Units.MPH) "%.1f gal".format(it / LITRES_PER_GALLON) else "%.1f L".format(it) } ?: "–"
+    SettingsGroup("Totals", footer = "Fuel and cost are estimates, and only count drives recorded with the adapter connected.") {
+        GroupBody {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
+                for ((name, t) in listOf("This week" to week, "This month" to month)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = Type.footnote, color = Ui.secondaryLabel)
+                        BigValue(if (loaded == null) "–" else oneDecimal(units.distance(t.distanceM)), units.distanceLabel)
+                        Text(
+                            if (loaded == null) {
+                                "Adding up…\n "
+                            } else {
+                                "${t.trips} ${if (t.trips == 1) "drive" else "drives"} · ${hms(t.movingSec)}\n${fuel(t)}" + (t.cost?.let { " · " + TripSummary.money(it) } ?: "")
+                            },
+                            style = Type.footnote,
+                            color = Ui.secondaryLabel,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

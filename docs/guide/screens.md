@@ -55,6 +55,8 @@ wide bar, then engine load, intake air temperature and fuel level. Everything on
 Everything is sized from the space it's given, so it fills any shape of screen. The numbers meant for
 restyling it are together at the top of `GaugesPainter.kt`.
 
+While the engine is still cold (coolant under 70 °C, or oil under 60 °C when the car reports oil), that reading's name says **COLD** and its bar turns sand. Go easy on the revs until it changes.
+
 **Clock**: the oil, intake and outside temperatures in a slim strip across the top, each a number and a bar of
 ticks. Oil and outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46);
 otherwise they show a dash. Under the strip, the clock is on the left and the weather where you are on the right

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.Prefs
@@ -111,6 +113,31 @@ class SettingsTabTest {
         rule.onNodeWithText("Hide Report").assertExists()
         rule.onNodeWithText("Share Report").assertExists()
         rule.onNode(hasText("== Questions for you ==", substring = true)).assertExists()
+    }
+
+    @Test
+    fun recordingAndFuelPriceAreStagedUntilApply() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        Prefs.setAutoRecord(ctx, true)
+        Prefs.setFuelPricePerL(ctx, null)
+        show()
+        rule.onNodeWithText("Recording and fuel price").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Record drives on its own").assertIsDisplayed().performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("7.25")
+        rule.waitForIdle()
+        shot("page-trips")
+        val d = draft!!
+        assertTrue(d.values.fuelPricePerL != null)
+        assertTrue(Prefs.autoRecord(ctx)) // not yet applied
+        d.apply(actions)
+        assertTrue(!Prefs.autoRecord(ctx))
+        // The page shows prices per gallon when the app is in MPH.
+        val perL = Prefs.fuelPricePerL(ctx)!!
+        val expected = if (Prefs.units(ctx) == io.github.byjoelsamuel.drivesanity.Units.MPH) 7.25 / LITRES_PER_GALLON else 7.25
+        assertTrue("$perL", kotlin.math.abs(perL - expected) < 0.001)
+        Prefs.setAutoRecord(ctx, true)
+        Prefs.setFuelPricePerL(ctx, null)
     }
 
     @Test

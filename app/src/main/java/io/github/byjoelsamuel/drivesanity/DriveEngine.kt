@@ -37,6 +37,8 @@ data class Snapshot(
     val calibrating: Boolean,
     val recording: Boolean,
     val gpsOn: Boolean,
+    /** The recording running now was started by the app itself, not the Record button. */
+    val autoRecording: Boolean = false,
     // From OBD2; null until an adapter is connected and the car answers.
     val rpm: Float? = null,
     val coolantC: Float? = null,
@@ -139,6 +141,8 @@ object DriveEngine : SensorEventListener, LocationListener {
 
     val stats = TripStats()
     private var log: TripLog? = null
+    private var summary: TripSummary.Builder? = null
+    private val autoTrip = AutoTrip()
     val recording get() = log != null
 
     /** When the current recording started (elapsedRealtime), or null. */
@@ -190,6 +194,7 @@ object DriveEngine : SensorEventListener, LocationListener {
         calibrating = calSamples != null,
         recording = recording,
         gpsOn = gpsOn,
+        autoRecording = summary?.auto == true,
         rpm = Obd.rpm,
         coolantC = Obd.coolantC,
         intakeC = Obd.intakeC,
@@ -225,9 +230,13 @@ object DriveEngine : SensorEventListener, LocationListener {
             loadCar()
             Tiles.init(app)
             io.github.byjoelsamuel.drivesanity.nav.GoogleNav.enabled = Prefs.googleDirections(app)
-            Obd.onSpeed = { t, mps -> Launch.onSpeed(t, mps) }
+            Obd.onSpeed = { t, mps ->
+                Launch.onSpeed(t, mps)
+                summary?.speed(mps)
+            }
             status = if (calibration != null) "Calibrated" else "Not calibrated"
         }
+        if (who == CAR && CAR !in holders) autoTrip.carOpened()
         holders += who
         // Opening the app or connecting to the car means it's in use: wake the OBD2 link if it was resting.
         if (who == PHONE || who == CAR) Obd.wake()
@@ -241,7 +250,7 @@ object DriveEngine : SensorEventListener, LocationListener {
         holders -= who
         // A recording started in the car, with the phone app never opened, has no foreground
         // service to keep it alive once Android Auto disconnects, so save it now.
-        if (who == CAR && recording && !serviceOn && PHONE !in holders) toggleRecording(app)
+        if (who == CAR && recording && !serviceOn && PHONE !in holders) stopRecording()
         if (holders.isEmpty() && running) {
             if (who == PHONE && serviceOn) {
                 // The foreground service keeps the process alive, so keep the OBD2 link and GPS
@@ -293,6 +302,8 @@ object DriveEngine : SensorEventListener, LocationListener {
         } ?: run { status = "This phone has no accelerometer" }
         startGps()
         Obd.start(app)
+        mainHandler.removeCallbacks(autoCheck)
+        mainHandler.postDelayed(autoCheck, AUTO_EVERY_MS)
     }
 
     private fun startGps() {
@@ -309,6 +320,7 @@ object DriveEngine : SensorEventListener, LocationListener {
     private fun stop() {
         running = false
         mainHandler.removeCallbacks(backgroundCheck)
+        mainHandler.removeCallbacks(autoCheck)
         holders.remove(BACKGROUND)
         Obd.stop()
         Prefs.saveGears(app, profile.id, gears.save())
@@ -401,23 +413,63 @@ object DriveEngine : SensorEventListener, LocationListener {
 
     private const val MIN_RECORDING_MS = 15_000L
 
+    /** An automatic recording that never got this far was the car being started and parked again, not a drive. */
+    private const val MIN_AUTO_DISTANCE_M = 200.0
+    private const val AUTO_EVERY_MS = 2_000L
+
+    /** The Record button: starts a recording, or stops the one running (and holds off automatic ones until parked). */
     fun toggleRecording(context: Context) {
-        val current = log
-        if (current != null) {
-            val ranMs = SystemClock.elapsedRealtime() - (recordingSinceMs ?: 0L)
-            current.close()
-            log = null
-            recordingSinceMs = null
-            // A few seconds is a mis-tap, not a drive, and would only clutter the list.
-            lastRecordingKept = ranMs >= MIN_RECORDING_MS
-            if (!lastRecordingKept) current.file.delete()
-            status = if (lastRecordingKept) "Saved ${current.file.name}" else "Too short to keep"
-            release(REC)
+        if (log != null) {
+            autoTrip.stoppedByHand(SystemClock.elapsedRealtime())
+            stopRecording()
         } else {
-            hold(context, REC)
-            log = TripLog.open(app.filesDir)
-            recordingSinceMs = SystemClock.elapsedRealtime()
-            status = "Recording"
+            startRecording(context, auto = false)
+        }
+    }
+
+    private fun startRecording(context: Context, auto: Boolean) {
+        hold(context, REC)
+        log = TripLog.open(app.filesDir)
+        summary = TripSummary.Builder(System.currentTimeMillis(), stats, economy, auto)
+        autoTrip.started((Obd.rpm ?: 0f) > 300f)
+        recordingSinceMs = SystemClock.elapsedRealtime()
+        status = if (auto) "Recording (started on its own)" else "Recording"
+    }
+
+    private fun stopRecording() {
+        val current = log ?: return
+        val ranMs = SystemClock.elapsedRealtime() - (recordingSinceMs ?: 0L)
+        val sum = summary
+        current.close()
+        log = null
+        summary = null
+        recordingSinceMs = null
+        // A few seconds is a mis-tap, not a drive, and would only clutter the list. An automatic one that never left
+        // the driveway isn't a drive either.
+        val tooShort = ranMs < MIN_RECORDING_MS || (sum?.auto == true && sum.distanceM < MIN_AUTO_DISTANCE_M)
+        lastRecordingKept = !tooShort
+        if (tooShort) {
+            current.file.delete()
+        } else if (sum != null) {
+            TripSummary.save(current.file, sum.finish(System.currentTimeMillis(), Prefs.fuelPricePerL(app)))
+        }
+        status = if (lastRecordingKept) "Saved ${current.file.name}" else "Too short to keep"
+        release(REC)
+    }
+
+    /** Every two seconds while running: whether a drive has started or ended. */
+    private val autoCheck = object : Runnable {
+        override fun run() {
+            if (!running) return
+            val action = autoTrip.update(SystemClock.elapsedRealtime(), recording, speedMps?.let { it * 3.6f }, if (Obd.status.link == Obd.Link.LIVE) Obd.rpm else null)
+            if (Prefs.autoRecord(app) && !Demo.active) {
+                when (action) {
+                    AutoTrip.Action.START -> if (!recording) startRecording(app, auto = true)
+                    AutoTrip.Action.STOP -> if (recording) stopRecording()
+                    AutoTrip.Action.NONE -> {}
+                }
+            }
+            if (running) mainHandler.postDelayed(this, AUTO_EVERY_MS)
         }
     }
 
@@ -453,6 +505,7 @@ object DriveEngine : SensorEventListener, LocationListener {
     }
 
     private fun feedLog(g: CarG) {
+        summary?.g(g)
         val l = log ?: return
         l.feed(g)
         val kmh = speedMps?.let { it * 3.6f }
@@ -560,6 +613,7 @@ object DriveEngine : SensorEventListener, LocationListener {
         }
         lastFix = loc
         lastFixAtMs = SystemClock.elapsedRealtime()
+        speedMps?.let { summary?.speed(it) }
         // Below walking pace GPS bearing wanders; keep the last good one.
         if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2f) heading = loc.bearing
         // The 0–60 timer, from GPS when there's no speed from the car.

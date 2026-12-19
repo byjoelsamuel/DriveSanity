@@ -169,6 +169,23 @@ object Prefs {
 
     fun setLetCarSleep(ctx: Context, on: Boolean) = prefs(ctx).edit { putBoolean("let_car_sleep", on) }
 
+    @Volatile private var autoRecord: Boolean? = null
+
+    /** Record drives without pressing anything: on unless turned off. */
+    fun autoRecord(ctx: Context): Boolean = autoRecord ?: prefs(ctx).getBoolean("auto_record", true).also { autoRecord = it }
+
+    fun setAutoRecord(ctx: Context, on: Boolean) {
+        autoRecord = on
+        prefs(ctx).edit { putBoolean("auto_record", on) }
+    }
+
+    /** What fuel costs, per litre, for the trip cost; null until someone enters it. */
+    fun fuelPricePerL(ctx: Context): Double? = prefs(ctx).getFloat("fuel_price_l", 0f).takeIf { it > 0f }?.toDouble()
+
+    fun setFuelPricePerL(ctx: Context, price: Double?) = prefs(ctx).edit {
+        if (price == null || price <= 0.0) remove("fuel_price_l") else putFloat("fuel_price_l", price.toFloat())
+    }
+
     fun alerts(ctx: Context): Boolean = prefs(ctx).getBoolean("alerts", true)
 
     fun setAlerts(ctx: Context, on: Boolean) = prefs(ctx).edit { putBoolean("alerts", on) }
