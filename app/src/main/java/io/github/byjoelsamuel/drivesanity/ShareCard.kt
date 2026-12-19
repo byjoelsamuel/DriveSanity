@@ -47,7 +47,7 @@ object ShareCard {
     private const val GENRE_H = 62f
 
     /** The panels, in the order they're stacked. */
-    private val ORDER = listOf(Genre.TRIP, Genre.ROUTE, Genre.SPEED, Genre.PERFORMANCE, Genre.ENGINE, Genre.STANDING)
+    private val ORDER = listOf(Genre.TRIP, Genre.ROUTE, Genre.SPEED, Genre.PERFORMANCE, Genre.ENGINE, Genre.FUEL, Genre.STANDING)
 
     private class Pens(ctx: Context, val onPhoto: Boolean) {
         val numbers = Fonts.dashNumbers(ctx)
@@ -166,7 +166,8 @@ object ShareCard {
         val blocks = Block.of(genre).filter { it in cfg.blocks && d.has(it) }
         if (blocks.isEmpty()) return null
         val story = f == Format.STORY
-        val title = genre.label.uppercase()
+        // A month or the profile adds up several drives, so its first panel isn't one trip.
+        val title = if (genre == Genre.TRIP && d.drives != null) "DRIVING" else genre.label.uppercase()
         fun frame(contentH: Float, draw: (Canvas, Float, Float, Float) -> Unit) = Panel(genre, PAD * 2 + GENRE_H + contentH) { c, x, y, w ->
             p.label(30f)
             c.drawText(title, x + PAD, y + PAD + 26f, p.text)
@@ -197,6 +198,7 @@ object ShareCard {
                 }
                 frame(60f + 56f) { c, x, y, w -> stats(c, p, x, y, w, items, 60f) }
             }
+            Genre.FUEL -> frame(64f + 56f) { c, x, y, w -> stats(c, p, x, y, w, fuelItems(d, blocks), 64f) }
             Genre.ENGINE -> frame(72f + 56f) { c, x, y, w -> stats(c, p, x, y, w, listOf("HIGHEST REVS" to "%,d".format(d.maxRpm!!.roundToInt())), 72f) }
             Genre.STANDING -> {
                 val rows = blocks.map {
@@ -236,6 +238,15 @@ object ShareCard {
         return frame(h1 + gap + h2) { c, x, y, w ->
             if (main.isNotEmpty()) stats(c, p, x, y, w, main, size)
             if (times.isNotEmpty()) stats(c, p, x, y + h1 + gap, w, times, timeSize)
+        }
+    }
+
+    /** Fuel used, what it cost and the economy, as label and value. */
+    private fun fuelItems(d: CardData, blocks: List<Block>) = blocks.map {
+        when (it) {
+            Block.FUEL_USED -> "FUEL" to if (d.units == Units.MPH) "%.1f gal".format(d.fuelL!! / 3.78541) else "%.1f L".format(d.fuelL!!)
+            Block.FUEL_COST -> "COST" to TripSummary.money(d.cost!!)
+            else -> "ECONOMY" to d.units.economyText(d.litresPer100!!.toFloat(), null)
         }
     }
 

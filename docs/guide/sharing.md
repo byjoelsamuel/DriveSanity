@@ -18,12 +18,20 @@ is uploaded) in two shapes: **Story** (9:16) and **Post** (4:5, for the feed). Y
   | Speed | Top speed, average |
   | Performance | Braking, acceleration, cornering (peak g) |
   | Engine | Highest revs |
+  | Fuel | Fuel used, cost, economy |
   | 0–60 | 0–60 mph, 0–100 km/h |
 
   A block only appears when there's data for it (no 0–60 run, no 0–60 panel). What you chose is
   remembered for next time.
 - **Source:** *This drive*, or *My profile*, which adds up every recording you have: drives, total
   distance and time, top speed, hardest braking, acceleration and cornering, highest revs. A 0–60 run is shared from the **0–60** tab.
+
+**Your month.** In **Trips**, under **Totals**, tap **Share Your Month**. It's the same picture editor, for
+**This month** so far or **Last month**: distance, driving time and number of drives; top and average speed; the
+hardest braking, acceleration and cornering; and fuel used, what it cost and the average economy. Fuel and cost are
+estimates and only count drives recorded with the adapter connected; economy is worked out over those drives' distance
+only, and the panel is left out if there are none. A month picture has no path or map, so it can't show where you live,
+and no highest revs, since those aren't kept per drive.
 
 ![A drive picture with a photo behind it](../share-card.png)
 
