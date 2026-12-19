@@ -20,9 +20,11 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.DashPainter
 import io.github.byjoelsamuel.drivesanity.DriveEngine
@@ -144,6 +146,19 @@ class WalkthroughTest {
 
     private fun drive(seconds: Int) = repeat(seconds) { looper.idleFor(Duration.ofSeconds(1)) }
 
+    /**
+     * Steps the clock until [text] is on screen. A recording is read off the main thread, so on a slow machine its page
+     * can still say "Reading…" when the next button is looked for. Fails with what is on screen instead.
+     */
+    private fun awaitText(text: String) {
+        repeat(100) {
+            if (rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()) return
+            rule.mainClock.advanceTimeBy(100)
+            Thread.sleep(20)
+        }
+        throw AssertionError("\"$text\" never showed. On screen:\n" + rule.onRoot().printToString())
+    }
+
     @Test
     fun phoneTabsWithTheDemoRunning() {
         // First look, before anything is set up.
@@ -236,19 +251,18 @@ class WalkthroughTest {
         rule.mainClock.advanceTimeBy(300)
 
         // Drive, before anything is set up.
-        rule.onNodeWithText("Calibrate").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Navigate").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Off").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
-        // The empty state offers one way to do each thing, not two: Calibrate once, and no dead "– km/h".
-        rule.onAllNodesWithText("Calibrate").assertCountEquals(1)
+        // G-force comes from the car's speed and GPS now, so Home doesn't ask for calibration at all.
+        rule.onNodeWithText("Calibrate").assertDoesNotExist()
         rule.onNodeWithText("Not calibrated").assertDoesNotExist()
         // A test build can't tell how it was installed, so the Android Auto step counts as done.
-        rule.onNodeWithText("Getting started · 1 of 3 done").assertExists()
+        rule.onNodeWithText("Getting started · 1 of 2 done").assertExists()
         rule.onNodeWithText("Allow Location").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Not connected").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Start Recording").performClick()
         rule.mainClock.advanceTimeBy(300)
-        org.junit.Assert.assertEquals(listOf("calibrate", "navigate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
+        org.junit.Assert.assertEquals(listOf("navigate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
         // The card's own adapter button, and putting the card away for good.
         asked.clear()
         rule.onAllNodesWithText("Connect Adapter").onFirst().performSemanticsAction(SemanticsActions.OnClick)
@@ -293,9 +307,11 @@ class WalkthroughTest {
         rule.onAllNodesWithTag("recording").onFirst().performScrollTo().performClick()
         drive(2)
         rule.mainClock.advanceTimeBy(500)
+        awaitText("Share Spreadsheet")
         rule.onNodeWithText("Share Spreadsheet").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         rule.waitForIdle()
+        awaitText("Delete Recording")
         rule.onNodeWithText("Delete Recording").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText("Delete this recording?").assertExists()

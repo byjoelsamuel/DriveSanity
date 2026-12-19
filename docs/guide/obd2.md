@@ -27,6 +27,15 @@ inside the app before it reaches the adapter, and there's a test for that. The e
 manufacturer-specific reads used to look for fuel level and tire pressure are still only reads, and
 they're **off until you turn them on** in Settings.
 
+**Mazda-specific readings.** With **Manufacturer-specific reads** on, the app also asks once, each time it connects,
+for two temperatures the standard data doesn't carry: transmission fluid (address 7E1, request 22 1E1C) and engine oil
+(7E0, 22 1310). These come from what owners of other Mazdas and Ford-built gearboxes have reported, and **neither is
+confirmed on a 2023 Mazda3**. Only the ones your car answers with a believable temperature are read again (every
+10 seconds); they show on the OBD2 screen's live data, and a working oil reading also fills the oil gauge if the car
+doesn't send the standard one. **Settings → OBD2 adapter → Mazda-specific readings** and the car report show what each
+request got back, raw bytes included when the reply didn't make sense. Check the numbers against something you trust
+before relying on them.
+
 **Letting the car sleep.** A car that's being asked questions can't go to sleep, which drains the
 battery and can stop a dashcam from going into parking mode. So once the engine has been off for a
 little while (20 seconds if the car stops answering, two minutes if it's on but not running), the

@@ -282,10 +282,10 @@ class RetroPainter(context: Context) {
         c.drawCircle(cx, cy, rad, line)
         label(rad * 0.14f, MID, Paint.Align.LEFT)
         c.drawText("G", b.left, b.top + rad * 0.14f, text)
-        if (!s.calibrated || s.calibrating) {
+        if (!s.gReady || s.calibrating) {
             if (blinkOn) {
                 label(rad * 0.15f, GREEN, Paint.Align.CENTER)
-                c.drawText(if (s.calibrating) "HOLD" else "CAL", cx, cy + rad * 0.45f, text)
+                c.drawText(if (s.calibrating) "HOLD" else "WAIT", cx, cy + rad * 0.45f, text)
             }
             return
         }
