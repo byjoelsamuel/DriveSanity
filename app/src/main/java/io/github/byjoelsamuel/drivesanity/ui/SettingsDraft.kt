@@ -163,7 +163,7 @@ class SettingsDraft(context: Context) {
         if (v.letCarSleep != a.letCarSleep) add(Change("Let the car sleep", onOff(a.letCarSleep), onOff(v.letCarSleep)))
         if (v.advancedReads != a.advancedReads) add(Change("Manufacturer-specific reads", onOff(a.advancedReads), onOff(v.advancedReads)))
         if (v.autoRecord != a.autoRecord) add(Change("Record drives on its own", onOff(a.autoRecord), onOff(v.autoRecord)))
-        if (v.fuelPricePerL != a.fuelPricePerL) {
+        if (priceOf(v) != priceOf(a)) {
             add(Change("Fuel price", a.fuelPricePerL?.let { fuelPriceText(it, a.units) } ?: "Not set", v.fuelPricePerL?.let { fuelPriceText(it, v.units) } ?: "Not set"))
         }
     }
@@ -190,7 +190,7 @@ class SettingsDraft(context: Context) {
         if (v.letCarSleep != a.letCarSleep) Prefs.setLetCarSleep(ctx, v.letCarSleep)
         if (v.advancedReads != a.advancedReads) Prefs.setAdvancedReads(ctx, v.advancedReads)
         if (v.autoRecord != a.autoRecord) Prefs.setAutoRecord(ctx, v.autoRecord)
-        if (v.fuelPricePerL != a.fuelPricePerL) Prefs.setFuelPricePerL(ctx, v.fuelPricePerL)
+        if (priceOf(v) != priceOf(a)) Prefs.setFuelPricePerL(ctx, v.fuelPricePerL)
         val now = read()
         applied = now
         values = now
@@ -204,6 +204,9 @@ class SettingsDraft(context: Context) {
         apply(actions)
         notice = "Settings reset to default"
     }
+
+    /** The price as a plain number (0 when none is set), so two prices compare by value. */
+    private fun priceOf(v: Values): Double = v.fuelPricePerL ?: 0.0
 
     private fun rpm(r: Float) = "%,d rpm".format(r.roundToInt())
     private fun onOff(b: Boolean) = if (b) "On" else "Off"
