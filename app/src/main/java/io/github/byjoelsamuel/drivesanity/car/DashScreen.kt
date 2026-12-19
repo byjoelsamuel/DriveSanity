@@ -26,6 +26,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import io.github.byjoelsamuel.drivesanity.CarHealth
+import io.github.byjoelsamuel.drivesanity.CarReport
 import io.github.byjoelsamuel.drivesanity.Colors
 import io.github.byjoelsamuel.drivesanity.DashPainter
 import io.github.byjoelsamuel.drivesanity.DriveEngine
@@ -72,6 +73,8 @@ class DashScreen(carContext: CarContext, private val fullScreen: Boolean = false
             } catch (e: Exception) {
                 CarHealth.error(carContext, "car screen", e)
             }
+            CarReport.frame(SystemClock.uptimeMillis() - started)
+            CarReport.sample(carContext, DriveEngine.snapshot().accuracyM)
             // About 30 frames a second on every screen, counting the time the drawing took.
             handler.postDelayed(this, maxOf(4L, frameMs() - (SystemClock.uptimeMillis() - started)))
         }
@@ -211,6 +214,7 @@ class DashScreen(carContext: CarContext, private val fullScreen: Boolean = false
     override fun onSurfaceAvailable(container: SurfaceContainer) {
         surface = container.surface
         full = Rect(0, 0, container.width, container.height)
+        CarReport.surface(container.width, container.height, container.dpi)
         if (!introPlayed) {
             if (Prefs.startupAnim(carContext)) {
                 intro.begin()
@@ -228,10 +232,13 @@ class DashScreen(carContext: CarContext, private val fullScreen: Boolean = false
 
     override fun onVisibleAreaChanged(visibleArea: Rect) {
         visible = Rect(visibleArea)
+        CarReport.visible(visibleArea.toShortString())
         draw()
     }
 
-    override fun onStableAreaChanged(stableArea: Rect) {}
+    override fun onStableAreaChanged(stableArea: Rect) {
+        CarReport.stable(stableArea.toShortString())
+    }
 
     override fun onSurfaceDestroyed(container: SurfaceContainer) {
         surface = null

@@ -11,6 +11,7 @@ object CarHealth {
     data class State(val sessions: Int, val lastSessionMs: Long, val lastError: String?, val lastErrorMs: Long)
 
     private const val FILE = "car_health"
+    private const val KEEP_ERRORS = 10
     private var lastSavedKey: String? = null
     private var lastSavedMs = 0L
 
@@ -29,9 +30,15 @@ object CarHealth {
         if (text == lastSavedKey && now - lastSavedMs < 10_000) return
         lastSavedKey = text
         lastSavedMs = now
-        ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            .edit().putString("error", text).putLong("error_at", now).apply()
+        val p = ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val stamp = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM).format(java.util.Date(now))
+        val list = (listOf("$stamp $text") + p.getString("errors", "").orEmpty().lines().filter { it.isNotBlank() }).take(KEEP_ERRORS)
+        p.edit().putString("error", text).putLong("error_at", now).putString("errors", list.joinToString("\n")).apply()
     }
+
+    /** The last few errors, newest first, each with when it happened. Kept for the car report. */
+    fun recentErrors(ctx: Context): List<String> =
+        ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("errors", "").orEmpty().lines().filter { it.isNotBlank() }
 
     fun read(ctx: Context): State {
         val p = ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
