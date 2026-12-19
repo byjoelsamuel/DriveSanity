@@ -38,7 +38,8 @@ installer app is needed.
 1. On Home, tap **Enable for Android Auto**. The first time, Shizuku asks to let DriveSanity in: choose
    **Allow all the time**.
 2. Android's installer opens. Tap **Update** (or **Install**).
-3. Open Android Auto on the car screen. DriveSanity is in the app list.
+3. Open Android Auto on the car screen. DriveSanity is in the app list twice: **DriveSanity** fills the screen,
+   and **DriveSanity + Maps** keeps Google Maps running beside it (see [Car screens](screens.md)).
 
 The installer step is adapted from [UnknownAuto](https://github.com/GitMag/UnknownAuto) (MIT), whose code
 this app now includes, so you no longer need it.

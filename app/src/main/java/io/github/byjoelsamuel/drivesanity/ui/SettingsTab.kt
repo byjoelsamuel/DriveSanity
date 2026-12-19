@@ -608,7 +608,7 @@ private fun BatteryPage(draft: SettingsDraft) {
 @Composable
 private fun ScreensPage(draft: SettingsDraft) {
     val layout = draft.values.layout
-    SettingsGroup(footer = "What Android Auto shows. The phone app keeps its own layout. In the car, the \"Screens\" button on the top row lists them.") {
+    SettingsGroup(footer = "What Android Auto shows. The phone app keeps its own layout. In the car, the Screens button (DriveSanity) or the list on the side (DriveSanity + Maps) switches between them.") {
         Prefs.Layout.byUse.forEachIndexed { i, l ->
             if (i > 0) RowDivider()
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }

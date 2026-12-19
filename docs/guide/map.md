@@ -19,11 +19,12 @@ Pick a result and the route starts; the car's Map screen shows it. The app only 
 submit it, not on every letter, because the free address service doesn't allow search-as-you-type. The car
 screen has no search of its own: for directions while driving, use Google Maps.
 
-**It stays out of Google Maps' way.** Android Auto runs one navigation app at a time, and opening another
-one ends Google Maps' route. So DriveSanity registers with Android Auto as a weather app (the Clock screen's
-forecast), not a navigation app: opening it leaves Google Maps navigating. That's why the car screen has a
-list of screens down one side; Android Auto always shows a panel on that kind of screen. It needs an Android
-Auto recent enough for car apps at level 7 (2024 or later). DriveSanity doesn't answer "navigate to …", so the Assistant and the
+**Using it with Google Maps.** Android Auto runs one navigation app at a time, and opening another one ends
+Google Maps' route. So there are two DriveSanity entries in Android Auto's app list. **DriveSanity + Maps**
+registers as a weather app (the Clock screen's forecast), so opening it leaves Google Maps navigating beside it;
+the cost is a list of screens down one side, which Android Auto always shows on that kind of screen.
+**DriveSanity** fills the display but is a navigation app, so opening it ends a Google Maps route. Both need an
+Android Auto recent enough for car apps at level 7 (2024 or later). DriveSanity doesn't answer "navigate to …", so the Assistant and the
 car always hand those to Google Maps. If Google Maps is navigating, the app shows Google's next turn and
 drops any route of its own, so you never get two sets of directions at once and nothing keeps rerouting out
 of sight. Once Google Maps stops, enter your destination here again if you still want it.

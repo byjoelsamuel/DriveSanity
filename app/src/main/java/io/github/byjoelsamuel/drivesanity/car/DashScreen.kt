@@ -21,6 +21,7 @@ import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapController
 import androidx.car.app.navigation.model.MapWithContentTemplate
+import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -39,13 +40,14 @@ import io.github.byjoelsamuel.drivesanity.track.Launch
 
 /**
  * The car screen: the same dashboard as the phone, drawn onto the surface Android Auto gives
- * map-drawing apps, with the list of screens in a panel beside it and a record button at the top.
+ * map-drawing apps, with a record button at the top. It comes two ways, one per entry in Android Auto:
  *
- * It's a map-with-content screen rather than a navigation screen, so Android Auto doesn't treat
- * DriveSanity as a navigation app: opening it no longer ends Google Maps' route. The panel is what
- * that costs; Android Auto always shows one on this kind of screen.
+ * - [fullScreen]: a navigation screen. The dashboard fills the display and a Screens button opens the list. Android
+ *   Auto runs one navigation app at a time, so opening this ends a Google Maps route.
+ * - otherwise: a map-with-content screen, so Google Maps keeps its route alongside. Android Auto always shows a
+ *   panel on this kind of screen, so the list of screens sits beside the dashboard.
  */
-class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
+class DashScreen(carContext: CarContext, private val fullScreen: Boolean = false) : Screen(carContext), SurfaceCallback {
     private val painter = DashPainter(carContext)
     private val handler = Handler(Looper.getMainLooper())
     private var surface: Surface? = null
@@ -94,8 +96,15 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     } catch (e: Exception) {
         // If the full set of buttons can't be built, still show a working screen with the one that matters.
         CarHealth.error(carContext, "car buttons", e)
-        MapWithContentTemplate.Builder().setContentTemplate(panel(Prefs.layout(carContext))).build()
+        if (fullScreen) {
+            NavigationTemplate.Builder().setActionStrip(ActionStrip.Builder().addAction(screensAction()).build()).build()
+        } else {
+            MapWithContentTemplate.Builder().setContentTemplate(panel(Prefs.layout(carContext))).build()
+        }
     }
+
+    /** Full screen only: the list of screens, one press away. */
+    private fun screensAction() = iconAction(R.drawable.ic_screens) { screenManager.push(ScreenPickerScreen(carContext)) }
 
     /** The panel beside the dashboard: every screen, the current one picked. Choosing one switches to it. */
     private fun panel(now: Prefs.Layout): Template {
@@ -145,6 +154,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
             invalidate()
         }
         val mapStrip = mapActionStrip(now)
+        if (fullScreen) return fullTemplate(first, record, mapStrip)
         val strip = ActionStrip.Builder().apply { first?.let { addAction(it) } }.addAction(record).build()
         val template = MapWithContentTemplate.Builder().setContentTemplate(panel(now)).setActionStrip(strip)
         // A car whose screen won't take the corner buttons still gets the ones at the top.
@@ -155,6 +165,19 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
             }
         }
         return template.build()
+    }
+
+    /** The dashboard over the whole display, with the buttons floating on top of it. */
+    private fun fullTemplate(first: Action?, record: Action, mapStrip: ActionStrip?): Template {
+        val strip = ActionStrip.Builder().apply { first?.let { addAction(it) } }.addAction(record).addAction(screensAction()).build()
+        // A car whose screen won't take the corner buttons still gets the ones at the top.
+        if (mapStrip != null) {
+            try {
+                return NavigationTemplate.Builder().setActionStrip(strip).setMapActionStrip(mapStrip).build()
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        return NavigationTemplate.Builder().setActionStrip(strip).build()
     }
 
     /** An icon-only button; Android Auto draws it as a small round button. */
