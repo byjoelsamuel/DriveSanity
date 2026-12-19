@@ -157,6 +157,8 @@ fun SettingsTab(
                             PhoneCheckCard(tick)
                             Spacer(Modifier.height(12.dp))
                             CarCheckCard(tick)
+                            Spacer(Modifier.height(12.dp))
+                            CarReportCard(tick)
                         }
                         Page.SCREENS -> ScreensPage(draft)
                         Page.NAVIGATION -> NavigationPage(draft, actions)

@@ -138,6 +138,11 @@ object Obd {
 
     @Volatile private var live: ObdSession? = null
 
+    /** The last link, kept after it closes so the car report still has it once the car is off. */
+    @Volatile private var reported: ObdSession? = null
+
+    @Volatile private var adapterId: String? = null
+
     fun start(context: Context) {
         app = context.applicationContext
         if (running) return
@@ -287,7 +292,9 @@ object Obd {
         link = t
         val session = ObdSession(t) { Prefs.advancedReads(app) }
         live = session
+        reported = session
         val id = session.start()
+        adapterId = id
         supported = session.supported
         protocol = session.protocolName
         readCodesRequested = true
@@ -479,6 +486,29 @@ object Obd {
         "Link dropped and restarted: ${if (reconnects == 1) "1 time" else "$reconnects times"} since the app opened\n" +
         (lastProblem?.let { "Last problem: $it\n" } ?: "") +
         (probeResult?.let { "\nMazda-specific probe:\n$it\n" } ?: "")
+
+    /** For the car report: the adapter, what the car supports, and how often each reading really came back. */
+    fun carReport(): String = buildString {
+        val s = reported
+        if (s == null) {
+            appendLine(if (demo) "The demo drive is running; it has no adapter to report on." else "No adapter has connected since the app opened.")
+            appendLine("Link: ${describe()}")
+            return@buildString
+        }
+        appendLine("Adapter: ${Prefs.obdDevice(app)?.let { "${it.name}, " + if (it.ble) "Bluetooth LE" else "classic Bluetooth" } ?: "unknown"} (${adapterId ?: "didn't say what it is"})")
+        appendLine("Protocol: ${s.protocolName.ifEmpty { "unknown" }}")
+        appendLine("Link now: ${describe()}")
+        appendLine("Link dropped and restarted: $reconnects times since the app opened" + (lastProblem?.let { "; last problem: $it" } ?: ""))
+        val known = Pid.entries.associateBy { it.code }
+        val list = s.supported.sorted().filter { it % 0x20 != 0 }.joinToString(", ") { code ->
+            "%02X".format(code) + (known[code]?.let { " ${it.name.lowercase()}" } ?: "")
+        }
+        appendLine("Readings the car says it supports: ${list.ifEmpty { "none" }}")
+        appendLine("Pedal reading: $pedalSource")
+        appendLine("How often each reading came back:")
+        s.timingLines().forEach { appendLine("  $it") }
+        appendLine("Mazda-specific probe: " + (probeResult?.let { "\n" + it.lines().joinToString("\n") { l -> "  $l" } } ?: "not run (Settings → OBD2 adapter → Fuel and tires)"))
+    }
 
     fun hasBluetoothPermission(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 31 ||

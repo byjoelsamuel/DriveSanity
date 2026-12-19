@@ -48,11 +48,12 @@ const pages = [
   ["demo", "Demo", "trips", "Sample drive, raw recordings"],
   ["things-to-know", "Things to know", "know", "Limits worth reading"],
   ["developers", "Developers", "know", "Build, test, credits"],
+  ["test-drive", "Test drive", "know", "Ten minutes and a car report"],
 ];
 // Extra links between pages that point at each other.
 const cross = [["install","updates"],["install","first-drive"],["first-drive","your-car"],["obd2","your-car"],
   ["obd2","alerts"],["obd2","throttle-pedal"],["screens","map"],["screens","startup"],["zero-to-sixty","trips"],
-  ["demo","trips"],["fuel-tires-economy","obd2"],["alerts","screens"],["things-to-know","obd2"]];
+  ["demo","trips"],["fuel-tires-economy","obd2"],["alerts","screens"],["things-to-know","obd2"],["test-drive","first-drive"]];
 
 const nodes = [{ id: "hub", label: "DriveSanity", r: 11, hub: true, link: "../README.md", info: "Start here" }];
 const edges = [];

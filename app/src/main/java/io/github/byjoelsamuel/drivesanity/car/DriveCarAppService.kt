@@ -10,6 +10,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import io.github.byjoelsamuel.drivesanity.BuildConfig
 import io.github.byjoelsamuel.drivesanity.CarHealth
+import io.github.byjoelsamuel.drivesanity.CarReport
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 
 /**
@@ -48,9 +49,18 @@ class DriveFullCarAppService : DriveCarAppService() {
 class DriveSession(private val full: Boolean = false) : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         CarHealth.sessionStarted(carContext)
+        CarReport.startSession(
+            carContext,
+            if (full) "DriveSanity (full screen)" else "DriveSanity + Maps",
+            runCatching { carContext.hostInfo?.packageName }.getOrNull(),
+            runCatching { carContext.carAppApiLevel }.getOrNull(),
+        )
         DriveEngine.hold(carContext, DriveEngine.CAR)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onDestroy(owner: LifecycleOwner) = DriveEngine.release(DriveEngine.CAR)
+            override fun onDestroy(owner: LifecycleOwner) {
+                CarReport.endSession(carContext)
+                DriveEngine.release(DriveEngine.CAR)
+            }
         })
         return DashScreen(carContext, full)
     }

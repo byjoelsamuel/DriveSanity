@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -105,6 +106,11 @@ class SettingsTabTest {
         rule.onNodeWithText("Car connection").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Car screen errors").assertExists()
         shot("page-phone-check")
+        rule.onNodeWithText("Show Report").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Hide Report").assertExists()
+        rule.onNodeWithText("Share Report").assertExists()
+        rule.onNode(hasText("== Questions for you ==", substring = true)).assertExists()
     }
 
     @Test

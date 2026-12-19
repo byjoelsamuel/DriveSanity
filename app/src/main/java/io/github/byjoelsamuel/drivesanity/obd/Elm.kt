@@ -103,6 +103,15 @@ object Elm {
         return out
     }
 
+    /** Whether a reply carries an answer, rather than NO DATA, an error or nothing at all. */
+    fun answered(raw: String): Boolean {
+        val lines = lines(raw)
+        if (lines.isEmpty()) return false
+        return lines.none { l -> FAILED.any { l.contains(it, ignoreCase = true) } }
+    }
+
+    private val FAILED = listOf("NO DATA", "ERROR", "UNABLE", "STOPPED", "?", "CAN ERROR", "BUS INIT")
+
     /** Battery voltage from a reply to ATRV, e.g. "12.6V". */
     fun volts(raw: String): Float? =
         Regex("""(\d{1,2}(?:\.\d+)?)\s*V""").find(raw)?.groupValues?.get(1)?.toFloatOrNull()
@@ -131,12 +140,44 @@ class ObdSession(private val link: ObdTransport, private val advanced: () -> Boo
 
     private val lastReply = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /** How each request has gone: how often it was asked, how often the car answered, and how long that took. */
+    class Timing {
+        var asked = 0
+        var answered = 0
+        var totalMs = 0L
+    }
+
+    private val timing = java.util.concurrent.ConcurrentHashMap<String, Timing>()
+    private var firstAskNs = 0L
+
     fun command(cmd: String, timeoutMs: Long = 2_000): String {
         // Only reads get through; see CommandGuard.
         CommandGuard.check(cmd, advanced())
         link.drain()
+        val began = System.nanoTime()
+        if (firstAskNs == 0L) firstAskNs = began
         link.send(cmd + "\r")
-        return link.readReply(timeoutMs).also { lastReply[cmd] = it }
+        return link.readReply(timeoutMs).also { reply ->
+            lastReply[cmd] = reply
+            val t = timing.getOrPut(cmd) { Timing() }
+            t.asked++
+            if (Elm.answered(reply)) t.answered++
+            t.totalMs += (System.nanoTime() - began) / 1_000_000
+        }
+    }
+
+    /**
+     * For the car report: each live reading (and the battery voltage and any manufacturer-specific read), how often it
+     * actually came back a second since the link opened, how often the car answered, and how long it took.
+     */
+    fun timingLines(nowNs: Long = System.nanoTime()): List<String> {
+        val seconds = ((nowNs - firstAskNs) / 1e9).coerceAtLeast(1.0)
+        return timing.toSortedMap().filterKeys { it.startsWith("01") || it.startsWith("22") || it == "ATRV" }.map { (cmd, t) ->
+            val name = Pid.entries.firstOrNull { it.command == cmd }?.name?.lowercase() ?: if (cmd == "ATRV") "volts" else cmd
+            val pct = if (t.asked == 0) 0 else t.answered * 100 / t.asked
+            val avg = if (t.asked == 0) 0 else t.totalMs / t.asked
+            "$cmd $name: ${"%.1f".format(t.answered / seconds)} a second, $pct% answered, $avg ms each"
+        }
     }
 
     /** For Setup: which readings the car lists, and the last raw reply to each one. */
@@ -159,8 +200,11 @@ class ObdSession(private val link: ObdTransport, private val advanced: () -> Boo
             throw CarAsleepException("Car didn't answer (${Elm.lines(first).joinToString(" ").ifEmpty { "no reply" }}). Is the ignition on?")
         }
         supported = Elm.supported(first, 0x00)
-        if (0x20 in supported) supported = supported + Elm.supported(command("0120"), 0x20)
-        if (0x40 in supported) supported = supported + Elm.supported(command("0140"), 0x40)
+        // Each range's last bit says whether the next range exists. The higher ranges hold things like the odometer.
+        for (base in listOf(0x20, 0x40, 0x60, 0x80, 0xA0, 0xC0)) {
+            if (base !in supported) break
+            supported = supported + Elm.supported(command("01%02X".format(base)), base)
+        }
         protocolName = protocol()
         return id
     }

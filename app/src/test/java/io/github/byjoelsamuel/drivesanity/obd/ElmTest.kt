@@ -117,4 +117,37 @@ class ElmTest {
         assertTrue(report.pending.isEmpty() && report.permanent.isEmpty())
         assertEquals(listOf("P0133", "P0300"), report.all)
     }
+
+    @Test
+    fun `asks the higher ranges only while the car says they exist`() {
+        // 0140 now lists 0x60 too, so the app asks 0160; that one lists nothing past it.
+        val fake = FakeElm(car + ("0140" to "4140 40 00 00 01") + ("0160" to "4160 00 00 00 08"))
+        val s = ObdSession(fake).apply { start() }
+        assertTrue("0160" in fake.sent)
+        assertFalse("0180" in fake.sent)
+        assertTrue(0x7D in s.supported)
+    }
+
+    @Test
+    fun `counts how often each reading answers`() {
+        val s = ObdSession(FakeElm(car)).apply { start() }
+        repeat(3) { s.read(Pid.RPM) }
+        repeat(2) { s.read(Pid.THROTTLE) }
+        s.volts()
+        val lines = s.timingLines(System.nanoTime())
+        val rpm = lines.single { it.startsWith("010C rpm") }
+        assertTrue(rpm, "100% answered" in rpm)
+        val throttle = lines.single { it.startsWith("0111 throttle") }
+        assertTrue(throttle, "0% answered" in throttle)
+        assertTrue(lines.any { it.startsWith("ATRV volts") })
+        assertFalse(lines.any { it.startsWith("ATZ") })
+    }
+
+    @Test
+    fun `knows a refusal from an answer`() {
+        assertTrue(Elm.answered("410C1AF8\r\r"))
+        for (no in listOf("NO DATA", "CAN ERROR", "?", "UNABLE TO CONNECT", "BUS INIT: ...ERROR", "")) {
+            assertFalse(no, Elm.answered(no))
+        }
+    }
 }
