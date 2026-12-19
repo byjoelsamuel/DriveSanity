@@ -323,6 +323,7 @@ object DriveEngine : SensorEventListener, LocationListener {
         mainHandler.removeCallbacks(autoCheck)
         holders.remove(BACKGROUND)
         Obd.stop()
+        Maintenance.flush(app)
         Prefs.saveGears(app, profile.id, gears.save())
         app.getSystemService(SensorManager::class.java).unregisterListener(this)
         if (gpsOn) {
@@ -607,6 +608,8 @@ object DriveEngine : SensorEventListener, LocationListener {
                 val moving = loc.speed >= 1f
                 val dist = if (moving && loc.accuracy <= 25f) prev.distanceTo(loc) else 0f
                 stats.feedGps(gpsSpeed(loc), dist, if (moving) dt else 0f)
+                // The demo's made-up miles don't go on the real car's odometer.
+                if (!Demo.active) Maintenance.addMeasured(app, dist.toDouble())
             }
         } else if (loc.hasSpeed()) {
             stats.feedGps(gpsSpeed(loc), 0f, 0f)

@@ -8,6 +8,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
+import io.github.byjoelsamuel.drivesanity.CarHistory
+import io.github.byjoelsamuel.drivesanity.DriveHealth
+import io.github.byjoelsamuel.drivesanity.HealthAlerts
+import io.github.byjoelsamuel.drivesanity.HealthWatch
+import io.github.byjoelsamuel.drivesanity.Maintenance
 import io.github.byjoelsamuel.drivesanity.Prefs
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -333,6 +338,8 @@ object Obd {
             .filter { s.supports(it) }
         var i = 0
         var slowAt = 0L
+        var voltsAt = 0L
+        var odoAt = 0L
         var vinTried = false
         var misses = 0
         var quietSince = 0L
@@ -341,6 +348,13 @@ object Obd {
             if (demo) return
             val rpm = tolerate { s.read(Pid.RPM) }
             put("rpm", rpm)
+            var voltsNow: Float? = null
+            // With the engine off, the voltage is read about once a second, so the dip while starting shows up.
+            if ((rpm == null || rpm < HealthWatch.RUNNING_RPM) && SystemClock.elapsedRealtime() >= voltsAt) {
+                voltsNow = tolerate { s.volts() }
+                put("volts", voltsNow)
+                voltsAt = SystemClock.elapsedRealtime() + 1_000
+            }
             // Engine off for a while: stop asking, and wait to be woken.
             val t = SystemClock.elapsedRealtime()
             if (rpm == null || rpm < 100f) {
@@ -364,18 +378,37 @@ object Obd {
             val now = SystemClock.elapsedRealtime()
             if (now >= slowAt) {
                 put("fuel", tolerate { s.read(Pid.FUEL) })
-                put("volts", tolerate { s.volts() })
+                if (voltsNow == null) voltsNow = tolerate { s.volts() }
+                put("volts", voltsNow)
+                // Fuel trims, for spotting drift over weeks.
+                if (s.supports(Pid.TRIM_SHORT) && s.supports(Pid.TRIM_LONG)) {
+                    val short = tolerate { s.read(Pid.TRIM_SHORT) }
+                    val long = tolerate { s.read(Pid.TRIM_LONG) }
+                    put(key(Pid.TRIM_SHORT), short)
+                    put(key(Pid.TRIM_LONG), long)
+                    health.trim(short, long, coolantC)
+                }
+                if (s.supports(Pid.ODOMETER) && now >= odoAt) {
+                    tolerate { s.read(Pid.ODOMETER) }?.let { Maintenance.carOdometer(app, it) }
+                    odoAt = now + 60_000
+                }
                 // Oil and outside temperature change slowly, so every 10 s is plenty; only on cars that report them.
                 if (s.supports(Pid.OIL)) put("oil", tolerate { s.read(Pid.OIL) })
                 if (s.supports(Pid.AMBIENT)) put("ambient", tolerate { s.read(Pid.AMBIENT) })
                 slowAt = now + 10_000
             }
-            // Fault codes are read when someone asks (the Read codes button), never by themselves.
+            val wasRunning = health.engineRunning
+            health.feed(SystemClock.elapsedRealtime(), voltsNow, rpm)?.let(::driveEnded)
+            // Fault codes are read once at the start of each drive, and whenever someone presses Read Codes. Only read:
+            // nothing here can clear them.
+            if (!wasRunning && health.engineRunning && SystemClock.elapsedRealtime() - codesReadAt > 5 * 60_000L) readCodesRequested = true
             if (readCodesRequested) {
                 readCodesRequested = false
+                codesReadAt = SystemClock.elapsedRealtime()
                 val report = tolerate { s.readDtcReport() }
                 dtcReport = report
                 codesState = if (report != null) CodesState.DONE else CodesState.FAILED
+                if (report != null) HealthAlerts.newCodes(app, CarHistory.recordCodes(app, report))
             }
             if (diagnosticsOn && vin == null && !vinTried) {
                 vinTried = true
@@ -402,12 +435,14 @@ object Obd {
         while (running && !demo) {
             val v = tolerate { s.volts() }
             put("volts", v)
+            health.feed(SystemClock.elapsedRealtime(), v, null)?.let(::driveEnded)
             if (v != null) {
                 if (baseline == null) baseline = v
                 // A running engine charges: the voltage steps up well above where it sat while parked.
                 if (v >= RUNNING_VOLTS || v >= baseline + RISE_VOLTS) break
             }
-            if (waitOrWake(3_000)) break
+            // Once a second, so the dip while the engine starts is caught. It's the adapter's own reading: the car isn't asked.
+            if (waitOrWake(1_000)) break
         }
         wakeRequested = false
         status = Status(Link.LIVE, liveDetail)
@@ -422,6 +457,19 @@ object Obd {
             left -= 250
         }
         return false
+    }
+
+    /** Watches the battery and fuel trim through each drive. Only touched on the OBD2 thread. */
+    private val health = HealthWatch()
+
+    @Volatile private var codesReadAt = 0L
+
+    /** A drive has ended: keep its battery and trim numbers, and say if anything needs attention. */
+    private fun driveEnded(d: DriveHealth) {
+        CarHistory.addDrive(app, d)
+        HealthAlerts.drive(app, d)
+        Maintenance.flush(app)
+        HealthAlerts.maintenance(app, Prefs.units(app))
     }
 
     private const val RETRY_MS = 3_000L

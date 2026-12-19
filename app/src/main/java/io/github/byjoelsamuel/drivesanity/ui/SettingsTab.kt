@@ -84,6 +84,7 @@ private enum class Page(val title: String) {
     ADAPTER("OBD2 adapter"),
     FAULTS("Fault codes"),
     BATTERY("Battery and read-only"),
+    MAINTENANCE("Maintenance"),
     PHONE_CHECK("Phone check"),
     SCREENS("Car screens"),
     NAVIGATION("Google Maps directions"),
@@ -157,7 +158,8 @@ fun SettingsTab(
                         Page.UNITS -> UnitsPage(draft)
                         Page.ADAPTER -> AdapterPage(obdName, tick, actions)
                         Page.FAULTS -> FaultsPage(tick, actions)
-                        Page.BATTERY -> BatteryPage(draft)
+                        Page.BATTERY -> BatteryPage(draft, tick)
+                        Page.MAINTENANCE -> MaintenancePage(draft.values.units)
                         Page.PHONE_CHECK -> {
                             PhoneCheckCard(tick)
                             Spacer(Modifier.height(12.dp))
@@ -335,6 +337,12 @@ private fun Home(
                 },
                 Ui.clay,
             ) { open(Page.FAULTS) }
+            RowDivider()
+            val service = remember(tick / 10, v.units) { maintenanceSummary(ctx, v.units) }
+            SettingsRow(
+                SettingsIcon.CAR, "Maintenance", service.first, Ui.accent,
+                when (service.second) { io.github.byjoelsamuel.drivesanity.Health.BAD -> Ui.red; io.github.byjoelsamuel.drivesanity.Health.WATCH -> Ui.sand; else -> Ui.dim },
+            ) { open(Page.MAINTENANCE) }
             RowDivider()
             SettingsRow(
                 SettingsIcon.SHIELD, "Battery and read-only",
@@ -552,7 +560,7 @@ private fun FaultsPage(tick: Long, actions: PhoneActions) {
                 !live && !demo -> Text("Connect the adapter to read the car's fault codes.", style = MaterialTheme.typography.bodyMedium, color = Ui.dim)
                 report == null -> Text(
                     when (Obd.codesState) {
-                        Obd.CodesState.NOT_ASKED -> "Not checked. The app only reads the car's fault codes when you ask."
+                        Obd.CodesState.NOT_ASKED -> "Not checked yet. The app reads the fault codes once at the start of each drive, and whenever you press Read Codes."
                         Obd.CodesState.READING -> "Reading…"
                         Obd.CodesState.FAILED -> "The car didn't answer. Try again."
                         Obd.CodesState.DONE -> "The demo has no fault codes to read."
@@ -578,10 +586,12 @@ private fun FaultsPage(tick: Long, actions: PhoneActions) {
             PrimaryButton(if (report == null) "Read Codes" else "Read Codes Again", actions::readCodes, enabled = live || demo)
         }
     }
+    CodeHistoryGroup(tick)
+    TrimGroup(tick)
 }
 
 @Composable
-private fun BatteryPage(draft: SettingsDraft) {
+private fun BatteryPage(draft: SettingsDraft, tick: Long) {
     val ctx = LocalContext.current
     val v = draft.values
     SettingsGroup {
@@ -599,6 +609,7 @@ private fun BatteryPage(draft: SettingsDraft) {
     ) {
         SwitchRow("Let the car sleep", "Stop asking once the engine is off", v.letCarSleep) { on -> draft.edit { it.copy(letCarSleep = on) } }
     }
+    BatteryHistoryGroup(tick)
     SettingsGroup(
         "Extra readings",
         footer = "Fuel level and tire pressure aren't in the standard data. This lets the app send the few extra read requests other Mazdas have answered. They are still only reads, and they are off until you turn them on.",

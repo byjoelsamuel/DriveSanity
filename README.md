@@ -26,5 +26,6 @@ Drag the dots and click through on the [interactive map](docs/map.html), or pick
 | [Updates](docs/guide/updates.md) | [Map](docs/guide/map.md) | [Throttle and pedal](docs/guide/throttle-pedal.md) | [Demo mode](docs/guide/demo.md) | [Test drive](docs/guide/test-drive.md) |
 | | [Startup](docs/guide/startup.md) | [Fuel, tires and economy](docs/guide/fuel-tires-economy.md) | | |
 | | | [Alerts](docs/guide/alerts.md) | | |
+| | | [Car health](docs/guide/car-health.md) | | |
 
 Nothing here has been verified in a real car unless a page says so.
