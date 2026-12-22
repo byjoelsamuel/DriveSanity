@@ -753,8 +753,8 @@ internal fun retroPanelNote(p: Prefs.RetroPanel) = when (p) {
 
 internal fun layoutNote(l: Prefs.Layout) = when (l) {
     Prefs.Layout.GAUGES -> "After the GR86's track mode: a rev bar lit in your colour, a big gear and speed, oil and coolant beside them, and throttle, fuel, battery, trip and economy along the bottom."
-    Prefs.Layout.MIDNIGHT -> "A late-night street car: the revs as one long climbing sweep, shift lamps, a glowing speed and four add-on gauges that remember their peaks. Lamps go by at your speed. In your colour."
-    Prefs.Layout.EIGHTIES -> "A 1980s electronic dash: a hill of rev bars, big seven-segment digits, wedges for fuel, water, oil and volts, and a trip computer. Keeps its own blue-green, amber and red."
+    Prefs.Layout.MIDNIGHT -> "Night-time footage from TORCS, an open-source racing game, fills the screen. It speeds up with your car and stops when you stop. Speed, gear, oil, water, intake and volts sit along the bottom, with the revs in your colour."
+    Prefs.Layout.EIGHTIES -> "Round dials lit magenta, with red needles: revs and speed on two large ones, water, oil and intake on three small ones, and fuel and volts on green wedges. Two LCDs show your exact speed and the trip distance. Keeps its own colours."
     Prefs.Layout.MAP -> "A live map across the screen, with revs and gear in one corner, speed in the other, and the next turn on the right."
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash. Its side panel shows g-force or a dot-matrix road."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
@@ -1060,7 +1060,7 @@ private fun AboutPage() {
     SettingsGroup("Credits") {
         GroupBody {
             Text(
-                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0), lyrics from LRCLIB. Font: Chakra Petch (SIL Open Font License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
+                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0), lyrics from LRCLIB. Font: Chakra Petch (SIL Open Font License). Midnight's footage: recorded in TORCS and changed to night-time, with a track by Andrew Sumner and a car by Eric Espié, Jean-Christophe Durieu and Bernhard Wymann (Free Art License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Ui.dim,
             )
