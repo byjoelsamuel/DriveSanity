@@ -7,14 +7,11 @@ import android.graphics.Color
 import android.graphics.RectF
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.RetroRoad.COLS
-import io.github.byjoelsamuel.drivesanity.RetroRoad.ROWS
 import io.github.byjoelsamuel.drivesanity.map.Geo
 import io.github.byjoelsamuel.drivesanity.map.LatLon
-import io.github.byjoelsamuel.drivesanity.nav.Arrow
 import io.github.byjoelsamuel.drivesanity.nav.Route
 import io.github.byjoelsamuel.drivesanity.ui.SettingsDraft
 import java.io.File
-import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Retro screen's road panel: what it draws for a route, for Google's turn, and with no directions. */
+/** The Retro screen's road panel: what it draws for a route, and with no directions. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,20 +36,10 @@ class RetroRoadTest {
     private fun anyLit(g: BooleanArray, xs: IntRange, ys: IntRange) = ys.any { y -> xs.any { x -> lit(g, x, y) } }
 
     @Test
-    fun `a left turn bends the road off to the left and nothing goes right`() {
-        val g = RetroRoad.dots(RetroRoad.View.Turn(Arrow.LEFT))
-        val bend = (ROWS * 0.36f).roundToInt()
-        assertTrue("road up from the car", lit(g, RetroRoad.CAR_X, RetroRoad.CAR_Y - 3))
-        assertTrue("road off to the left", lit(g, 1, bend))
-        assertFalse("nothing to the right", anyLit(g, RetroRoad.CAR_X + 3 until COLS, 0 until RetroRoad.CAR_Y))
-        assertFalse("nothing above the turn", anyLit(g, 0 until COLS, 0 until bend - 2))
-    }
-
-    @Test
     fun `facing east, a route that runs east goes straight up the panel`() {
         val route = listOf(here, Geo.offset(here, 90.0, 300.0))
         val s = still.copy(position = here, headingDeg = 90f)
-        val view = RetroRoad.viewFor(s, Route(route, emptyList(), 300.0, 30.0), null)
+        val view = RetroRoad.viewFor(s, Route(route, emptyList(), 300.0, 30.0))
         assertTrue(view is RetroRoad.View.Path)
         val (x, y) = (view as RetroRoad.View.Path).points[1]
         assertEquals(0f, x, 2f)
@@ -66,18 +53,18 @@ class RetroRoadTest {
     fun `facing north, a route that runs east turns right`() {
         val route = listOf(here, Geo.offset(here, 90.0, 300.0))
         val s = still.copy(position = here, headingDeg = 0f)
-        val (x, y) = (RetroRoad.viewFor(s, Route(route, emptyList(), 300.0, 30.0), null) as RetroRoad.View.Path).points[1]
+        val (x, y) = (RetroRoad.viewFor(s, Route(route, emptyList(), 300.0, 30.0)) as RetroRoad.View.Path).points[1]
         assertEquals(300f, x, 2f)
         assertEquals(0f, y, 2f)
     }
 
     @Test
-    fun `Google's turn wins over this app's route, and with neither it's the plain road`() {
+    fun `with no route, or no fix to place it from, it's the plain road`() {
         val route = Route(listOf(here, Geo.offset(here, 0.0, 200.0)), emptyList(), 200.0, 20.0)
         val s = still.copy(position = here, headingDeg = 0f)
-        assertEquals(RetroRoad.View.Turn(Arrow.RIGHT), RetroRoad.viewFor(s, route, Arrow.RIGHT))
-        assertTrue(RetroRoad.viewFor(s, null, null) is RetroRoad.View.Ahead)
-        assertTrue("no fix, no route drawing", RetroRoad.viewFor(still, route, null) is RetroRoad.View.Ahead)
+        assertTrue(RetroRoad.viewFor(s, route) is RetroRoad.View.Path)
+        assertTrue(RetroRoad.viewFor(s, null) is RetroRoad.View.Ahead)
+        assertTrue("no fix, no route drawing", RetroRoad.viewFor(still, route) is RetroRoad.View.Ahead)
     }
 
     @Test

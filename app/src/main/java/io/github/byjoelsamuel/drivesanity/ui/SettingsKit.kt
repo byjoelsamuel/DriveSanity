@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.sp
  */
 
 /** The little pictures on the left of each settings row. Drawn here so no icon library is needed. */
-enum class SettingsIcon { CAR, CALIBRATE, UNITS, PLUG, CODES, SHIELD, PHONE, SCREEN, MAP, BELL, SOUND, MUSIC, FLASK, WHEEL, INFO, RESET, STORAGE, LINK }
+enum class SettingsIcon { CAR, CALIBRATE, UNITS, PLUG, CODES, SHIELD, PHONE, SCREEN, COLOUR, BELL, SOUND, MUSIC, FLASK, WHEEL, INFO, RESET, STORAGE, LINK }
 
 /** A group of rows on one rounded card, with an optional small heading above it. */
 @Composable
@@ -177,12 +177,6 @@ fun ChoiceRow(title: String, detail: String? = null, selected: Boolean, leading:
             if (selected) Checkmark(Ui.tint)
         }
     }
-}
-
-/** A round sample of a car-screen colour preset, for the start of a choice row. */
-@Composable
-fun ThemeSwatch(theme: io.github.byjoelsamuel.drivesanity.CarTheme) {
-    Box(Modifier.size(26.dp).clip(CircleShape).background(Color(theme.light)))
 }
 
 /** The tick beside the chosen row. */
@@ -342,17 +336,10 @@ private fun DrawScope.drawSettingsIcon(icon: SettingsIcon, c: Color) {
             drawLine(c, p(0.5f, 0.7f), p(0.5f, 0.84f), strokeWidth = sw, cap = StrokeCap.Round)
             drawLine(c, p(0.3f, 0.86f), p(0.7f, 0.86f), strokeWidth = sw, cap = StrokeCap.Round)
         }
-        SettingsIcon.MAP -> {
-            val pin = Path().apply {
-                moveTo(w * 0.5f, w * 0.94f)
-                cubicTo(w * 0.2f, w * 0.6f, w * 0.18f, w * 0.46f, w * 0.18f, w * 0.38f)
-                cubicTo(w * 0.18f, w * 0.18f, w * 0.34f, w * 0.06f, w * 0.5f, w * 0.06f)
-                cubicTo(w * 0.66f, w * 0.06f, w * 0.82f, w * 0.18f, w * 0.82f, w * 0.38f)
-                cubicTo(w * 0.82f, w * 0.46f, w * 0.8f, w * 0.6f, w * 0.5f, w * 0.94f)
-                close()
-            }
-            drawPath(pin, c, style = line)
-            drawCircle(c, w * 0.1f, p(0.5f, 0.38f))
+        SettingsIcon.COLOUR -> { // three overlapping spots
+            drawCircle(c, w * 0.24f, p(0.5f, 0.35f), style = line)
+            drawCircle(c, w * 0.24f, p(0.36f, 0.61f), style = line)
+            drawCircle(c, w * 0.24f, p(0.64f, 0.61f), style = line)
         }
         SettingsIcon.BELL -> {
             val bell = Path().apply {

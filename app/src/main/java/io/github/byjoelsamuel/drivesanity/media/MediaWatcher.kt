@@ -103,7 +103,8 @@ object MediaWatcher {
         val artist = m.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: m.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: ""
         val album = m.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
         val key = "${c.packageName}|$title|$artist|$album"
-        if (key != artKey) {
+        // Players often send the title first and the cover a moment later, so keep looking until there is one.
+        if (key != artKey || artBitmap == null) {
             artKey = key
             artBitmap = cover(app, m)
             accent = artBitmap?.let(::accentOf) ?: Colors.ACCENT

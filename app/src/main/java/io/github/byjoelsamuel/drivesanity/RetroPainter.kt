@@ -4,13 +4,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.os.SystemClock
 import android.text.TextPaint
 import android.text.TextUtils
 import io.github.byjoelsamuel.drivesanity.map.MapPainter
-import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import io.github.byjoelsamuel.drivesanity.nav.Nav
 import kotlin.math.abs
 import kotlin.math.max
@@ -30,7 +28,7 @@ class RetroPainter(context: Context) {
     private val ghost = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = GHOST }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = MID }
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; letterSpacing = 0.18f }
-    private val seg = Path()
+    private val digits = SevenSegment()
     private val dot = Paint()
 
     /** What the side panel shows. Set by the dash before each frame. */
@@ -224,8 +222,7 @@ class RetroPainter(context: Context) {
         val gridBottom = b.bottom - side * 0.25f
         val cell = min((gridBottom - gridTop) / RetroRoad.ROWS, b.width() / RetroRoad.COLS)
         val gx = b.centerX() - cell * RetroRoad.COLS / 2
-        val google = GoogleNav.current()
-        val lit = RetroRoad.dots(RetroRoad.viewFor(s, if (google == null) Nav.route else null, google?.arrow))
+        val lit = RetroRoad.dots(RetroRoad.viewFor(s, Nav.route))
         val gap = max(1f, cell * 0.14f)
         for (y in 0 until RetroRoad.ROWS) {
             for (x in 0 until RetroRoad.COLS) {
@@ -257,7 +254,6 @@ class RetroPainter(context: Context) {
 
     /** The line over the road: the next turn when there is one, otherwise which way you're heading. */
     private fun roadHeading(s: Snapshot, units: Units): String {
-        GoogleNav.current()?.let { g -> return listOfNotNull(g.toTurn, g.instruction).joinToString("  ").uppercase() }
         val route = Nav.route
         if (route != null && route.steps.isNotEmpty()) {
             val step = route.steps[Nav.next.coerceIn(0, route.steps.size - 1)]
@@ -356,73 +352,10 @@ class RetroPainter(context: Context) {
 
     // --- seven-segment digits -------------------------------------------------------------
 
-    private fun cellW(h: Float) = h * 0.56f
-    private fun cellGap(h: Float) = h * 0.2f
-    fun cellsWidth(n: Int, h: Float) = n * cellW(h) + (n - 1) * cellGap(h)
+    private fun cellsWidth(n: Int, h: Float) = SevenSegment.width(n, h)
 
-    /**
-     * Draws [value] right-aligned in [cells] seven-segment cells starting at ([x], [y]), [h]
-     * tall. Every cell shows its unlit segments faintly. Digits, '-' and '.' only.
-     */
-    private fun drawDigits(c: Canvas, value: String, x: Float, y: Float, h: Float, cells: Int) {
-        val chars = mutableListOf<Pair<Char, Boolean>>() // char, dot after it
-        for (ch in value) {
-            if (ch == '.' && chars.isNotEmpty()) chars[chars.size - 1] = chars.last().first to true else if (ch != '.') chars += ch to false
-        }
-        val n = maxOf(cells, chars.size)
-        val first = n - chars.size // right-aligned
-        for (i in 0 until n) {
-            val cx = x + i * (cellW(h) + cellGap(h))
-            drawCell(c, '8', cx, y, h, ghost, dot = false)
-            val k = i - first
-            if (k >= 0) {
-                val (ch, dot) = chars[k]
-                drawCell(c, ch, cx, y, h, lit, dot)
-            }
-        }
-    }
-
-    private fun drawCell(c: Canvas, ch: Char, x: Float, y: Float, h: Float, p: Paint, dot: Boolean) {
-        val on = SEGMENTS[ch] ?: return
-        val w = cellW(h)
-        val t = h * 0.13f
-        val g = h * 0.025f
-        val slant = 0.1f // a slight italic lean, like old LCDs
-        fun sx(px: Float, py: Float) = px + (y + h - py) * slant
-        fun hor(yy: Float) {
-            val x1 = x + t / 2 + g
-            val x2 = x + w - t / 2 - g
-            seg.reset()
-            seg.moveTo(sx(x1, yy), yy)
-            seg.lineTo(sx(x1 + t / 2, yy - t / 2), yy - t / 2)
-            seg.lineTo(sx(x2 - t / 2, yy - t / 2), yy - t / 2)
-            seg.lineTo(sx(x2, yy), yy)
-            seg.lineTo(sx(x2 - t / 2, yy + t / 2), yy + t / 2)
-            seg.lineTo(sx(x1 + t / 2, yy + t / 2), yy + t / 2)
-            seg.close()
-            c.drawPath(seg, p)
-        }
-        fun ver(xx: Float, y1: Float, y2: Float) {
-            seg.reset()
-            seg.moveTo(sx(xx, y1), y1)
-            seg.lineTo(sx(xx + t / 2, y1 + t / 2), y1 + t / 2)
-            seg.lineTo(sx(xx + t / 2, y2 - t / 2), y2 - t / 2)
-            seg.lineTo(sx(xx, y2), y2)
-            seg.lineTo(sx(xx - t / 2, y2 - t / 2), y2 - t / 2)
-            seg.lineTo(sx(xx - t / 2, y1 + t / 2), y1 + t / 2)
-            seg.close()
-            c.drawPath(seg, p)
-        }
-        val mid = y + h / 2
-        if ('a' in on) hor(y + t / 2)
-        if ('g' in on) hor(mid)
-        if ('d' in on) hor(y + h - t / 2)
-        if ('f' in on) ver(x + t / 2, y + t / 2 + g, mid - g)
-        if ('b' in on) ver(x + w - t / 2, y + t / 2 + g, mid - g)
-        if ('e' in on) ver(x + t / 2, mid + g, y + h - t / 2 - g)
-        if ('c' in on) ver(x + w - t / 2, mid + g, y + h - t / 2 - g)
-        if (dot) c.drawCircle(sx(x + w + cellGap(h) * 0.5f, y + h - t / 2), y + h - t / 2, t * 0.55f, p)
-    }
+    private fun drawDigits(c: Canvas, value: String, x: Float, y: Float, h: Float, cells: Int) =
+        digits.draw(c, value, x, y, h, cells, lit, ghost)
 
     private fun label(size: Float, color: Int, align: Paint.Align) {
         text.textSize = size
@@ -444,10 +377,5 @@ class RetroPainter(context: Context) {
         val GHOST_LINE = Color.rgb(34, 72, 44)
         val BG = Color.rgb(4, 8, 5)
         private val GLOW = Color.argb(150, 90, 230, 110)
-
-        private val SEGMENTS = mapOf(
-            '0' to "abcdef", '1' to "bc", '2' to "abged", '3' to "abgcd", '4' to "fgbc",
-            '5' to "afgcd", '6' to "afgedc", '7' to "abc", '8' to "abcdefg", '9' to "abcdfg", '-' to "g",
-        )
     }
 }

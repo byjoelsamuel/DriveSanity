@@ -6,7 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.RectF
 import android.os.SystemClock
-import androidx.car.app.navigation.model.MapWithContentTemplate
+import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.car.app.testing.TestCarContext
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.MusicPainter
@@ -104,7 +104,7 @@ class LyricsTest {
     fun theCarsFirstButtonOnMusicTurnsLyricsOnAndOff() {
         val car = TestCarContext.createCarContext(ctx)
         Prefs.setLayout(ctx, Prefs.Layout.MUSIC)
-        fun first() = (DashScreen(car).onGetTemplate() as MapWithContentTemplate).actionStrip!!.actions.first()
+        fun first() = (DashScreen(car).onGetTemplate() as NavigationTemplate).actionStrip!!.actions.first()
         assertFalse(Prefs.lyrics(ctx))
         assertEquals("ic_lyrics", ctx.resources.getResourceEntryName(first().icon!!.icon!!.resId))
         first().onClickDelegate!!.sendClick(object : androidx.car.app.OnDoneCallback {})

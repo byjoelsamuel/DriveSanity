@@ -21,6 +21,7 @@ import io.github.byjoelsamuel.drivesanity.nav.speechIntent
 import io.github.byjoelsamuel.drivesanity.nav.spokenWords
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.obd.showObdPicker
+import io.github.byjoelsamuel.drivesanity.ui.AppTint
 import io.github.byjoelsamuel.drivesanity.ui.DriveTheme
 import io.github.byjoelsamuel.drivesanity.ui.PhoneActions
 import io.github.byjoelsamuel.drivesanity.ui.PhoneApp
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // "tab": open on Home (0), Trips (1) or Settings (2).
+        AppTint.refresh(this)
         setContent { DriveTheme { PhoneApp(this, intent.getIntExtra("tab", 0)) } }
         openSpeech = { speakDestination.launch(speechIntent()) }
         if (savedInstanceState == null) StartupSound.play(this)
@@ -86,7 +88,6 @@ class MainActivity : ComponentActivity(), PhoneActions {
     override fun swapUnits() = Prefs.toggleUnits(this)
 
     override fun setStartupAnim(on: Boolean) = Prefs.setStartupAnim(this, on)
-    override fun setStartupLook(look: StartupLook) = Prefs.setStartupLook(this, look)
 
     override fun setCar(id: String) = DriveEngine.setCar(this, id)
 
@@ -100,9 +101,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
 
     override fun setRedline(rpm: Float) = DriveEngine.setRedline(this, rpm)
 
-    override fun setCarLayout(layout: Prefs.Layout) {
-        while (Prefs.layout(this) != layout) Prefs.toggleLayout(this)
-    }
+    override fun setCarLayout(layout: Prefs.Layout) = Prefs.setLayout(this, layout)
 
     /** Asks for Bluetooth (Android 12+ calls it "Nearby devices") if needed, then lists adapters. */
     override fun pickObd() {

@@ -11,6 +11,7 @@ import android.os.SystemClock
 import android.util.LruCache
 import io.github.byjoelsamuel.drivesanity.nav.Http
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -25,6 +26,9 @@ object Tiles {
     private const val CLASSIC_URL = "https://tile.openstreetmap.org/%d/%d/%d.png"
     private const val WEEK_MS = 7L * 24 * 3600 * 1000
 
+    /** An out-of-date tile is still better than a blank map with no signal, so they're kept well past a week. */
+    private const val KEEP_MS = 60L * 24 * 3600 * 1000
+
     private var dir: File? = null
 
     val attribution: String get() = "© OpenStreetMap"
@@ -34,11 +38,15 @@ object Tiles {
         memory.evictAll()
         failedAt.clear()
         loading.clear()
-        File(context.cacheDir, "tiles").listFiles()?.forEach { it.delete() }
+        File(context.cacheDir, "tiles").deleteRecursively()
     }
 
     /** What the saved tiles take on disk, in bytes. */
-    fun cacheBytes(context: Context): Long = File(context.cacheDir, "tiles").listFiles()?.sumOf { it.length() } ?: 0L
+    fun cacheBytes(context: Context): Long = File(context.cacheDir, "tiles").walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    /** Deletes tiles nobody has looked at for [KEEP_MS], so the cache can't grow for ever. Returns how many went. */
+    internal fun prune(root: File, nowMs: Long = System.currentTimeMillis()): Int =
+        root.walkBottomUp().filter { it.isFile && nowMs - it.lastModified() > KEEP_MS }.count { it.delete() }
 
     private val memory = object : LruCache<String, Bitmap>(64 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
@@ -59,7 +67,10 @@ object Tiles {
     })
 
     fun init(context: Context) {
-        if (dir == null) dir = File(context.cacheDir, "tiles")
+        if (dir != null) return
+        val root = File(context.cacheDir, "tiles")
+        dir = root
+        pool.execute { runCatching { prune(root) } }
     }
 
     /** The tile if it's ready; otherwise null, and it gets fetched in the background. */
@@ -92,18 +103,32 @@ object Tiles {
         return memory.get(key)
     }
 
+    /** What's in [file] if it's under a week old, else a fresh copy from [fetch], else (no signal) the old one after all. */
+    internal fun saved(file: File, nowMs: Long = System.currentTimeMillis(), fetch: () -> ByteArray): ByteArray {
+        if (file.exists() && nowMs - file.lastModified() < WEEK_MS) return file.readBytes()
+        val fresh = try {
+            fetch()
+        } catch (e: IOException) {
+            if (file.exists()) return file.readBytes()
+            throw e
+        }
+        // A full disk shouldn't stop the tile being drawn.
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.writeBytes(fresh)
+        }
+        return fresh
+    }
+
     private fun load(key: String, z: Int, x: Int, y: Int) {
         try {
             val file = File(dir, "$key.png")
-            val bytes = if (file.exists() && System.currentTimeMillis() - file.lastModified() < WEEK_MS) {
-                file.readBytes()
-            } else {
-                Http.get(CLASSIC_URL.format(z, x, y)).also { b ->
-                    file.parentFile?.mkdirs()
-                    file.writeBytes(b)
-                }
+            val bytes = saved(file) { Http.get(CLASSIC_URL.format(z, x, y)) }
+            val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            if (src == null) {
+                file.delete() // a half-written or broken file would otherwise leave a hole in the map for a week
+                error("bad tile")
             }
-            val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("bad tile")
             val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888).also {
                 Canvas(it).drawBitmap(src, 0f, 0f, Paint().apply { colorFilter = darken })
                 src.recycle()

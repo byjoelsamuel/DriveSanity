@@ -18,7 +18,9 @@ object Alerts {
         val out = mutableListOf<Alert>()
         s.coolantC?.takeIf { it > HOT_C }?.let { out += Alert("ENGINE HOT  ${temp(it, units)}", true) }
         val running = (s.rpm ?: 0f) > 800f
-        s.volts?.let { if (it < 11.8f || (running && it < 12.5f)) out += Alert("LOW BATTERY  %.1f V".format(it), true) }
+        // The starter motor pulls any battery down for a second or two, which isn't a fault.
+        val cranking = (s.rpm ?: 0f) in 1f..600f
+        s.volts?.takeIf { !cranking }?.let { if (it < 11.8f || (running && it < 12.5f)) out += Alert("LOW BATTERY  %.1f V".format(it), true) }
         s.tires.forEachIndexed { i, psi ->
             if (Tpms.level(psi) == 2) out += Alert("LOW TIRE ${Tpms.NAMES[i]}  ${Tpms.text(psi, units)} ${Tpms.unit(units)}", true)
         }

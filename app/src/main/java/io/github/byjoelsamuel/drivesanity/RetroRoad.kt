@@ -1,7 +1,6 @@
 package io.github.byjoelsamuel.drivesanity
 
 import io.github.byjoelsamuel.drivesanity.map.LatLon
-import io.github.byjoelsamuel.drivesanity.nav.Arrow
 import io.github.byjoelsamuel.drivesanity.nav.Route
 import kotlin.math.abs
 import kotlin.math.cos
@@ -14,7 +13,6 @@ import kotlin.math.sin
  * bottom and the road running up from it. What the road is depends on what the app knows:
  *
  * - this app's own route, drawn to scale from where you are, the way you're facing;
- * - Google Maps' next turn, as a plain picture of that turn (Google doesn't share the road's shape);
  * - nothing, so just the road straight ahead with its centre marks sliding past as you move.
  */
 object RetroRoad {
@@ -35,16 +33,12 @@ object RetroRoad {
         /** This app's route, as points in metres from the car: x to the right, y straight ahead. */
         data class Path(val points: List<Pair<Float, Float>>) : View
 
-        /** A plain picture of the next turn, for directions that come with no map. */
-        data class Turn(val arrow: Arrow) : View
-
         /** No directions. [travelledM] slides the centre marks. */
         data class Ahead(val travelledM: Double) : View
     }
 
-    /** Picks what to show: Google's turn if it's navigating, else this app's route if there's one and a fix, else the road. */
-    fun viewFor(s: Snapshot, route: Route?, googleArrow: Arrow?): View {
-        if (googleArrow != null) return View.Turn(googleArrow)
+    /** Picks what to show: this app's route if there's one and a fix, else the road. */
+    fun viewFor(s: Snapshot, route: Route?): View {
         val at = s.position
         val heading = s.headingDeg
         val points = route?.points?.takeIf { it.size >= 2 }
@@ -67,7 +61,6 @@ object RetroRoad {
         val g = BooleanArray(COLS * ROWS)
         when (view) {
             is View.Path -> path(g, view.points)
-            is View.Turn -> turn(g, view.arrow)
             is View.Ahead -> ahead(g, view.travelledM)
         }
         car(g)
@@ -88,34 +81,6 @@ object RetroRoad {
             // Only bits of the route near enough to show; a long route has thousands of points.
             if (beyond(a.first, b.first) || beyond(a.second, b.second)) continue
             line(g, px(a), py(a), px(b), py(b), 2)
-        }
-    }
-
-    private fun turn(g: BooleanArray, arrow: Arrow) {
-        val x = CAR_X.toFloat()
-        val bend = ROWS * 0.36f
-        line(g, x, CAR_Y.toFloat(), x, bend, 2)
-        when (arrow) {
-            Arrow.STRAIGHT -> line(g, x, bend, x, 0f, 2)
-            Arrow.LEFT -> line(g, x, bend, 0f, bend, 2)
-            Arrow.RIGHT -> line(g, x, bend, COLS - 1f, bend, 2)
-            Arrow.SLIGHT_LEFT -> line(g, x, bend, x - bend * 0.8f, 0f, 2)
-            Arrow.SLIGHT_RIGHT -> line(g, x, bend, x + bend * 0.8f, 0f, 2)
-            Arrow.UTURN -> {
-                line(g, x, bend, x - 6, bend, 2)
-                line(g, x - 6, bend, x - 6, CAR_Y.toFloat(), 2)
-            }
-            Arrow.ARRIVE -> { // a hollow box where you're going
-                val top = (bend - 5).roundToInt()
-                for (i in -3..3) {
-                    set(g, CAR_X + i, top)
-                    set(g, CAR_X + i, top + 6)
-                }
-                for (j in top..top + 6) {
-                    set(g, CAR_X - 3, j)
-                    set(g, CAR_X + 3, j)
-                }
-            }
         }
     }
 

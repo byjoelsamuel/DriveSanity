@@ -1,9 +1,13 @@
 package io.github.byjoelsamuel.drivesanity.ui
 
+import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -11,6 +15,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.byjoelsamuel.drivesanity.AppColour
+import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.R
 
 /**
@@ -24,7 +30,9 @@ object Ui {
     val fg = Color(0xFFE8E6E1)
     val dim = Color(0xFF8A8E94)
     val line = Color(0xFF2B2F33)
-    val accent = Color(0xFF8FB3C2)
+
+    /** The app's own colour: quiet blue unless another is picked in Settings → Colours. */
+    val accent: Color get() = AppTint.color
     val good = Color(0xFF8FAE8B)
     val sand = Color(0xFFD4B577)
     val clay = Color(0xFFD08B63)
@@ -55,10 +63,22 @@ object Ui {
     val fillSelected = Color(0xFF3A3F45)
 
     /** The one colour for everything you can press. */
-    val tint = accent
+    val tint: Color get() = accent
 
     /** Deleting, resetting and other things that can't be undone. */
     val destructive = red
+}
+
+/** The colour [Ui.accent] stands for. It's Compose state, so every screen repaints the moment it changes. */
+object AppTint {
+    var color by mutableStateOf(Color(AppColour.QUIET_BLUE))
+        private set
+
+    /** Reads the saved choice again; call after changing it, or the car's light colour it may follow. */
+    fun refresh(ctx: Context) {
+        val light = Prefs.carTheme(ctx).lightWith(Prefs.ownLight(ctx))
+        color = Color(Prefs.appColour(ctx).resolve(light, Prefs.ownAppColour(ctx)))
+    }
 }
 
 /** Spacing in steps of 4, as in Apple's layout grid. Screen edges use [margin]. */

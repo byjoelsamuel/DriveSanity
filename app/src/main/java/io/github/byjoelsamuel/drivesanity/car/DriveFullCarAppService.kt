@@ -14,16 +14,15 @@ import io.github.byjoelsamuel.drivesanity.CarReport
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 
 /**
- * Android Auto's way in, as "DriveSanity + Maps". It registers as a weather app (the Clock screen's forecast), one of
- * the kinds Android Auto lets draw its own screen, and not as a navigation app, so Google Maps keeps its route
- * alongside; the cost is a list of screens beside the dashboard. [DriveFullCarAppService] is the full-screen entry.
- * Since it isn't on the Play Store, Android Auto only shows it if it was installed with the Play
- * mark (see the README), or with "Unknown sources" turned on in its developer settings.
+ * Android Auto's way in: the dashboard over the whole display. It registers as a navigation app, which is the only
+ * kind Android Auto gives the whole screen to. Android Auto runs one navigation app at a time, so opening this ends a
+ * route in another one, and starting one there takes the screen back.
+ *
+ * Since it isn't on the Play Store, Android Auto only shows it if it was installed with the Play mark (see the
+ * README), or with "Unknown sources" turned on in its developer settings. The class keeps its old name so that Android
+ * Auto still knows it as the same app after an update.
  */
-open class DriveCarAppService : CarAppService() {
-    /** Whether the dashboard fills the display (a navigation app) or shares it with Google Maps. */
-    protected open val full = false
-
+class DriveFullCarAppService : CarAppService() {
     override fun createHostValidator(): HostValidator =
         if (BuildConfig.DEBUG) {
             HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
@@ -33,25 +32,15 @@ open class DriveCarAppService : CarAppService() {
                 .build()
         }
 
-    override fun onCreateSession(sessionInfo: SessionInfo): Session = DriveSession(full)
+    override fun onCreateSession(sessionInfo: SessionInfo): Session = DriveSession()
 }
 
-/**
- * The "DriveSanity" entry: the dashboard over the whole display. It registers as a navigation app, which is the only
- * kind Android Auto gives the whole screen to. Android Auto runs one navigation app at a time, so opening this ends a
- * Google Maps route, and starting one in Maps takes the screen back. It never starts navigation itself and doesn't
- * answer "navigate to" requests, so those go to Google Maps.
- */
-class DriveFullCarAppService : DriveCarAppService() {
-    override val full = true
-}
-
-class DriveSession(private val full: Boolean = false) : Session() {
+class DriveSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         CarHealth.sessionStarted(carContext)
         CarReport.startSession(
             carContext,
-            if (full) "DriveSanity (full screen)" else "DriveSanity + Maps",
+            "DriveSanity",
             runCatching { carContext.hostInfo?.packageName }.getOrNull(),
             runCatching { carContext.carAppApiLevel }.getOrNull(),
         )
@@ -62,6 +51,6 @@ class DriveSession(private val full: Boolean = false) : Session() {
                 DriveEngine.release(DriveEngine.CAR)
             }
         })
-        return DashScreen(carContext, full)
+        return DashScreen(carContext)
     }
 }

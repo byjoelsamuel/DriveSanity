@@ -99,6 +99,8 @@ object Obd {
         }
         codesState = CodesState.READING
         readCodesRequested = true
+        // A car that's off isn't being asked anything, so this has to wake the link up first.
+        if (status.link == Link.SLEEPING) wake()
     }
 
     fun requestProbe() {
@@ -160,14 +162,24 @@ object Obd {
         app = context.applicationContext
         if (running) return
         running = true
-        worker = Thread(::loop, "obd").apply { isDaemon = true; start() }
+        // Set before it starts: the thread checks this to know it's the one on duty.
+        val t = Thread(::loop, "obd").apply { isDaemon = true }
+        worker = t
+        t.start()
     }
+
+    /**
+     * Whether this thread is the one looking after the adapter. After [restart] the old thread can take a moment to
+     * notice it has been replaced, and must not touch anything the new one is using.
+     */
+    private val onDuty get() = Thread.currentThread() === worker
 
     fun stop() {
         running = false
-        link?.close()
-        worker?.interrupt()
+        val old = worker
         worker = null
+        link?.close()
+        old?.interrupt()
         readings.clear()
         status = Status(Link.OFF)
     }
@@ -233,13 +245,14 @@ object Obd {
     // --- the connection thread --------------------------------------------------------------
 
     private fun loop() {
-        while (running) {
+        while (onDuty) {
             try {
                 connectAndPoll()
             } catch (_: InterruptedException) {
                 break
             } catch (e: Exception) {
-                if (!running) break
+                if (!onDuty) break
+                if (demo) continue
                 val asleep = e is CarAsleepException && Prefs.letCarSleep(app)
                 status = if (asleep) Status(Link.SLEEPING, "car is off") else Status(Link.RETRYING, e.message ?: e.javaClass.simpleName)
                 if (!asleep) reconnects++
@@ -252,11 +265,6 @@ object Obd {
                 } catch (_: InterruptedException) {
                     break
                 }
-            } finally {
-                link?.close()
-                link = null
-                live = null
-                supported = emptySet()
             }
         }
     }
@@ -264,7 +272,7 @@ object Obd {
     /** Sleeps up to [ms], less if [wake] is called. */
     private fun pause(ms: Long) {
         var left = ms
-        while (left > 0 && running) {
+        while (left > 0 && onDuty) {
             if (wakeRequested) {
                 wakeRequested = false
                 retryDelayMs = RETRY_MS
@@ -281,6 +289,22 @@ object Obd {
             Thread.sleep(500)
             return
         }
+        try {
+            connectAndPollCar()
+        } finally {
+            // Whoever asked for the codes should be told, rather than left looking at "Reading…".
+            if (onDuty && !demo) codesNotRead()
+        }
+    }
+
+    /** The link is gone or was never there: a fault-code check that's still waiting won't get its answer. */
+    internal fun codesNotRead() {
+        readCodesRequested = false
+        if (codesState == CodesState.READING) codesState = CodesState.FAILED
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun connectAndPollCar() {
         val saved = Prefs.obdDevice(app)
         if (saved == null) {
             status = Status(Link.NOT_SET)
@@ -302,11 +326,26 @@ object Obd {
         adapter.cancelDiscovery()
         val device = adapter.getRemoteDevice(saved.address)
         val t = open(device, saved.ble)
+        try {
+            if (onDuty) talk(t, saved)
+        } finally {
+            t.close()
+            if (onDuty) {
+                link = null
+                live = null
+                supported = emptySet()
+            }
+        }
+    }
+
+    /** Sets the adapter up over [t] and reads from the car until the link drops. */
+    private fun talk(t: ObdTransport, saved: Prefs.ObdDevice) {
         link = t
         val session = ObdSession(t) { Prefs.advancedReads(app) }
         live = session
         reported = session
         val id = session.start()
+        if (!onDuty || demo) return
         adapterId = id
         supported = session.supported
         protocol = session.protocolName
@@ -353,14 +392,17 @@ object Obd {
         var mazdaTried = false
         var misses = 0
         var quietSince = 0L
+        var settledAt = 0L
         failures = 0
-        while (running) {
+        while (onDuty) {
             if (demo) return
             val rpm = tolerate { s.read(Pid.RPM) }
             put("rpm", rpm)
             var voltsNow: Float? = null
-            // With the engine off, the voltage is read about once a second, so the dip while starting shows up.
-            if ((rpm == null || rpm < HealthWatch.RUNNING_RPM) && SystemClock.elapsedRealtime() >= voltsAt) {
+            // With the engine off, the voltage is read about once a second, so the dip while starting shows up. The same
+            // for a while after it starts, so the dip isn't still on the screen once the alternator is charging.
+            val often = rpm == null || rpm < HealthWatch.RUNNING_RPM || SystemClock.elapsedRealtime() < settledAt
+            if (often && SystemClock.elapsedRealtime() >= voltsAt) {
                 voltsNow = tolerate { s.volts() }
                 put("volts", voltsNow)
                 voltsAt = SystemClock.elapsedRealtime() + 1_000
@@ -420,7 +462,10 @@ object Obd {
             health.feed(SystemClock.elapsedRealtime(), voltsNow, rpm)?.let(::driveEnded)
             // Fault codes are read once at the start of each drive, and whenever someone presses Read Codes. Only read:
             // nothing here can clear them.
-            if (!wasRunning && health.engineRunning && SystemClock.elapsedRealtime() - codesReadAt > 5 * 60_000L) readCodesRequested = true
+            if (!wasRunning && health.engineRunning) {
+                settledAt = SystemClock.elapsedRealtime() + SETTLE_MS
+                if (SystemClock.elapsedRealtime() - codesReadAt > 5 * 60_000L) readCodesRequested = true
+            }
             if (readCodesRequested) {
                 readCodesRequested = false
                 codesReadAt = SystemClock.elapsedRealtime()
@@ -470,7 +515,7 @@ object Obd {
         status = Status(Link.SLEEPING, "car is off")
         wakeRequested = false
         var baseline: Float? = null
-        while (running && !demo) {
+        while (onDuty && !demo) {
             val v = tolerate { s.volts() }
             put("volts", v)
             health.feed(SystemClock.elapsedRealtime(), v, null)?.let(::driveEnded)
@@ -489,7 +534,7 @@ object Obd {
     /** Waits up to [ms]; true if [wake] was called meanwhile. */
     private fun waitOrWake(ms: Long): Boolean {
         var left = ms
-        while (left > 0 && running) {
+        while (left > 0 && onDuty) {
             if (wakeRequested) return true
             Thread.sleep(250)
             left -= 250
@@ -514,6 +559,7 @@ object Obd {
     private const val MAX_RETRY_MS = 120_000L
     private const val QUIET_NO_ANSWER_MS = 20_000L
     private const val QUIET_ENGINE_OFF_MS = 120_000L
+    private const val SETTLE_MS = 15_000L
     private const val RUNNING_VOLTS = 13.2f
     private const val RISE_VOLTS = 0.5f
 
@@ -524,8 +570,10 @@ object Obd {
      * setting the whole link up again, a protocol search included) after four in a row.
      */
     private fun <T> tolerate(block: () -> T?): T? = try {
+        if (!onDuty) throw InterruptedException("replaced")
         block().also { failures = 0 }
     } catch (e: IOException) {
+        if (!onDuty) throw InterruptedException("replaced")
         if (++failures >= 4) throw e
         null
     } catch (_: IllegalArgumentException) {

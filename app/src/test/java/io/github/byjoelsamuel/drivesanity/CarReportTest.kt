@@ -29,7 +29,7 @@ class CarReportTest {
     @Test
     fun aSessionEndsUpInTheReport() {
         val t0 = 1_700_000_000_000L
-        CarReport.startSession(ctx, "DriveSanity (full screen)", "com.google.android.projection.gearhead", 7, t0)
+        CarReport.startSession(ctx, "DriveSanity", "com.google.android.projection.gearhead", 7, t0)
         CarReport.surface(1920, 720, 160)
         CarReport.visible("[0,0][1920,720]")
         CarReport.stable("[0,80][1920,720]")
@@ -43,7 +43,7 @@ class CarReportTest {
 
         val text = CarReport.text(ctx, t0 + 31 * 60_000)
         for (part in listOf("== Android Auto ==", "== OBD2 ==", "== Questions for you ==")) assertTrue(part, part in text)
-        assertTrue(text, "entry: DriveSanity (full screen)" in text)
+        assertTrue(text, "entry: DriveSanity" in text)
         assertTrue(text, "car app level 7" in text)
         assertTrue(text, "1920x720 at 160 dpi" in text)
         assertTrue(text, "[0,80][1920,720]" in text)

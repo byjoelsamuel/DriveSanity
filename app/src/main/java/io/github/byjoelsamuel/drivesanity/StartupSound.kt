@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import java.util.Locale
 
 /**
@@ -19,7 +18,7 @@ import java.util.Locale
  * spoken by the phone's own Japanese voice if it has one. Or any sound file the owner picks.
  *
  * It's played as navigation-prompt audio, so it comes out of the car's speakers over Android
- * Auto, and briefly lowers whatever else is playing. It stays quiet while Google Maps is navigating.
+ * Auto, and briefly lowers whatever else is playing.
  */
 object StartupSound {
     private const val PHRASE = "ETCカードが挿入されました。"
@@ -34,8 +33,6 @@ object StartupSound {
         val app = context.applicationContext
         val mode = Prefs.startupSound(app)
         if (mode == StartupSoundMode.OFF) return
-        // Never talk over Google Maps: the sound uses the same directions channel, and would take it from Maps.
-        if (GoogleNav.navigating()) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastMs < 3_000) return // the phone and the car both start up together
         lastMs = now
@@ -115,8 +112,8 @@ object StartupSound {
     private fun custom(app: Context) {
         val uri = Prefs.customSound(app)?.let(Uri::parse) ?: return
         val request = focus(app)
+        val player = MediaPlayer()
         try {
-            val player = MediaPlayer()
             player.setAudioAttributes(attrs)
             player.setDataSource(app, uri)
             player.setOnPreparedListener { it.start() }
@@ -131,6 +128,7 @@ object StartupSound {
             }
             player.prepareAsync()
         } catch (e: Exception) {
+            player.release()
             release(app, request)
             throw e
         }

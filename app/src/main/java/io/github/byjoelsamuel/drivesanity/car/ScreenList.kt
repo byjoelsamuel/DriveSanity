@@ -1,15 +1,10 @@
 package io.github.byjoelsamuel.drivesanity.car
 
-import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
-import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
 import io.github.byjoelsamuel.drivesanity.Prefs
 
-/**
- * The panel beside the car's dashboard: every screen in one list, the current one picked, so any of them is
- * one press away. The main four come first; the extras come last and say so.
- */
+/** The car's list of screens, behind the Screens button. The main ones come first; the extras come last and say so. */
 object ScreenList {
     /**
      * The screens the car lists. 0–60 is set up on the phone (its tab has the countdown switch), so the car only
@@ -17,20 +12,20 @@ object ScreenList {
      */
     fun shown(current: Prefs.Layout) = Prefs.Layout.byUse.filter { it != Prefs.Layout.LAUNCH || current == Prefs.Layout.LAUNCH }
 
-    /** The list of [rows] with [current] picked. [onPick] is called with the one chosen. */
-    fun panel(rows: List<Prefs.Layout>, current: Prefs.Layout, onPick: (Prefs.Layout) -> Unit): ListTemplate {
+    /** The list of [rows], saying which one is [current]. [onPick] is called with the one pressed. */
+    fun list(rows: List<Prefs.Layout>, current: Prefs.Layout, onPick: (Prefs.Layout) -> Unit): ItemList {
         val list = ItemList.Builder()
-        for (l in rows) list.addItem(Row.Builder().setTitle(l.title).addText(blurb(l)).build())
-        list.setSelectedIndex(rows.indexOf(current).coerceAtLeast(0))
-        list.setOnSelectedListener { i -> onPick(rows[i]) }
-        return ListTemplate.Builder()
-            .setHeader(Header.Builder().setTitle("Screens").build())
-            .setSingleList(list.build())
-            .build()
+        for (l in rows) {
+            val note = if (l == current) "Showing now" else blurb(l)
+            list.addItem(Row.Builder().setTitle(l.title).addText(note).setOnClickListener { onPick(l) }.build())
+        }
+        return list.build()
     }
 
     private fun blurb(l: Prefs.Layout) = when (l) {
         Prefs.Layout.GAUGES -> "Revs, throttle, temperatures"
+        Prefs.Layout.MIDNIGHT -> "Rev sweep, shift lamps, add-on gauges"
+        Prefs.Layout.EIGHTIES -> "Glowing 80s electronic dash"
         Prefs.Layout.MAP -> "Map, speed, next turn"
         Prefs.Layout.RETRO -> "Extra: green digital dash"
         Prefs.Layout.DIAG -> "Parked: fault codes, live readings"

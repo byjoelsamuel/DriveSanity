@@ -55,15 +55,17 @@ object Prefs {
         DIAG("OBD2"),
         LAUNCH("0–60"),
         MUSIC("Music"),
-        CLOCK("Clock");
+        CLOCK("Clock"),
+        MIDNIGHT("Midnight"),
+        EIGHTIES("80s Digital");
 
         val next get() = byUse[(byUse.indexOf(this) + 1) % byUse.size]
 
         companion object {
-            /** The four main screens: for driving first, then OBD2 for parked moments. */
-            val main = listOf(GAUGES, MAP, CLOCK, DIAG)
+            /** The main screens: three kinds of gauges, the map and the clock, then OBD2 for parked moments. */
+            val main = listOf(GAUGES, MIDNIGHT, EIGHTIES, MAP, CLOCK, DIAG)
 
-            /** Kept, but listed after the main four: see docs/guide/extras.md. */
+            /** Kept, but listed after the main ones: see docs/guide/extras.md. */
             val extras = listOf(MUSIC, RETRO, LAUNCH)
 
             /** The order screens are listed in, on the car and the phone. */
@@ -113,17 +115,35 @@ object Prefs {
         prefs(ctx).edit().putString("car_theme", t.name).apply()
     }
 
+    @Volatile private var ownLight: Int? = null
+
+    /** The colour picked for [CarTheme.OWN]. */
+    fun ownLight(ctx: Context): Int = ownLight ?: prefs(ctx).getInt("own_light", CarTheme.DEFAULT_OWN).also { ownLight = it }
+
+    fun setOwnLight(ctx: Context, color: Int) {
+        val c = Readable.on(color)
+        ownLight = c
+        CarTheme.own = c
+        prefs(ctx).edit { putInt("own_light", c) }
+    }
+
+    /** What the phone app is coloured with, and the colour picked for [AppColour.OWN]. */
+    fun appColour(ctx: Context): AppColour {
+        val saved = prefs(ctx).getString("app_colour", null)
+        return AppColour.entries.firstOrNull { it.name == saved } ?: AppColour.BLUE
+    }
+
+    fun setAppColour(ctx: Context, a: AppColour) = prefs(ctx).edit { putString("app_colour", a.name) }
+
+    fun ownAppColour(ctx: Context): Int = prefs(ctx).getInt("own_app_colour", CarTheme.DEFAULT_OWN)
+
+    fun setOwnAppColour(ctx: Context, color: Int) = prefs(ctx).edit { putInt("own_app_colour", Readable.on(color)) }
+
     @Volatile private var layout: Layout? = null
 
     fun layout(ctx: Context): Layout = layout ?: run {
         val saved = prefs(ctx).getString("layout", null)
         (Layout.entries.firstOrNull { it.name == saved } ?: Layout.GAUGES).also { layout = it }
-    }
-
-    fun toggleLayout(ctx: Context) {
-        val next = layout(ctx).next
-        layout = next
-        prefs(ctx).edit { putString("layout", next.name) }
     }
 
     /** Gears learned while driving, kept per car so switching cars doesn't mix them up. */
@@ -147,8 +167,6 @@ object Prefs {
         layout = to
         prefs(ctx).edit { putString("layout", to.name) }
     }
-
-    /** Flashing warnings and the shift light. */
 
     /** How the share pictures are put together (see ShareConfig); kept so the next one starts the same way. */
     fun shareConfig(ctx: Context): String? = prefs(ctx).getString("share_config", null)
@@ -192,6 +210,7 @@ object Prefs {
         if (price == null || price <= 0.0) remove("fuel_price_l") else putFloat("fuel_price_l", price.toFloat())
     }
 
+    /** Flashing warnings and the shift light. */
     fun alerts(ctx: Context): Boolean = prefs(ctx).getBoolean("alerts", true)
 
     fun setAlerts(ctx: Context, on: Boolean) = prefs(ctx).edit { putBoolean("alerts", on) }
@@ -203,27 +222,6 @@ object Prefs {
 
     fun setStartupSound(ctx: Context, mode: StartupSoundMode) = prefs(ctx).edit { putString("startup_sound", mode.name) }
 
-    @Volatile private var look: StartupLook? = null
-
-    /** Which startup animation plays. TV unless the owner picks another. */
-    fun startupLook(ctx: Context): StartupLook = look ?: run {
-        val saved = prefs(ctx).getString("startup_look", null)
-        // "DESKTOP" was the look Expressway replaced; anyone who picked it gets its successor.
-        val name = if (saved == "DESKTOP") StartupLook.EXPRESSWAY.name else saved
-        (StartupLook.entries.firstOrNull { it.name == name } ?: StartupLook.TV).also { look = it }
-    }
-
-    /** For tests: stores [name] as the saved look, as an older version might have, and forgets the remembered one. */
-    internal fun saveRawStartupLookForTest(ctx: Context, name: String) {
-        look = null
-        prefs(ctx).edit(commit = true) { putString("startup_look", name) }
-    }
-
-    fun setStartupLook(ctx: Context, v: StartupLook) {
-        look = v
-        prefs(ctx).edit { putString("startup_look", v.name) }
-    }
-
     /** The sound file the owner picked, as a content:// address. */
     fun customSound(ctx: Context): String? = prefs(ctx).getString("custom_sound", null)
 
@@ -232,14 +230,6 @@ object Prefs {
     fun startupAnim(ctx: Context): Boolean = prefs(ctx).getBoolean("startup_anim", true)
 
     fun setStartupAnim(ctx: Context, on: Boolean) = prefs(ctx).edit { putBoolean("startup_anim", on) }
-
-    /** Show Google Maps' next turn and arrival time on the map screen while it's navigating. On unless turned off. */
-    fun googleDirections(ctx: Context): Boolean = prefs(ctx).getBoolean("google_directions", true)
-
-    fun setGoogleDirections(ctx: Context, on: Boolean) {
-        prefs(ctx).edit { putBoolean("google_directions", on) }
-        io.github.byjoelsamuel.drivesanity.nav.GoogleNav.enabled = on
-    }
 
     /** Look for a newer release when the app opens. On unless the person turns it off. */
     fun autoUpdateCheck(ctx: Context): Boolean = prefs(ctx).getBoolean("auto_update_check", true)

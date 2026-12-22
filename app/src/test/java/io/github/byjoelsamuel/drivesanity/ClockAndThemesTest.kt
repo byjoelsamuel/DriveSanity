@@ -66,8 +66,7 @@ class ClockAndThemesTest {
     }
 
     @Test
-    fun theSixPresetsChangeTheLightsButNotTheWarnings() {
-        assertEquals(6, CarTheme.entries.size)
+    fun thePresetsChangeTheLightsButNotTheWarnings() {
         assertEquals(CarTheme.CLASSIC, Prefs.carTheme(ctx)) // today's look until another is chosen
         Prefs.setCarTheme(ctx, CarTheme.GR86)
         assertEquals(CarTheme.GR86.light, Colors.LIGHT)
@@ -75,6 +74,53 @@ class ClockAndThemesTest {
         assertEquals(Colors.RED, Colors.revLight(Revs.REDLINE)) // the redline is red in every preset
         Prefs.setCarTheme(ctx, CarTheme.ICE)
         assertEquals(CarTheme.ICE.light, Colors.revLight(Revs.REDLINE * 0.5f))
+    }
+
+    @Test
+    fun yourOwnColourLightsTheScreensAndIsLightenedWhenItsTooDark() {
+        val lime = android.graphics.Color.rgb(170, 255, 60)
+        Prefs.setOwnLight(ctx, lime)
+        Prefs.setCarTheme(ctx, CarTheme.OWN)
+        assertEquals(lime, Colors.LIGHT)
+        assertEquals(Colors.RED, Colors.revLight(Revs.REDLINE))
+        // Pure dark blue can't be read on the near-black background, so it comes back lighter.
+        Prefs.setOwnLight(ctx, android.graphics.Color.rgb(0, 0, 120))
+        val got = Colors.LIGHT
+        assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(got, Colors.BG) >= 4.5)
+        assertTrue("still blue", android.graphics.Color.blue(got) > android.graphics.Color.red(got))
+        // A preset takes over again, and the mixed colour is remembered for next time.
+        Prefs.setCarTheme(ctx, CarTheme.ICE)
+        assertEquals(CarTheme.ICE.light, Colors.LIGHT)
+        assertEquals(got, Prefs.ownLight(ctx))
+    }
+
+    @Test
+    fun theNewScreensDrawAtTheRedlineWithWarningsAndWithNothingToShow() {
+        val dir = System.getenv("SHOTS_DIR")?.let { File(it).apply { mkdirs() } }
+        val hard = DashView.EXAMPLE.copy(rpm = 6400f, gear = 3, coolantC = 118f, oilC = 141f, volts = 11.4f, fuelPct = 6f, speedMps = 62f)
+        val nothing = Snapshot(null, null, null, emptyList(), false, false, false, false)
+        for (layout in listOf(Prefs.Layout.MIDNIGHT, Prefs.Layout.EIGHTIES)) {
+            val seen = listOf("hard" to hard, "nothing" to nothing, "cruise" to DashView.EXAMPLE).map { (name, s) ->
+                val bmp = Bitmap.createBitmap(1280, 480, Bitmap.Config.ARGB_8888)
+                val r = RectF(0f, 0f, 1280f, 480f)
+                val painter = DashPainter(ctx)
+                repeat(40) { painter.draw(Canvas(bmp), r, s, Units.KMH, layout, r) }
+                if (dir != null) {
+                    File(dir, "state-${layout.name.lowercase()}-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+                (0 until bmp.height step 4).sumOf { y -> (0 until bmp.width step 4).count { x -> bmp.getPixel(x, y).let { p -> p shr 16 and 255 > 150 && p and 255 < 100 } } }
+            }
+            assertTrue("$layout shows more red when things are wrong: $seen", seen[0] > seen[2])
+        }
+    }
+
+    @Test
+    fun theAppColourCanFollowTheCarOrBeItsOwn() {
+        val (light, own) = 0xFF112233.toInt() to 0xFF445566.toInt()
+        assertEquals(AppColour.BLUE, Prefs.appColour(ctx)) // today's look until another is chosen
+        assertEquals(AppColour.QUIET_BLUE, AppColour.BLUE.resolve(light, own))
+        assertEquals(light, AppColour.MATCH.resolve(light, own))
+        assertEquals(own, AppColour.OWN.resolve(light, own))
     }
 
     @Test
@@ -87,7 +133,7 @@ class ClockAndThemesTest {
         for (theme in listOf(CarTheme.CLASSIC, CarTheme.GR86)) {
             Prefs.setCarTheme(ctx, theme)
             for ((w, h) in listOf(1280 to 480, 1920 to 720, 900 to 1600)) {
-                for (layout in listOf(Prefs.Layout.CLOCK, Prefs.Layout.GAUGES)) {
+                for (layout in listOf(Prefs.Layout.CLOCK, Prefs.Layout.GAUGES, Prefs.Layout.MIDNIGHT, Prefs.Layout.EIGHTIES)) {
                     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     val r = RectF(0f, 0f, w.toFloat(), h.toFloat())
                     repeat(3) { painter.draw(Canvas(bmp), r, DriveEngine.snapshot(), Prefs.units(ctx), layout, r) }
