@@ -47,6 +47,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Already compressed; packing it again only makes it slower to open.
+    androidResources { noCompress += "frames" }
+
     buildFeatures {
         buildConfig = true
         compose = true

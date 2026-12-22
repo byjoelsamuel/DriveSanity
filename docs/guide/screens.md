@@ -56,19 +56,21 @@ restyling it are together at the top of `GaugesPainter.kt`.
 
 While the engine is still cold (coolant under 70 °C, or oil under 60 °C when the car reports oil), that reading's name says **COLD** and its bar turns sand. Go easy on the revs until it changes.
 
-**Midnight**: a late-night street car with too many add-on gauges, in your colour. The revs are one long sweep of LED
-segments that climbs across the screen and thickens towards the redline. The row of lamps in the corner is a shift
-light: it fills from both ends to the middle over the last 30% before the redline, then flashes. Under the sweep are a
-large glowing speed and the gear, and along the bottom four gauge boxes for oil, water, intake air and volts. The
-white marker on each one is the highest reading since the app opened. Behind it all is a dark street whose lamps go by
-at the car's own speed and stand still when you do.
+**Midnight**: ten seconds of night driving, on a loop, across the whole screen. The footage was recorded in
+[TORCS](https://torcs.sourceforge.net), an open-source racing game, and changed from day to night for this app. It moves
+faster as your car does and stops when you stop. The readings are along the bottom: oil, water, intake air and volts on
+the left, the gear and a large speed on the right, and the revs as a row of ticks under them in your colour. At the
+redline the whole row flashes red. The track and the car in the footage are other people's work under the Free Art
+License; `licenses/Midnight-footage.txt` names them. Some places don't allow moving pictures where the driver can see
+them, so check your local rules before using this one on the road.
 
-**80s Digital**: an electronic dash of the kind 1980s cars showed off, in glowing blue-green, amber and red. The revs
-are a hill of bars shaped like an engine's power curve, the speed and gear are seven-segment digits, and fuel, water, oil
-and volts are wedges of blocks that widen as they climb. A trip computer runs along the bottom: distance, average fuel
-use, the outside temperature and the throttle.
+**80s Digital**: round dials lit magenta from behind, with red needles. The two large ones are speed and revs. The first
+2,000 rpm are squeezed together, which leaves more room for the revs you drive at, and the rim flashes red at the
+redline. The gear is in the speed dial, above an LCD with the trip distance. A second LCD, in the rev dial, shows the
+exact speed. Three small dials with white needles show water, oil and intake temperature, and two wedges with green marks
+show fuel and battery volts. A reading that's too high or too low turns red and blinks. Scales follow your units.
 
-Both are original designs in the spirit of those cars and of street-racing games. They don't copy any one car or game.
+The dials are drawn for this app and carry no car or game maker's name.
 
 **Clock**: the oil, intake and outside temperatures in a slim strip across the top, each a number and a bar of
 ticks. Oil and outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46);

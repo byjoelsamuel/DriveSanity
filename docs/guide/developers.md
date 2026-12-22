@@ -26,4 +26,5 @@ The built-in demo drive comes from `tools/make_demo.py`; run it to rebuild `demo
 include one that plays the whole demo through the app (`DemoFlowTest`) and checks the car is shown as live, it moves, and the 0–100 time comes out.
 
 The font is [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch), used under the SIL Open Font
-License (see `licenses/ChakraPetch-OFL.txt`).
+License (see `licenses/ChakraPetch-OFL.txt`). The footage on the Midnight screen is under the Free Art License (see
+`licenses/Midnight-footage.txt`).
