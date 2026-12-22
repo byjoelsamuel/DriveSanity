@@ -30,7 +30,8 @@ object Maintenance {
 
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    // Distance measured since the odometer was last set, held in memory and saved now and then.
+    // Distance measured since the odometer was last set, held in memory and saved now and then. Added to from the main
+    // thread and saved from the OBD2 thread, so everything that changes it is synchronized.
     @Volatile private var unsavedM = 0.0
 
     /** The odometer now, in km: the car's own if it reports one, else what was entered plus what's been measured. */
@@ -47,6 +48,7 @@ object Maintenance {
     private fun carOdometerKm(ctx: Context): Double? = prefs(ctx).getFloat("car_km", 0f).takeIf { it > 0f }?.toDouble()
 
     /** The owner typed in (or corrected) the odometer. */
+    @Synchronized
     fun setOdometer(ctx: Context, km: Double) {
         unsavedM = 0.0
         prefs(ctx).edit { putFloat("base_km", km.toFloat()).putFloat("measured_m", 0f) }
@@ -58,12 +60,14 @@ object Maintenance {
     }
 
     /** Distance the app measured; saved every half kilometre or so. */
+    @Synchronized
     fun addMeasured(ctx: Context, metres: Double) {
         if (metres <= 0.0) return
         unsavedM += metres
         if (unsavedM >= 500.0) flush(ctx)
     }
 
+    @Synchronized
     fun flush(ctx: Context) {
         val m = unsavedM
         if (m <= 0.0) return
@@ -127,6 +131,7 @@ object Maintenance {
         return if (parts.isEmpty()) "Set the odometer to count distance" else "Due in " + parts.joinToString(" or ")
     }
 
+    @Synchronized
     fun clear(ctx: Context) {
         unsavedM = 0.0
         prefs(ctx).edit { clear() }

@@ -36,22 +36,49 @@ class DriveService : Service() {
             .setOngoing(true)
             .build()
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
-        ServiceCompat.startForeground(this, 1, notification, type)
+        try {
+            ServiceCompat.startForeground(this, 1, notification, type)
+        } catch (_: RuntimeException) { // the app went to the background, or lost the location permission, meanwhile
+            stopSelf()
+        }
+        starting = false
+        if (stopWhenUp) stopSelf()
+        stopWhenUp = false
         return START_NOT_STICKY
     }
 
     companion object {
         private const val CHANNEL = "drive"
 
-        fun start(ctx: Context): Boolean = try {
-            ctx.startForegroundService(Intent(ctx, DriveService::class.java))
-            true
-        } catch (_: Exception) { // not allowed from the background; GPS still works while on screen
-            false
+        /** Asked for with startForegroundService and not up yet. Stopping it in that state would crash the app. */
+        private var starting = false
+        private var stopWhenUp = false
+
+        /**
+         * While the app is on screen an ordinary start is allowed, and it has no deadline. startForegroundService does:
+         * Android closes the app if the service isn't up within seconds, which a slow phone drawing its first screen
+         * can miss. So that's only for when the ordinary start is refused, such as when the car opens the app.
+         */
+        fun start(ctx: Context): Boolean {
+            stopWhenUp = false
+            val intent = Intent(ctx, DriveService::class.java)
+            return try {
+                ctx.startService(intent) != null
+            } catch (_: IllegalStateException) {
+                try {
+                    ctx.startForegroundService(intent)
+                    starting = true
+                    true
+                } catch (_: Exception) { // not allowed from the background; GPS still works while on screen
+                    false
+                }
+            } catch (_: SecurityException) {
+                false
+            }
         }
 
         fun stop(ctx: Context) {
-            ctx.stopService(Intent(ctx, DriveService::class.java))
+            if (starting) stopWhenUp = true else ctx.stopService(Intent(ctx, DriveService::class.java))
         }
     }
 }

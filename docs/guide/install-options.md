@@ -60,8 +60,8 @@ testing is the track that works without Google judging whether DriveSanity fits 
 
 - The tester limit and how fast a new upload reaches testers. Google's Play help page on internal testing couldn't be
   fetched from here.
-- Whether Play's general policies (not the car review) object to a notification listener used to read Google Maps'
-  directions and the music app. The data safety form has to explain it either way.
+- Whether Play's general policies (not the car review) object to a notification listener used to read
+  the music app. The data safety form has to explain it either way.
 
 ## Why not the review tracks
 

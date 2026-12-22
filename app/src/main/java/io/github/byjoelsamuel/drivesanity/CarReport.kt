@@ -145,8 +145,8 @@ object CarReport {
         append(Obd.carReport())
         appendLine()
         appendLine("== Questions for you ==")
-        appendLine("1. Did Android Auto list both DriveSanity and DriveSanity + Maps?")
-        appendLine("2. Did DriveSanity (the full-screen one) fill the whole screen, with no list down the side?")
+        appendLine("1. Did Android Auto list DriveSanity?")
+        appendLine("2. Did DriveSanity fill the whole screen?")
         appendLine("3. Did any screen look wrong, cut off or frozen? Which one?")
     }
 

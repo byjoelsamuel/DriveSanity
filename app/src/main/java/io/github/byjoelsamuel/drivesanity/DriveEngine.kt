@@ -239,7 +239,6 @@ object DriveEngine : SensorEventListener, LocationListener {
             calibration = Prefs.loadRest(app)?.let { Calibration.fromRest(it) }
             loadCar()
             Tiles.init(app)
-            io.github.byjoelsamuel.drivesanity.nav.GoogleNav.enabled = Prefs.googleDirections(app)
             Obd.onSpeed = { t, mps ->
                 Launch.onSpeed(t, mps)
                 summary?.speed(mps)
@@ -443,7 +442,13 @@ object DriveEngine : SensorEventListener, LocationListener {
 
     private fun startRecording(context: Context, auto: Boolean) {
         hold(context, REC)
-        log = TripLog.open(app.filesDir)
+        log = try {
+            TripLog.open(app.filesDir)
+        } catch (_: java.io.IOException) {
+            status = "Couldn't start recording: no space left on the phone?"
+            release(REC)
+            return
+        }
         summary = TripSummary.Builder(System.currentTimeMillis(), stats, economy, auto)
         autoTrip.started((Obd.rpm ?: 0f) > 300f)
         recordingSinceMs = SystemClock.elapsedRealtime()
@@ -467,7 +472,11 @@ object DriveEngine : SensorEventListener, LocationListener {
         } else if (sum != null) {
             TripSummary.save(current.file, sum.finish(System.currentTimeMillis(), Prefs.fuelPricePerL(app)))
         }
-        status = if (lastRecordingKept) "Saved ${current.file.name}" else "Too short to keep"
+        status = when {
+            !lastRecordingKept -> "Too short to keep"
+            current.failed -> "Saved ${current.file.name}, but the phone ran out of space partway"
+            else -> "Saved ${current.file.name}"
+        }
         release(REC)
     }
 
@@ -652,9 +661,7 @@ object DriveEngine : SensorEventListener, LocationListener {
         // Driving off means the car is in use, so the OBD2 link can stop resting.
         if (loc.hasSpeed() && loc.speed > 3f) Obd.wake()
         val p = LatLon(loc.latitude, loc.longitude)
-        // One set of directions at a time. Google Maps guiding wins, so drop our own route rather
-        // than keep rerouting it out of sight for the rest of the drive.
-        if (io.github.byjoelsamuel.drivesanity.nav.GoogleNav.current() != null) Nav.stop() else Nav.onLocation(p)
+        Nav.onLocation(p)
         SpeedLimit.onLocation(p, heading)
     }
 

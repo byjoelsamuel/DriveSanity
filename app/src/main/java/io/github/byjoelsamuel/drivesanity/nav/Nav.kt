@@ -17,6 +17,8 @@ object Nav {
     private const val SEARCH = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q="
     private const val ROUTE = "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
 
+    private const val RETRY_MS = 30_000L
+
     private val main = Handler(Looper.getMainLooper())
 
     var destination: Place? = null
@@ -39,6 +41,7 @@ object Nav {
         private set
 
     private var offRoute = 0
+    private var failures = 0
     private var lastRouteAt = 0L
     private var lastPos: LatLon? = null
 
@@ -61,6 +64,7 @@ object Nav {
     fun start(place: Place) {
         destination = place
         route = null
+        failures = 0
         message = "Finding a route…"
         lastPos?.let { requestRoute(it) }
     }
@@ -82,10 +86,14 @@ object Nav {
                 if (destination !== dest) return@post // cancelled or changed meanwhile
                 r.onSuccess {
                     route = it
+                    failures = 0
                     next = minOf(1, it.steps.size - 1) // step 0 is "head off" from where we are
                     message = null
                     lastPos?.let { p -> follow(p) }
-                }.onFailure { message = "No route: ${it.message}" }
+                }.onFailure {
+                    failures++
+                    message = "No route: ${it.message}"
+                }
             }
         }
     }
@@ -94,9 +102,15 @@ object Nav {
     fun onLocation(p: LatLon) {
         val first = lastPos == null
         lastPos = p
-        if (destination != null && route == null && first) requestRoute(p)
+        // The first fix, or another go after a failure (no signal in a garage, say).
+        val again = first || retryDue(failures, lastRouteAt, SystemClock.elapsedRealtime())
+        if (destination != null && route == null && again) requestRoute(p)
         follow(p)
     }
+
+    /** Whether to ask again after [failures] in a row: after 30 s, then twice as long each time, up to about 8 minutes. */
+    internal fun retryDue(failures: Int, askedAtMs: Long, nowMs: Long) =
+        failures > 0 && nowMs - askedAtMs > (RETRY_MS shl (failures - 1).coerceAtMost(4))
 
     private fun follow(p: LatLon) {
         val r = route ?: return
@@ -117,7 +131,7 @@ object Nav {
             r.steps[maxOf(0, next - 1)].let { s -> if (s.durationS > 0) toNextM / (s.distanceM / s.durationS).coerceAtLeast(3.0) else 0.0 }
 
         offRoute = if (Geo.distanceToLineM(p, r.points) > 60.0) offRoute + 1 else 0
-        if (offRoute >= 3 && SystemClock.elapsedRealtime() - lastRouteAt > 30_000) {
+        if (offRoute >= 3 && SystemClock.elapsedRealtime() - lastRouteAt > RETRY_MS) {
             message = "Rerouting…"
             requestRoute(p)
         }

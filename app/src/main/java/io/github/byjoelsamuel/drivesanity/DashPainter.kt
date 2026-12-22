@@ -9,7 +9,6 @@ import android.graphics.Typeface
 import android.os.SystemClock
 import androidx.core.content.res.ResourcesCompat
 import io.github.byjoelsamuel.drivesanity.map.MapPainter
-import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
 import kotlin.math.max
@@ -106,6 +105,8 @@ class DashPainter(context: Context) {
     private val retro = RetroPainter(context)
     private val cluster = ClusterPainter(context)
     private val gauges = GaugesPainter(context)
+    private val midnight = MidnightPainter(context)
+    private val eighties = EightiesPainter(context)
 
     private val diag = DiagPainter(context)
     private val clock = ClockPainter(context)
@@ -113,6 +114,9 @@ class DashPainter(context: Context) {
     private val appContext = context.applicationContext
 
     private val smooth = Smoother()
+
+    /** Screens without the shift strip along the top edge. */
+    private val noStrip = setOf(Prefs.Layout.RETRO, Prefs.Layout.EIGHTIES, Prefs.Layout.MIDNIGHT)
 
     /** [r] is the area Android Auto says is clear; [full] is the whole surface, for backdrops that should reach its edges. */
     fun draw(
@@ -124,8 +128,10 @@ class DashPainter(context: Context) {
         full: RectF = r,
         theme: CarTheme? = null,
         retroPanel: Prefs.RetroPanel? = null,
+        ownLight: Int? = null,
     ) {
         smooth.frame()
+        CarTheme.own = ownLight ?: Prefs.ownLight(appContext)
         CarTheme.current = theme ?: Prefs.carTheme(appContext)
         retro.panel = retroPanel ?: Prefs.retroPanel(appContext)
         drawScreen(c, r, eased(s), units, layout, full)
@@ -146,6 +152,7 @@ class DashPainter(context: Context) {
             loadPct = smooth.ease("load", s.loadPct, 0.15f),
             coolantC = smooth.ease("coolant", s.coolantC, 0.5f),
             intakeC = smooth.ease("intake", s.intakeC, 0.5f),
+            oilC = smooth.ease("oil", s.oilC, 0.5f),
             volts = smooth.ease("volts", s.volts, 0.5f),
             fuelPct = smooth.ease("fuel", s.fuelPct, 0.8f),
             lambda = smooth.ease("lambda", s.lambda, 0.25f),
@@ -157,8 +164,8 @@ class DashPainter(context: Context) {
 
     /** The shift light along the top edge, and the most important warning as a flashing banner. */
     private fun drawAlerts(c: Canvas, r: RectF, s: Snapshot, units: Units, layout: Prefs.Layout) {
-        // Retro keeps to its single colour, so it has no coloured strip.
-        if (layout != Prefs.Layout.RETRO) {
+        // Retro and 80s Digital keep to their own colours, and Midnight has shift lamps of its own.
+        if (layout !in noStrip) {
             val level = Alerts.shiftLevel(s.rpm, Revs.REDLINE)
             if (level == 1 || (level == 2 && (Alerts.now() / 100) % 2 == 0L)) {
                 fill.color = if (level == 2) Colors.RED else Colors.SAND
@@ -184,6 +191,8 @@ class DashPainter(context: Context) {
         if (layout == Prefs.Layout.RETRO) return retro.draw(c, r, s, units)
         if (layout == Prefs.Layout.DIAG) return diag.draw(c, r, s, units)
         if (layout == Prefs.Layout.CLOCK) return clock.draw(c, r, s, units, full)
+        if (layout == Prefs.Layout.MIDNIGHT) return midnight.draw(c, r, s, units, full)
+        if (layout == Prefs.Layout.EIGHTIES) return eighties.draw(c, r, s, units, full)
         if (r.width() > r.height() * 1.2f) {
             when (layout) {
                 Prefs.Layout.MAP -> cluster.drawMap(c, r, s, units, full)
@@ -208,11 +217,10 @@ class DashPainter(context: Context) {
         drawStatus(c, row(0.03f), s)
         row(0.01f)
         val mapRow = row(0.42f)
-        val google = GoogleNav.current()
-        if (google != null || Nav.route != null || Nav.message != null) {
+        if (Nav.route != null || Nav.message != null) {
             val boxH = mapRow.height() * 0.3f
             val box = RectF(mapRow.left, mapRow.top, mapRow.right, mapRow.top + boxH)
-            if (google != null) map.drawGoogleDirections(c, box, google) else map.drawDirections(c, box, units)
+            map.drawDirections(c, box, units)
             mapRow.top += boxH + 8f
         }
         map.draw(c, mapRow, s, units)

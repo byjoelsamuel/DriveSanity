@@ -14,19 +14,19 @@ car screens, for a Mazda3. Read `README.md` (a short map) and `docs/guide/` for 
   crash in the test JVM. Rerun failed jobs; if it fails the same way twice, wait a few minutes (Maven Central rate limits).
 
 ## Where things are (`app/src/main/java/io/github/byjoelsamuel/drivesanity/`)
-- `DashPainter` picks a screen by `Prefs.Layout`; each screen is a Canvas painter (`GaugesPainter`, `ClusterPainter`
+- `DashPainter` picks a screen by `Prefs.Layout`; each screen is a Canvas painter (`GaugesPainter`, `MidnightPainter`, `EightiesPainter`, `ClusterPainter`
   for map/launch/music, `MusicPainter`, `DiagPainter`, `RetroPainter`, `LaunchPainter`, `ClockPainter`). The lights' colour comes from
-  `CarTheme` (six presets, `Colors.LIGHT`); warnings use `Colors.SAND`/`RED` in every preset. Painters take the safe area `r` and the
+  `CarTheme` (seven presets and the user's own colour, `Colors.LIGHT`; the phone's accent is `AppColour`/`AppTint`); warnings use `Colors.SAND`/`RED` in every preset. Painters take the safe area `r` and the
   whole surface `full`.
-- `car/` is the Android Auto side (`DashScreen` draws onto the surface and builds the buttons). `ui/` is the phone app
+- `car/` is the Android Auto side (`DashScreen` draws onto the surface and builds the buttons). There is one entry, `DriveFullCarAppService`; keep its class name. `ui/` is the phone app
   (Compose); settings are staged in `SettingsDraft` and only take effect on Apply.
 - `DriveEngine` (GPS, sensors, recording), `obd/` (read-only OBD2 over Bluetooth; `CommandGuard` blocks anything that writes),
-  `map/` and `nav/` (OpenStreetMap tiles, routing, search, Google Maps notification reader, Open-Meteo weather), `media/`, `update/` (in-app updates), `install/` (Shizuku-driven install with the Play mark; `ShellService` runs as the shell user).
+  `map/` and `nav/` (OpenStreetMap tiles, routing, search, Open-Meteo weather), `media/`, `update/` (in-app updates), `install/` (Shizuku-driven install with the Play mark; `ShellService` runs as the shell user).
 - A new car screen means a `Prefs.Layout` entry, a `DashPainter` branch, a line in `car/ScreenList.blurb` and
   `SettingsTab.layoutNote`, and docs/guide/screens.md; the walkthrough test then draws it automatically.
 
 ## Working rules
-- Style: calm, non-vibrant palette; Chakra Petch; thin LED-tick bars; no round dials. README and PR text in plain language.
+- Style: calm, non-vibrant palette by default (vivid only where the user picks it, and on Midnight and 80s Digital); Chakra Petch; thin LED-tick bars; no round dials. README and PR text in plain language.
 - OBD2 stays read-only. No API keys or secrets in the repo (map data is OpenStreetMap only). Phone sensors (g-force) are
   not trusted as car data.
 - Be honest about what is untested: nothing here has been verified in a real car unless the user says so.

@@ -1,39 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app's mark: a rev bar of slanted LED ticks climbing to the redline, over a baseline. The same
-     shape is the themed (monochrome) icon, where only its outline counts. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#8FAE8B"
-        android:pathData="M29.40,67.00L32.40,67.00L33.80,60.00L30.80,60.00Z" />
+        android:strokeColor="#E8E6E1"
+        android:strokeWidth="3"
+        android:fillColor="#00000000"
+        android:pathData="M54,30a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
     <path
-        android:fillColor="#8FAE8B"
-        android:pathData="M34.40,67.00L37.40,67.00L38.97,59.14L35.97,59.14Z" />
+        android:strokeColor="#80848A"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M54,42a12,12 0,1 1,0 24a12,12 0,1 1,0 -24z M30,54h48 M54,30v48" />
     <path
-        android:fillColor="#8FAE8B"
-        android:pathData="M39.40,67.00L42.40,67.00L44.32,57.39L41.32,57.39Z" />
-    <path
-        android:fillColor="#8FAE8B"
-        android:pathData="M44.40,67.00L47.40,67.00L49.80,55.00L46.80,55.00Z" />
-    <path
-        android:fillColor="#8FAE8B"
-        android:pathData="M49.40,67.00L52.40,67.00L55.38,52.08L52.38,52.08Z" />
-    <path
-        android:fillColor="#8FAE8B"
-        android:pathData="M54.40,67.00L57.40,67.00L61.06,48.69L58.06,48.69Z" />
-    <path
-        android:fillColor="#D4B577"
-        android:pathData="M59.40,67.00L62.40,67.00L66.83,44.85L63.83,44.85Z" />
-    <path
-        android:fillColor="#D4B577"
-        android:pathData="M64.40,67.00L67.40,67.00L72.68,40.62L69.68,40.62Z" />
-    <path
-        android:fillColor="#C9605A"
-        android:pathData="M69.40,67.00L72.40,67.00L78.60,36.00L75.60,36.00Z" />
-    <path
-        android:fillColor="#E8E6E1"
-        android:pathData="M29.4,70.5h49.2v2h-49.2z" />
+        android:fillColor="#D08B63"
+        android:pathData="M60,61a6,6 0,1 1,0 12a6,6 0,1 1,0 -12z" />
 </vector>

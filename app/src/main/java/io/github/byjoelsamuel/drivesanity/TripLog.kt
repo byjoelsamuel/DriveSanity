@@ -4,6 +4,7 @@ import android.location.Location
 import android.os.SystemClock
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import java.io.File
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -25,7 +26,7 @@ class TripLog private constructor(val file: File) {
     private var peakRpm = 0f
 
     init {
-        out.write("time_s,lat,lon,speed_kmh,gps_accuracy_m,heading_deg,peak_brake_g,peak_accel_g,peak_lat_g,rpm,rpm_max,throttle_pct,load_pct,coolant_c,intake_c,fuel_pct,battery_v\n")
+        save("time_s,lat,lon,speed_kmh,gps_accuracy_m,heading_deg,peak_brake_g,peak_accel_g,peak_lat_g,rpm,rpm_max,throttle_pct,load_pct,coolant_c,intake_c,fuel_pct,battery_v\n")
     }
 
     /** Called with every motion sample: remembers the biggest values until the next row. */
@@ -57,14 +58,36 @@ class TripLog private constructor(val file: File) {
             num(Obd.fuelPct, "%.0f"),
             num(Obd.volts, "%.1f"),
         )
-        out.write(row.joinToString(","))
-        out.write("\n")
+        save(row.joinToString(",") + "\n")
         peakBrake = 0f; peakAccel = 0f; peakLat = 0f; peakRpm = 0f
     }
 
     private fun num(v: Float?, fmt: String) = v?.let { fmt.format(Locale.US, it) } ?: ""
 
-    fun close() = out.close()
+    /**
+     * Written straight to the file, so if Android ends the app mid-drive only the last few seconds are missing. A phone
+     * with no space left loses rows, but must not take the car screen down with it.
+     */
+    private fun save(line: String) {
+        try {
+            out.write(line)
+            out.flush()
+        } catch (_: IOException) {
+            failed = true
+        }
+    }
+
+    /** Some of the drive couldn't be saved. */
+    var failed = false
+        private set
+
+    fun close() {
+        try {
+            out.close()
+        } catch (_: IOException) {
+            failed = true
+        }
+    }
 
     companion object {
         fun dir(filesDir: File) = File(filesDir, "trips")

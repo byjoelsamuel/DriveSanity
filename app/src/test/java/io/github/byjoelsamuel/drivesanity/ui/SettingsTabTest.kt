@@ -163,7 +163,7 @@ class SettingsTabTest {
             "OBD2 adapter" to "Setting up", "Fault codes" to "Read codes",
             "Battery and read-only" to "Let the car sleep", "Maintenance" to "Save Odometer", "Car screens" to "Gauges",
             "Recording and fuel price" to "Record drives on its own",
-            "Google Maps directions" to "no screen recording", "Alerts and shift light" to "banner for a hot engine",
+            "Colours" to "Car screen lights", "Alerts and shift light" to "banner for a hot engine",
             "Android Auto" to "Shizuku", "About and updates" to "Check for updates",
         )
         for ((row, marker) in pages) {
@@ -203,7 +203,7 @@ class SettingsTabTest {
             rule.waitForIdle()
             rule.onNodeWithText("Everyday", ignoreCase = true).assertIsDisplayed()
         }
-        // The car screens page lists the main four, then the extras.
+        // The car screens page lists the main ones, then the extras.
         rule.onNodeWithText("Car screens").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Still here", substring = true).performScrollTo().assertIsDisplayed()

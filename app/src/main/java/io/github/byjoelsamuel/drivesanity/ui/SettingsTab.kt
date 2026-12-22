@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import io.github.byjoelsamuel.drivesanity.AppColour
 import io.github.byjoelsamuel.drivesanity.BuildConfig
 import io.github.byjoelsamuel.drivesanity.CarProfiles
 import io.github.byjoelsamuel.drivesanity.CarTheme
@@ -58,7 +59,6 @@ import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.PhoneCheck
 import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.Snapshot
-import io.github.byjoelsamuel.drivesanity.StartupLook
 import io.github.byjoelsamuel.drivesanity.StartupSound
 import io.github.byjoelsamuel.drivesanity.StartupSoundMode
 import io.github.byjoelsamuel.drivesanity.TripLog
@@ -67,7 +67,6 @@ import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.demo.RawRecorder
 import io.github.byjoelsamuel.drivesanity.map.Tiles
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
-import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import io.github.byjoelsamuel.drivesanity.obd.Dtc
 import io.github.byjoelsamuel.drivesanity.obd.MazdaReads
 import io.github.byjoelsamuel.drivesanity.obd.Obd
@@ -88,7 +87,7 @@ private enum class Page(val title: String, val inExtras: Boolean = false) {
     MAINTENANCE("Maintenance"),
     PHONE_CHECK("Phone check"),
     SCREENS("Car screens"),
-    NAVIGATION("Google Maps directions"),
+    COLOURS("Colours"),
     ALERTS("Alerts and shift light"),
     STARTUP("Startup", inExtras = true),
     MUSIC("Music", inExtras = true),
@@ -180,7 +179,7 @@ fun SettingsTab(
                             CarReportCard(tick)
                         }
                         Page.SCREENS -> ScreensPage(draft)
-                        Page.NAVIGATION -> NavigationPage(draft, actions)
+                        Page.COLOURS -> ColoursPage(draft)
                         Page.ALERTS -> AlertsPage(draft)
                         Page.STARTUP -> StartupPage(draft, actions)
                         Page.MUSIC -> MusicPage(tick)
@@ -286,6 +285,8 @@ private fun Home(
         SettingsGroup("Everyday") {
             SettingsRow(SettingsIcon.SCREEN, "Car screens", v.layout.title, Ui.accent) { open(Page.SCREENS) }
             RowDivider()
+            SettingsRow(SettingsIcon.COLOUR, "Colours", coloursSummary(v), Ui.clay) { open(Page.COLOURS) }
+            RowDivider()
             SettingsRow(SettingsIcon.UNITS, "Units", if (v.units == Units.MPH) "MPH · °F · mi" else "km/h · °C · km", Ui.sand) { open(Page.UNITS) }
             RowDivider()
             SettingsRow(SettingsIcon.BELL, "Alerts and shift light", if (v.alerts) "On" else "Off", Ui.clay) { open(Page.ALERTS) }
@@ -295,17 +296,6 @@ private fun Home(
                 (if (v.autoRecord) "Records drives on its own" else "Record button only") + (v.fuelPricePerL?.let { " · " + fuelPriceText(it, v.units) } ?: ""),
                 Ui.accent,
             ) { open(Page.TRIPS) }
-            RowDivider()
-            SettingsRow(
-                SettingsIcon.MAP, "Google Maps directions",
-                when {
-                    !v.googleDirections -> "Off"
-                    !access -> "Needs notification access"
-                    GoogleNav.current() != null -> "Showing Google Maps' next turn"
-                    else -> "On, waiting for Google Maps navigation"
-                },
-                Ui.good,
-            ) { open(Page.NAVIGATION) }
         }
 
         SettingsGroup("Setting up") {
@@ -398,7 +388,7 @@ private fun ExtrasPage(s: Snapshot, draft: SettingsDraft, open: (Page) -> Unit) 
     SettingsGroup(footer = "The Retro, Music and 0–60 car screens are under Car screens → Extras.") {
         SettingsRow(
             SettingsIcon.SOUND, "Startup",
-            (if (v.startupAnim) v.look.title else "Animation off") + " · " + v.sound.title,
+            (if (v.startupAnim) "Animation on" else "Animation off") + " · " + v.sound.title,
             Ui.sand,
         ) { open(Page.STARTUP) }
         RowDivider()
@@ -681,13 +671,13 @@ private fun BatteryPage(draft: SettingsDraft, tick: Long) {
 @Composable
 private fun ScreensPage(draft: SettingsDraft) {
     val layout = draft.values.layout
-    SettingsGroup(footer = "What Android Auto shows. The phone app keeps its own layout. In the car, the Screens button (DriveSanity) or the list on the side (DriveSanity + Maps) switches between them.") {
+    SettingsGroup(footer = "What Android Auto shows. The phone app keeps its own layout. In the car, the Screens button switches between them.") {
         Prefs.Layout.main.forEachIndexed { i, l ->
             if (i > 0) RowDivider()
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
         }
     }
-    SettingsGroup("Extras", footer = "Still here and still in the car's list, after the four above.") {
+    SettingsGroup("Extras", footer = "Still here and still in the car's list, after the ones above.") {
         Prefs.Layout.extras.forEachIndexed { i, l ->
             if (i > 0) RowDivider()
             ChoiceRow(l.title, layoutNote(l), l == layout) { draft.edit { it.copy(layout = l) } }
@@ -695,34 +685,66 @@ private fun ScreensPage(draft: SettingsDraft) {
     }
     val panel = draft.values.retroPanel
     if (layout == Prefs.Layout.RETRO) {
-        SettingsGroup("Retro side panel", footer = "The road panel follows this app's route when you have one, and shows Google Maps' next turn as a plain picture, since Google doesn't share the road's shape. With neither, it's the road straight ahead.") {
+        SettingsGroup("Retro side panel", footer = "The road panel follows this app's route when you have one. Without a route it's the road straight ahead.") {
             Prefs.RetroPanel.entries.forEachIndexed { i, p ->
                 if (i > 0) RowDivider()
                 ChoiceRow(p.title, retroPanelNote(p), p == panel) { draft.edit { it.copy(retroPanel = p) } }
             }
         }
     }
-    val theme = draft.values.theme
-    SettingsGroup("Colours", footer = "The lights on the car screens: the rev bar, the gauge bars and the highlights. Warnings stay amber and red in every colour.") {
-        CarTheme.entries.forEachIndexed { i, t ->
-            if (i > 0) RowDivider()
-            ChoiceRow(t.title, null, t == theme, leading = { ThemeSwatch(t) }) { draft.edit { it.copy(theme = t) } }
-        }
-    }
-    SettingsGroup("Preview") {
-        // Shows the screen and colour you've just tapped, even before they're applied.
-        AndroidView(
-            factory = { DashView(it) },
-            update = {
-                it.layoutOverride = layout
-                it.themeOverride = theme
-                it.retroPanelOverride = panel
-            },
-            modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(20.dp)),
-        )
+    SettingsGroup("Preview", footer = EXAMPLE_NOTE) {
+        ScreenPreview(draft.values)
     }
     ResetGroup(draft, SettingsDraft.Group.SCREEN)
 }
+
+private const val EXAMPLE_NOTE = "Example readings, unless the car is connected."
+
+/** The car screen as it would look with [v], even before it's applied. */
+@Composable
+private fun ScreenPreview(v: SettingsDraft.Values) {
+    AndroidView(
+        factory = { DashView(it).apply { example = DashView.EXAMPLE } },
+        update = {
+            it.layoutOverride = v.layout
+            it.themeOverride = v.theme
+            it.ownLightOverride = v.ownLight
+            it.retroPanelOverride = v.retroPanel
+        },
+        modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(20.dp)),
+    )
+}
+
+private fun coloursSummary(v: SettingsDraft.Values) = v.theme.title + if (v.appColour == AppColour.BLUE) "" else " · app: " + v.appColour.title.lowercase()
+
+/** Every colour someone can change: the lights on the car screens, and the phone app's own colour. */
+@Composable
+private fun ColoursPage(draft: SettingsDraft) {
+    val v = draft.values
+    SettingsGroup("Preview", footer = EXAMPLE_NOTE) { ScreenPreview(v) }
+    SettingsGroup(
+        "Car screen lights",
+        footer = "The rev bar, the gauge bars and the highlights. Warnings stay amber and red whatever you pick. Retro and 80s Digital keep their own colours.",
+    ) {
+        GroupBody {
+            Swatches(lightSwatches(v.ownLight), v.theme.ordinal) { i -> draft.edit { it.copy(theme = CarTheme.entries[i]) } }
+            if (v.theme == CarTheme.OWN) ColourSliders(v.ownLight) { c -> draft.edit { it.copy(ownLight = c) } }
+        }
+    }
+    SettingsGroup("This app", footer = "The buttons, switches and highlights on the phone. A colour too dark to read is lightened a little.") {
+        GroupBody {
+            val light = v.theme.lightWith(v.ownLight)
+            Swatches(
+                AppColour.entries.map { Swatch(it.title, it.resolve(light, v.ownApp), mixed = it == AppColour.OWN) }, v.appColour.ordinal,
+            ) { i -> draft.edit { it.copy(appColour = AppColour.entries[i]) } }
+            if (v.appColour == AppColour.OWN) ColourSliders(v.ownApp) { c -> draft.edit { it.copy(ownApp = c) } }
+        }
+    }
+    ResetGroup(draft, SettingsDraft.Group.COLOURS)
+}
+
+/** The car's light colours as swatches, the person's own last. */
+internal fun lightSwatches(own: Int) = CarTheme.entries.map { Swatch(it.title, it.lightWith(own), mixed = it == CarTheme.OWN) }
 
 internal fun retroPanelNote(p: Prefs.RetroPanel) = when (p) {
     Prefs.RetroPanel.GFORCE -> "A round scope of the car's g-force, with a short trail."
@@ -731,45 +753,14 @@ internal fun retroPanelNote(p: Prefs.RetroPanel) = when (p) {
 
 internal fun layoutNote(l: Prefs.Layout) = when (l) {
     Prefs.Layout.GAUGES -> "After the GR86's track mode: a rev bar lit in your colour, a big gear and speed, oil and coolant beside them, and throttle, fuel, battery, trip and economy along the bottom."
+    Prefs.Layout.MIDNIGHT -> "A late-night street car: the revs as one long climbing sweep, shift lamps, a glowing speed and four add-on gauges that remember their peaks. Lamps go by at your speed. In your colour."
+    Prefs.Layout.EIGHTIES -> "A 1980s electronic dash: a hill of rev bars, big seven-segment digits, wedges for fuel, water, oil and volts, and a trip computer. Keeps its own blue-green, amber and red."
     Prefs.Layout.MAP -> "A live map across the screen, with revs and gear in one corner, speed in the other, and the next turn on the right."
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash. Its side panel shows g-force or a dot-matrix road."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
     Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. For parked set-up and a closed road; the countdown switch is on Home under 0–60 timer."
     Prefs.Layout.MUSIC -> "The cover's colours as a soft backdrop, the song, and a waveform of how far through you are."
     Prefs.Layout.CLOCK -> "The oil, intake and outside temperatures across the top; under them the time, and the weather where you are on a flip board that turns between now, the hours ahead and today. The background takes its colour from the weather. The weather needs an internet connection."
-}
-
-@Composable
-private fun NavigationPage(draft: SettingsDraft, actions: PhoneActions) {
-    Live.beat() // redraw with the engine's live values
-    val ctx = LocalContext.current
-    val granted = MediaWatcher.hasAccess(ctx)
-    val now = GoogleNav.current()
-    SettingsGroup(
-        footer = "Needs notification access, the same switch as the Music screen. This option only reads the words of Google Maps' own navigation notification, so it needs no screen recording, no Google account and no key. The arrival time and minutes left are Google's own figures, so they include traffic. Roads aren't coloured for traffic on this map.",
-    ) {
-        SwitchRow("Show Google Maps' next turn", "On the map screen, in place of this app's own directions", draft.values.googleDirections) { on -> draft.edit { it.copy(googleDirections = on) } }
-    }
-    SettingsGroup("Right now") {
-        GroupBody {
-            Text(
-                when {
-                    !granted -> "Notification access is off, so Google Maps can't be read."
-                    now == null -> "Nothing yet. Start navigation in Google Maps on the phone."
-                    else -> "${now.toTurn?.let { "$it  " } ?: ""}${now.instruction}" + if (now.trip.isNotEmpty()) "\n${now.trip}" else ""
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (now != null) Ui.good else Ui.sand,
-            )
-            if (!granted) {
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton("Allow Notification Access", {
-                    runCatching { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                })
-            }
-        }
-    }
-    ResetGroup(draft, SettingsDraft.Group.NAV)
 }
 
 @Composable
@@ -789,15 +780,10 @@ private fun StartupPage(draft: SettingsDraft, actions: PhoneActions) {
         if (v.startupAnim) {
             GroupBody {
                 Text(
-                    when (v.look) {
-                        StartupLook.TV -> "An old TV switching on: a bright line opens into a glowing picture and the name flickers in."
-                        StartupLook.EXPRESSWAY -> "A late-night elevated expressway, blocky and grainy like an early 3D game: orange lamps rushing past, tail lights ahead, the city on the horizon, then the name."
-                    },
+                    "An old TV switching on: a bright line opens into a glowing picture and the name flickers in.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ui.dim,
                 )
-                Spacer(Modifier.height(12.dp))
-                Segments(StartupLook.entries.map { it.title }, v.look.ordinal) { i -> draft.edit { it.copy(look = StartupLook.entries[i]) } }
             }
         }
     }
@@ -812,7 +798,7 @@ private fun StartupPage(draft: SettingsDraft, actions: PhoneActions) {
                     StartupSoundMode.OFF -> "No sound."
                     StartupSoundMode.READER -> "A recording of a Japanese Toyota ETC card reader switching on. In the car it plays through the speakers."
                     StartupSoundMode.CHIME -> "A short synthesised rising chime, in the style of a Japanese ETC card reader. In the car it plays through the speakers."
-                    StartupSoundMode.SPARKLE -> "A bright run of bell notes with a shimmer on top, made to go with the Star animation. In the car it plays through the speakers."
+                    StartupSoundMode.SPARKLE -> "A bright run of bell notes with a shimmer on top. In the car it plays through the speakers."
                     StartupSoundMode.VOICE -> "The chime, then \"ETC card inserted\" in Japanese, spoken by your phone's Japanese voice if it has one. Without one you just get the chime."
                     StartupSoundMode.CUSTOM -> if (Prefs.customSound(ctx) == null) "Choose a sound file below." else "Plays the sound file you chose."
                 },
@@ -861,7 +847,7 @@ private fun MusicPage(tick: Long) {
     SettingsGroup("How it works") {
         GroupBody {
             Text(
-                "The Music screen shows what's playing in YouTube Music or any other music app, with the cover, the app's icon and a backdrop in the cover's colours. To read it, Android needs you to allow DriveSanity under notification access. The app looks only at what's playing and, with Google Maps directions on, at Google Maps' navigation notification. It doesn't keep or send your notifications.",
+                "The Music screen shows what's playing in YouTube Music or any other music app, with the cover, the app's icon and a backdrop in the cover's colours. To read it, Android needs you to allow DriveSanity under notification access. The app looks only at what's playing. It doesn't read, keep or send your notifications.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Ui.dim,
             )

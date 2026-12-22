@@ -231,17 +231,28 @@ private fun CarScreenCard(actions: PhoneActions) {
         }
     }
     if (pickingColour) {
-        val theme = Prefs.carTheme(ctx)
-        ModalBottomSheet(onDismissRequest = { pickingColour = false }, containerColor = Ui.card) {
-            Text("Colours", style = Type.headline, color = Ui.label, modifier = Modifier.padding(start = Space.l, bottom = Space.s))
-            Column(Modifier.padding(bottom = Space.xl)) {
-                CarTheme.entries.forEachIndexed { i, t ->
-                    if (i > 0) RowDivider(indent = Space.l)
-                    ChoiceRow(t.title, null, selected = t == theme, leading = { ThemeSwatch(t) }) {
-                        Prefs.setCarTheme(ctx, t)
-                        pickingColour = false
-                    }
-                }
+        ModalBottomSheet(onDismissRequest = { pickingColour = false }, containerColor = Ui.card) { LightPicker() }
+    }
+}
+
+/** The car lights' colour, changed on the spot: the preview behind the sheet and the car both follow. */
+@Composable
+internal fun LightPicker() {
+    val ctx = LocalContext.current
+    var theme by remember { mutableStateOf(Prefs.carTheme(ctx)) }
+    var own by remember { mutableStateOf(Prefs.ownLight(ctx)) }
+    Column(Modifier.padding(horizontal = Space.l).padding(bottom = Space.xl)) {
+        Text("Colours", style = Type.headline, color = Ui.label, modifier = Modifier.padding(bottom = Space.s))
+        Swatches(lightSwatches(own), theme.ordinal) { i ->
+            theme = CarTheme.entries[i]
+            Prefs.setCarTheme(ctx, theme)
+            AppTint.refresh(ctx)
+        }
+        if (theme == CarTheme.OWN) {
+            ColourSliders(own) { c ->
+                own = c
+                Prefs.setOwnLight(ctx, c)
+                AppTint.refresh(ctx)
             }
         }
     }

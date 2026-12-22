@@ -2,32 +2,24 @@
 
 The phone app has three tabs: **Home**, **Trips** (your recordings) and **Settings**. Settings is a list of
 grouped pages like a phone's own settings app, ordered by how often you'd open them: **Everyday** (car screens,
-units, alerts, recording and fuel price, Google Maps directions), **Setting up** (Android Auto, the OBD2 adapter, your
+colours, units, alerts, recording and fuel price), **Setting up** (Android Auto, the OBD2 adapter, your
 car, the phone check), **Car health** (fault codes, maintenance, battery), then **Extras** (startup, music, demo,
 storage, calibration) and **About and updates**. That's 15 rows; see [Extras](extras.md) for what moved and why. What you tap on a page shows at once, but nothing takes effect until you press **Apply** on the bar at the bottom and confirm; **Discard** drops it, each page has **Reset to Default**, and **Reset all settings** at the foot of the list puts everything back. **Extras → Storage and data** shows what trips, raw recordings and the map cache take up, and clears them. **Home** is the main screen. Until it's all done (or you tap **Hide**), it opens with a **Getting started** card:
 set the app up for Android Auto and connect an OBD2 adapter if you have one. Each step
 has its own button and ticks itself off when it's done, and **Try a Demo Drive** runs the app with no car. Under
-that it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's side panel does the same). Above it, one strip shows the GPS, the OBD2 adapter and where the g-force figure comes from (car speed, GPS, or the phone); press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, braking and g-force, and at the bottom, under Extras, the **0–60 timer** (tap **Open the Timer**). The record button sits at the foot of the screen.
+that it shows the screen the car is showing, live; tap **Screen** under it to pick another (the car's Screens button does the same). Above it, one strip shows the GPS, the OBD2 adapter and where the g-force figure comes from (car speed, GPS, or the phone); press a part that needs doing. Under the car screen: speed and gear, anything the car is warning about, "Where to?", the engine readings, this trip, your last drive, braking and g-force, and at the bottom, under Extras, the **0–60 timer** (tap **Open the Timer**). The record button sits at the foot of the screen.
 
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
-The car shows one of seven
-dashboards. Pick it in Settings → Car screens, or in the car's list of screens. Both lists
-put the screens for driving first (Gauges, Map, Music, Clock), then Retro, then the ones for when you're parked
-(OBD2, 0–60), which say so. The car's list leaves out 0–60, which is set up on the phone: pick 0–60 on the phone
-and the car lists it while it's showing.
+The car shows one of nine dashboards. Pick it in Settings → Car screens, or in the car's list of screens. Both list
+Gauges, Midnight, 80s Digital, Map, Clock and OBD2 first, then the extras: Music, Retro and 0–60. The car's list leaves
+out 0–60, which is set up on the phone: pick 0–60 on the phone and the car lists it while it's showing. A car only shows
+a set number of rows, often six, so when they don't all fit the car's list has an **Extras** button at the top for the rest.
 
-**Two ways in.** Android Auto's app list has DriveSanity twice:
-
-- **DriveSanity** fills the whole display. A Screens button at the top opens the list of screens. It has to
-  register as a navigation app to get the whole display, and Android Auto runs one navigation app at a time, so
-  opening it ends a Google Maps route. Tap Android Auto's navigation button to open Google Maps when you need it;
-  starting a route there hands the screen to Maps.
-- **DriveSanity + Maps** keeps Google Maps running alongside, in Android Auto's split screen. Android Auto always
-  shows a panel on this kind of screen, so the list of screens sits down one side and the dashboard is drawn in the
-  rest. Press a screen in the list to switch.
-
-Both show the same screens and remember the same choice.
+**In the car.** Android Auto's app list has one entry, **DriveSanity**, and it fills the whole display. A Screens button
+at the top opens the list of screens. It has to register as a navigation app to get the whole display, and Android Auto
+runs one navigation app at a time, so opening it ends a route in Google Maps, and starting a route there takes the
+screen back. (Versions up to 1.1 had a second entry, DriveSanity + Maps. It was removed in 1.2.0.)
 
 **The top buttons.** Every car screen has a red dot to start recording (a red square while it records). Some
 screens add one more in front: a lyrics button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
@@ -35,10 +27,16 @@ where an icon is clear, because Android Auto draws an app's top buttons itself a
 button instead of a wide pill. Calibrate is on the phone only (Settings → Extras → Calibration) and optional: it sets up the
 phone's own motion sensor, which is only used when neither the car's speed nor GPS is coming in.
 
-**Colours**: the lights on the car screens (the rev bar, the gauge bars and the highlights) come in six
-presets: Classic green, GR86 orange, Ice blue, Track red, White and Violet. Change them on the Home tab
-(**Colours** under the car preview) or in **Settings → Car screens**, which previews the choice before you
-apply it. Warnings stay amber and red in every preset. Retro keeps its own green.
+**Colours**: **Settings → Colours** has two parts, with a preview.
+
+- **Car screen lights** (the rev bar, the gauge bars and the highlights): seven presets (Classic green, GR86 orange,
+  Ice blue, Track red, White, Violet and Neon pink), or **Your own colour**, mixed with three sliders for the colour, how
+  strong it is and how bright. The Home tab has the same picker under the car preview.
+- **This app**: the buttons, switches and highlights on the phone. Quiet blue, the same colour as the car screens, or a
+  colour of your own.
+
+A colour too dark to read on the near-black background is lightened a little. Warnings stay amber and red whatever you
+pick. Retro and 80s Digital keep their own colours.
 
 **Layout**: the car screens follow the same rules as Apple's guidelines for in-car screens, in the app's own
 fonts and colours. Every screen keeps one margin from the edge and one gap between parts. Readings that belong
@@ -57,6 +55,20 @@ Everything is sized from the space it's given, so it fills any shape of screen. 
 restyling it are together at the top of `GaugesPainter.kt`.
 
 While the engine is still cold (coolant under 70 °C, or oil under 60 °C when the car reports oil), that reading's name says **COLD** and its bar turns sand. Go easy on the revs until it changes.
+
+**Midnight**: a late-night street car with too many add-on gauges, in your colour. The revs are one long sweep of LED
+segments that climbs across the screen and thickens towards the redline. The row of lamps in the corner is a shift
+light: it fills from both ends to the middle over the last 30% before the redline, then flashes. Under the sweep are a
+large glowing speed and the gear, and along the bottom four gauge boxes for oil, water, intake air and volts. The
+white marker on each one is the highest reading since the app opened. Behind it all is a dark street whose lamps go by
+at the car's own speed and stand still when you do.
+
+**80s Digital**: an electronic dash of the kind 1980s cars showed off, in glowing blue-green, amber and red. The revs
+are a hill of bars shaped like an engine's power curve, the speed and gear are seven-segment digits, and fuel, water, oil
+and volts are wedges of blocks that widen as they climb. A trip computer runs along the bottom: distance, average fuel
+use, the outside temperature and the throttle.
+
+Both are original designs in the spirit of those cars and of street-racing games. They don't copy any one car or game.
 
 **Clock**: the oil, intake and outside temperatures in a slim strip across the top, each a number and a bar of
 ticks. Oil and outside temperature come from the car only if it reports them (standard OBD2 readings 5C and 46);
@@ -90,8 +102,7 @@ instruments). The map fills the screen with your car in the middle and the road 
 bottom-left corner: the revs as a number over a bar of leaning ticks, and the gear. In the bottom-right:
 the speed, with the posted limit when it's known and a thin bar under it. Between them, one row with the time,
 the outside temperature (from the car, or the weather when the car doesn't say) and the fuel. The next turn
-shows as a card on the right, from Google Maps when it's navigating on the phone, otherwise from the app's own
-directions. Tick bars instead of round dials, in your colour. While something is playing, previous, play/pause and next appear at the corner when you turn the knob.
+shows as a card on the right when you've set a destination in the app. Tick bars instead of round dials, in your colour. While something is playing, previous, play/pause and next appear at the corner when you turn the knob.
 What's playing has the Music screen to itself.
 
 
@@ -145,8 +156,7 @@ Its side panel shows one of two things; pick in Settings → Car screens, under 
 - **G-force** (the default): a round scope of the car's g-force, with a short trail.
 - **Road**: a small dot-matrix screen. Your car is an arrow at the bottom and the road runs up
   from it. If this app is guiding you, that's the route itself, to scale, about 450 m ahead and
-  turned the way you're facing. If Google Maps is guiding you, it's a plain picture of the next
-  turn, because Google only shares the turn and not the road's shape. With neither, it's the road
+  turned the way you're facing. Without a route, it's the road
   straight ahead with its centre marks sliding past. A line over it gives the next turn or your
   heading, and an inverted CURRENT SPEED bar under it has your speed in km/h and mph.
 

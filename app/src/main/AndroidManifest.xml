@@ -23,10 +23,8 @@
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation"
         tools:targetApi="31" />
-    <!-- Android Auto: the map-with-content template (as a weather app, not a navigation app, so Google Maps
-         keeps its route), and a surface to draw the dashboard on. -->
-    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
-    <!-- The full-screen entry is a navigation app, the only kind Android Auto gives the whole display. -->
+    <!-- Android Auto: a navigation app, the only kind it gives the whole display, and a surface to draw the
+         dashboard on. -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
 
@@ -58,7 +56,6 @@
         <!-- So Settings can tell whether Android Auto and Shizuku are there. -->
         <package android:name="com.google.android.projection.gearhead" />
         <package android:name="moe.shizuku.privileged.api" />
-        <package android:name="com.google.android.apps.maps" />
     </queries>
 
     <application
@@ -100,9 +97,8 @@
             </intent-filter>
         </service>
 
-        <!-- Two entries in Android Auto. "DriveSanity" fills the display: it has to be a navigation app for that,
-             so opening it ends a Google Maps route. "DriveSanity + Maps" is a weather app, so Maps keeps running
-             beside it, and Android Auto puts the list of screens next to the dashboard. -->
+        <!-- The one entry in Android Auto. It fills the display, and it has to be a navigation app for that, so
+             opening it ends a route in another navigation app. -->
         <service
             android:name=".car.DriveFullCarAppService"
             android:exported="true"
@@ -111,17 +107,6 @@
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.NAVIGATION" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".car.DriveCarAppService"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="DriveSanity + Maps">
-            <intent-filter>
-                <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.WEATHER" />
             </intent-filter>
         </service>
 

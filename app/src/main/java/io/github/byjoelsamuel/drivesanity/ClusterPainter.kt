@@ -8,7 +8,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
 import io.github.byjoelsamuel.drivesanity.map.MapPainter
-import io.github.byjoelsamuel.drivesanity.nav.GoogleNav
 import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
 import io.github.byjoelsamuel.drivesanity.nav.Weather
@@ -319,13 +318,9 @@ class ClusterPainter(context: Context) {
         val inner = g.inner
         val h = inner.height()
         val w = inner.width()
-        // The next turn: Google Maps' own directions when it's navigating on the phone, otherwise this app's. On the
-        // right, below where Android Auto shows its buttons.
-        val google = GoogleNav.current()
-        val banner = RectF(inner.right - w * 0.38f, inner.top + h * 0.15f, inner.right, inner.top + h * 0.43f)
-        if (google != null) {
-            map.drawGoogleDirections(c, banner, google, 238)
-        } else if (Nav.route != null || Nav.message != null) {
+        // The next turn, on the right, below where Android Auto shows its buttons.
+        if (Nav.route != null || Nav.message != null) {
+            val banner = RectF(inner.right - w * 0.38f, inner.top + h * 0.15f, inner.right, inner.top + h * 0.43f)
             map.drawDirections(c, banner, units, 238)
         }
 

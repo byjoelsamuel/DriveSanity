@@ -81,25 +81,27 @@ object Elm {
     fun isError(raw: String) = lines(raw).any { line -> line == "?" || errors.any { line.contains(it) } }
 
     /** The data bytes of a mode 01 reply for [pid], or null when the car didn't answer it. */
-    fun mode01(raw: String, pid: Int): IntArray? {
+    fun mode01(raw: String, pid: Int): IntArray? = mode01All(raw, pid).firstOrNull()
+
+    /** The same from every computer that answered, one entry each: the engine's isn't always first. */
+    private fun mode01All(raw: String, pid: Int): List<IntArray> {
         val want = "41%02X".format(pid)
-        for (line in lines(raw)) {
-            val hex = line.replace(" ", "").uppercase()
-            if (!hex.startsWith(want)) continue
+        return lines(raw).map { it.replace(" ", "").uppercase() }.filter { it.startsWith(want) }.mapNotNull { hex ->
             val data = hex.substring(want.length)
-            if (data.isEmpty() || data.length % 2 != 0 || !data.all { it in "0123456789ABCDEF" }) continue
-            return data.chunked(2).map { it.toInt(16) }.toIntArray()
+            if (data.isEmpty() || data.length % 2 != 0 || !data.all { it in "0123456789ABCDEF" }) null
+            else data.chunked(2).map { it.toInt(16) }.toIntArray()
         }
-        return null
     }
 
-    /** Which PIDs the car supports, from a reply to 0100, 0120 or 0140 (a 32-bit mask). */
+    /**
+     * Which PIDs the car supports, from a reply to 0100, 0120 or 0140 (a 32-bit mask). The engine and the gearbox each
+     * send their own, in either order, so it's everything any of them listed.
+     */
     fun supported(raw: String, base: Int): Set<Int> {
-        val bytes = mode01(raw, base) ?: return emptySet()
-        if (bytes.size < 4) return emptySet()
         val out = mutableSetOf<Int>()
-        for (i in 0 until 32) {
-            if (bytes[i / 8] and (0x80 shr (i % 8)) != 0) out += base + i + 1
+        for (bytes in mode01All(raw, base)) {
+            if (bytes.size < 4) continue
+            for (i in 0 until 32) if (bytes[i / 8] and (0x80 shr (i % 8)) != 0) out += base + i + 1
         }
         return out
     }

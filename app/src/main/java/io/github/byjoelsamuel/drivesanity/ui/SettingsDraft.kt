@@ -4,11 +4,11 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.byjoelsamuel.drivesanity.AppColour
 import io.github.byjoelsamuel.drivesanity.CarProfiles
 import io.github.byjoelsamuel.drivesanity.CarTheme
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.Prefs
-import io.github.byjoelsamuel.drivesanity.StartupLook
 import io.github.byjoelsamuel.drivesanity.StartupSoundMode
 import io.github.byjoelsamuel.drivesanity.Units
 import kotlin.math.roundToInt
@@ -29,12 +29,14 @@ class SettingsDraft(context: Context) {
         val units: Units,
         val layout: Prefs.Layout,
         val theme: CarTheme,
+        /** The colours behind "Your own colour", for the car lights and for the app. */
+        val ownLight: Int,
+        val appColour: AppColour,
+        val ownApp: Int,
         val retroPanel: Prefs.RetroPanel,
         val alerts: Boolean,
         val startupAnim: Boolean,
-        val look: StartupLook,
         val sound: StartupSoundMode,
-        val googleDirections: Boolean,
         val letCarSleep: Boolean,
         val advancedReads: Boolean,
         val autoRecord: Boolean,
@@ -43,7 +45,7 @@ class SettingsDraft(context: Context) {
     )
 
     /** What each part of the draft covers, for "Reset to Default". */
-    enum class Group { CAR, UNITS, SCREEN, NAV, ALERTS, STARTUP, BATTERY, TRIPS, ALL }
+    enum class Group { CAR, UNITS, SCREEN, COLOURS, ALERTS, STARTUP, BATTERY, TRIPS, ALL }
 
     class Change(val label: String, val from: String, val to: String)
 
@@ -53,12 +55,13 @@ class SettingsDraft(context: Context) {
         units = Prefs.units(ctx),
         layout = Prefs.layout(ctx),
         theme = Prefs.carTheme(ctx),
+        ownLight = Prefs.ownLight(ctx),
+        appColour = Prefs.appColour(ctx),
+        ownApp = Prefs.ownAppColour(ctx),
         retroPanel = Prefs.retroPanel(ctx),
         alerts = Prefs.alerts(ctx),
         startupAnim = Prefs.startupAnim(ctx),
-        look = Prefs.startupLook(ctx),
         sound = Prefs.startupSound(ctx),
-        googleDirections = Prefs.googleDirections(ctx),
         letCarSleep = Prefs.letCarSleep(ctx),
         advancedReads = Prefs.advancedReads(ctx),
         autoRecord = Prefs.autoRecord(ctx),
@@ -112,12 +115,14 @@ class SettingsDraft(context: Context) {
         units = Units.MPH,
         layout = Prefs.Layout.GAUGES,
         theme = CarTheme.CLASSIC,
+        // The colours someone mixed are kept, just not used, so picking "Your own colour" brings them back.
+        ownLight = values.ownLight,
+        appColour = AppColour.BLUE,
+        ownApp = values.ownApp,
         retroPanel = Prefs.RetroPanel.GFORCE,
         alerts = true,
         startupAnim = true,
-        look = StartupLook.TV,
         sound = StartupSoundMode.READER,
-        googleDirections = true,
         letCarSleep = true,
         advancedReads = false,
         autoRecord = true,
@@ -130,10 +135,10 @@ class SettingsDraft(context: Context) {
         return when (g) {
             Group.CAR -> v.copy(carId = d.carId, redline = d.redline)
             Group.UNITS -> v.copy(units = d.units)
-            Group.SCREEN -> v.copy(layout = d.layout, theme = d.theme, retroPanel = d.retroPanel)
-            Group.NAV -> v.copy(googleDirections = d.googleDirections)
+            Group.SCREEN -> v.copy(layout = d.layout, retroPanel = d.retroPanel)
+            Group.COLOURS -> v.copy(theme = d.theme, appColour = d.appColour)
             Group.ALERTS -> v.copy(alerts = d.alerts)
-            Group.STARTUP -> v.copy(startupAnim = d.startupAnim, look = d.look, sound = d.sound)
+            Group.STARTUP -> v.copy(startupAnim = d.startupAnim, sound = d.sound)
             Group.BATTERY -> v.copy(letCarSleep = d.letCarSleep, advancedReads = d.advancedReads)
             Group.TRIPS -> v.copy(autoRecord = d.autoRecord)
             Group.ALL -> d
@@ -154,11 +159,12 @@ class SettingsDraft(context: Context) {
         if (v.units != a.units) add(Change("Units", unitsName(a.units), unitsName(v.units)))
         if (v.layout != a.layout) add(Change("Car screen", a.layout.title, v.layout.title))
         if (v.theme != a.theme) add(Change("Car screen colours", a.theme.title, v.theme.title))
+        else if (v.theme == CarTheme.OWN && v.ownLight != a.ownLight) add(Change("Car screen colours", hex(a.ownLight), hex(v.ownLight)))
+        if (v.appColour != a.appColour) add(Change("App colour", a.appColour.title, v.appColour.title))
+        else if (v.appColour == AppColour.OWN && v.ownApp != a.ownApp) add(Change("App colour", hex(a.ownApp), hex(v.ownApp)))
         if (v.retroPanel != a.retroPanel) add(Change("Retro side panel", a.retroPanel.title, v.retroPanel.title))
-        if (v.googleDirections != a.googleDirections) add(Change("Google Maps directions", onOff(a.googleDirections), onOff(v.googleDirections)))
         if (v.alerts != a.alerts) add(Change("Alerts and shift light", onOff(a.alerts), onOff(v.alerts)))
         if (v.startupAnim != a.startupAnim) add(Change("Startup animation", onOff(a.startupAnim), onOff(v.startupAnim)))
-        if (v.look != a.look) add(Change("Animation style", a.look.title, v.look.title))
         if (v.sound != a.sound) add(Change("Startup sound", a.sound.title, v.sound.title))
         if (v.letCarSleep != a.letCarSleep) add(Change("Let the car sleep", onOff(a.letCarSleep), onOff(v.letCarSleep)))
         if (v.advancedReads != a.advancedReads) add(Change("Manufacturer-specific reads", onOff(a.advancedReads), onOff(v.advancedReads)))
@@ -180,12 +186,14 @@ class SettingsDraft(context: Context) {
         }
         if (v.units != a.units) actions.swapUnits()
         if (v.layout != a.layout) actions.setCarLayout(v.layout)
+        if (v.ownLight != a.ownLight) Prefs.setOwnLight(ctx, v.ownLight)
         if (v.theme != a.theme) Prefs.setCarTheme(ctx, v.theme)
+        if (v.ownApp != a.ownApp) Prefs.setOwnAppColour(ctx, v.ownApp)
+        if (v.appColour != a.appColour) Prefs.setAppColour(ctx, v.appColour)
+        AppTint.refresh(ctx)
         if (v.retroPanel != a.retroPanel) Prefs.setRetroPanel(ctx, v.retroPanel)
-        if (v.googleDirections != a.googleDirections) Prefs.setGoogleDirections(ctx, v.googleDirections)
         if (v.alerts != a.alerts) actions.setAlerts(v.alerts)
         if (v.startupAnim != a.startupAnim) actions.setStartupAnim(v.startupAnim)
-        if (v.look != a.look) actions.setStartupLook(v.look)
         if (v.sound != a.sound) actions.setStartupSound(v.sound)
         if (v.letCarSleep != a.letCarSleep) Prefs.setLetCarSleep(ctx, v.letCarSleep)
         if (v.advancedReads != a.advancedReads) Prefs.setAdvancedReads(ctx, v.advancedReads)
@@ -208,6 +216,7 @@ class SettingsDraft(context: Context) {
     /** The price as a plain number (0 when none is set), so two prices compare by value. */
     private fun priceOf(v: Values): Double = v.fuelPricePerL ?: 0.0
 
+    private fun hex(color: Int) = "#%06X".format(color and 0xFFFFFF)
     private fun rpm(r: Float) = "%,d rpm".format(r.roundToInt())
     private fun onOff(b: Boolean) = if (b) "On" else "Off"
     private fun unitsName(u: Units) = if (u == Units.MPH) "MPH · °F · mi" else "km/h · °C · km"
