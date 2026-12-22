@@ -219,9 +219,7 @@ private fun TotalsGroup(recordings: List<File>, units: Units, onShareMonth: () -
                 }
             }
         }
-        if (loaded != null) {
-            RowDivider(indent = Space.l)
-            ActionRow("Share Your Month", onClick = onShareMonth)
-        }
+        RowDivider(indent = Space.l)
+        ActionRow("Share Your Month", onClick = onShareMonth)
     }
 }
