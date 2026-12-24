@@ -12,7 +12,9 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -310,6 +312,18 @@ class WalkthroughTest {
         drive(2)
         rule.mainClock.advanceTimeBy(500)
         awaitText("Share Spreadsheet")
+        // The share picture is drawn a moment after the page opens. It must not push the buttons under it down.
+        fun shareTop() = rule.onNodeWithText("Share Spreadsheet").getUnclippedBoundsInRoot().top
+        val top = shareTop()
+        repeat(200) {
+            if (rule.onAllNodesWithContentDescription("The picture that will be shared").fetchSemanticsNodes().isEmpty()) {
+                Thread.sleep(20)
+                looper.idle()
+                rule.mainClock.advanceTimeBy(100)
+            }
+        }
+        rule.onNodeWithContentDescription("The picture that will be shared").assertExists()
+        org.junit.Assert.assertEquals("the button stays put while the picture is made", top, shareTop())
         rule.onNodeWithText("Share Spreadsheet").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         rule.waitForIdle()

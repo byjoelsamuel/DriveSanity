@@ -52,12 +52,14 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     BackHandler(onBack = onBack)
-    val session by produceState<Session?>(null, file) { value = withContext(Dispatchers.IO) { Session.read(file) } }
-    val summary by produceState<TripSummary?>(null, file) { value = withContext(Dispatchers.IO) { TripSummary.load(file) } }
+    // Both at once: a summary that came in later would push the buttons down as someone reaches for them.
+    val loaded by produceState<Pair<Session, TripSummary?>?>(null, file) {
+        value = withContext(Dispatchers.IO) { Session.read(file) to TripSummary.load(file) }
+    }
     var at by remember { mutableFloatStateOf(0f) } // 0..1 along the drive
 
     NavPage(prettyName(file), backLabel = "Trips", onBack = onBack) {
-        val s = session
+        val s = loaded?.first
         if (s == null) {
             Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = Ui.dim, modifier = Modifier.padding(top = 12.dp))
             return@NavPage
@@ -96,7 +98,7 @@ fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> U
             }
         }
 
-        summary?.let { sum -> SummaryGroup(sum, units) }
+        loaded?.second?.let { sum -> SummaryGroup(sum, units) }
 
         if (s.path.size > 1) {
             SectionTitle("Path")
