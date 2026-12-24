@@ -181,11 +181,11 @@ class SettingsTabTest {
     fun theListIsFifteenRowsAndTheRestIsUnderExtras() {
         show()
         rule.onAllNodesWithTag("settingsRow").assertCountEquals(15)
-        for (gone in listOf("Startup", "Music", "Calibration", "Storage and data", "Demo and recordings")) {
+        for (gone in listOf("Startup", "Music", "Google Maps", "Calibration", "Storage and data", "Demo and recordings")) {
             rule.onNodeWithText(gone).assertDoesNotExist()
         }
         val extras = listOf(
-            "Startup" to "Startup animation", "Music" to "How it works", "Storage and data" to "Map cache",
+            "Startup" to "Startup animation", "Music" to "How it works", "Google Maps" to "Share", "Storage and data" to "Map cache",
             "Demo and recordings" to "Start demo", "Calibration" to "Calibrate",
         )
         for ((row, marker) in extras) {

@@ -84,6 +84,8 @@ class WalkthroughTest {
         Demo.stop()
         MediaWatcher.holdForTest = false
         MediaWatcher.now = null
+        MapSearch.open = false
+        MapSearch.clear()
     }
 
     private fun cover(): Bitmap {
@@ -256,6 +258,15 @@ class WalkthroughTest {
 
         // Drive, before anything is set up.
         rule.onNodeWithText("Navigate").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
+        rule.mainClock.advanceTimeBy(300)
+        rule.onNodeWithText("Speak").performClick()
+        rule.onNodeWithText("Set Home").performClick()
+        rule.mainClock.advanceTimeBy(300)
+        rule.onNodeWithText("Address of Home").assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.mainClock.advanceTimeBy(300)
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText("Off").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         // G-force comes from the car's speed and GPS now, so Home doesn't ask for calibration at all.
         rule.onNodeWithText("Calibrate").assertDoesNotExist()
@@ -266,7 +277,7 @@ class WalkthroughTest {
         rule.onNodeWithText("Not connected").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Start Recording").performClick()
         rule.mainClock.advanceTimeBy(300)
-        org.junit.Assert.assertEquals(listOf("navigate", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
+        org.junit.Assert.assertEquals(listOf("speak", "askLocation", "askLocation", "pickObd", "toggleRecording"), asked)
         // The card's own adapter button, and putting the card away for good.
         asked.clear()
         rule.onAllNodesWithText("Connect Adapter").onFirst().performSemanticsAction(SemanticsActions.OnClick)

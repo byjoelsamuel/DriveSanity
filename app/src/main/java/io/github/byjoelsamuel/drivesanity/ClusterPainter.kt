@@ -7,8 +7,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
+import io.github.byjoelsamuel.drivesanity.map.MapCamera
 import io.github.byjoelsamuel.drivesanity.map.MapPainter
-import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
 import io.github.byjoelsamuel.drivesanity.nav.Weather
 import kotlin.math.max
@@ -306,7 +306,7 @@ class ClusterPainter(context: Context) {
      */
     fun drawMap(c: Canvas, r: RectF, s: Snapshot, units: Units, full: RectF = r) {
         background(c, full)
-        map.draw(c, full, s, units, fadeLeft = false, fadeTop = false, fadeRight = false, fadeBottom = false, limitSign = false, creditCentred = true, carAt = 0.56f)
+        map.draw(c, full, s, units, fadeLeft = false, fadeTop = false, fadeRight = false, fadeBottom = false, limitSign = false, creditCentred = true, carAt = 0.56f, camera = MapCamera.car, fit = mapFit(r))
         // A shade up from the bottom, so the instruments read over a busy map.
         shade.shader = LinearGradient(
             0f, full.bottom - full.height() * 0.45f, 0f, full.bottom,
@@ -319,8 +319,8 @@ class ClusterPainter(context: Context) {
         val h = inner.height()
         val w = inner.width()
         // The next turn, on the right, below where Android Auto shows its buttons.
-        if (Nav.route != null || Nav.message != null) {
-            val banner = RectF(inner.right - w * 0.38f, inner.top + h * 0.15f, inner.right, inner.top + h * 0.43f)
+        if (MapPainter.hasDirections) {
+            val banner = RectF(inner.right - w * 0.38f, inner.top + h * 0.15f, inner.right, inner.top + h * 0.53f)
             map.drawDirections(c, banner, units, 238)
         }
 
@@ -332,6 +332,12 @@ class ClusterPainter(context: Context) {
         speedCorner(c, CarKit.platter(c, RectF(inner.right - cornerW, bottom - cornerH, inner.right, bottom), g, fill), g, s, units)
         val barH = h * 0.15f
         infoBar(c, RectF(inner.left + cornerW + g.gap, bottom - barH, inner.right - cornerW - g.gap, bottom), g, s, units)
+    }
+
+    /** The part of the map screen with nothing drawn over it, where the whole route goes: left of the turn, above the instruments. */
+    private fun mapFit(r: RectF): RectF {
+        val b = CarKit.Grid(r).inner
+        return RectF(b.left + b.width() * 0.04f, b.top + b.height() * 0.12f, b.right - b.width() * 0.42f, b.bottom - b.height() * 0.46f)
     }
 
     /** The revs as a number over a bar of leaning ticks, and the gear beside them. */

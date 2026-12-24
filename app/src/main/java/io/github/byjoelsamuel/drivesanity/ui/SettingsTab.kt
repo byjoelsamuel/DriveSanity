@@ -91,6 +91,7 @@ private enum class Page(val title: String, val inExtras: Boolean = false) {
     ALERTS("Alerts and shift light"),
     STARTUP("Startup", inExtras = true),
     MUSIC("Music", inExtras = true),
+    GOOGLE("Google Maps", inExtras = true),
     TRIPS("Recording and fuel price"),
     STORAGE("Storage and data", inExtras = true),
     DEMO("Demo and recordings", inExtras = true),
@@ -181,6 +182,7 @@ fun SettingsTab(
                         Page.SCREENS -> ScreensPage(draft)
                         Page.COLOURS -> ColoursPage(draft)
                         Page.ALERTS -> AlertsPage(draft)
+                        Page.GOOGLE -> GoogleMapsPage()
                         Page.STARTUP -> StartupPage(draft, actions)
                         Page.MUSIC -> MusicPage(tick)
                         Page.TRIPS -> TripsPage(draft)
@@ -397,6 +399,12 @@ private fun ExtrasPage(s: Snapshot, draft: SettingsDraft, open: (Page) -> Unit) 
             if (access) "Notification access on" else "Needs notification access",
             Ui.accent, if (access) Ui.good else Ui.sand,
         ) { open(Page.MUSIC) }
+        RowDivider()
+        SettingsRow(
+            SettingsIcon.LINK, "Google Maps",
+            when { !Prefs.googleRoute(ctx) -> "Off"; access -> "Carries on its route"; else -> "Needs notification access" },
+            Ui.good, if (Prefs.googleRoute(ctx) && !access) Ui.sand else Ui.dim,
+        ) { open(Page.GOOGLE) }
         RowDivider()
         SettingsRow(SettingsIcon.FLASK, "Demo and recordings", if (s.demo) "Demo is playing" else "Try the app without a car", Ui.sand, if (s.demo) Ui.good else Ui.dim) { open(Page.DEMO) }
         RowDivider()
@@ -847,7 +855,7 @@ private fun MusicPage(tick: Long) {
     SettingsGroup("How it works") {
         GroupBody {
             Text(
-                "The Music screen shows what's playing in YouTube Music or any other music app, with the cover, the app's icon and a backdrop in the cover's colours. To read it, Android needs you to allow DriveSanity under notification access. The app looks only at what's playing. It doesn't read, keep or send your notifications.",
+                "The Music screen shows what's playing in YouTube Music or any other music app, with the cover, the app's icon and a backdrop in the cover's colours. To read it, Android needs you to allow DriveSanity under notification access. For music it looks only at what's playing. The one notification it reads is Google Maps' directions, and you can turn that off under Extras, Google Maps.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Ui.dim,
             )
@@ -925,7 +933,7 @@ private fun StoragePage(actions: PhoneActions) {
     val tiles = remember(rev) { Tiles.cacheBytes(ctx) }
     val recording = DriveEngine.recordingFile
 
-    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits, the weather on the Clock screen, lyrics when they're on, and app updates.") {
+    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits, links you share from Google Maps, the weather on the Clock screen, lyrics when they're on, and app updates.") {
         StorageRow("Trips", "${trips.size} recorded · ${bytesText(trips.sumOf { it.length() })}", "Delete all", trips.isNotEmpty()) { confirm = "trips" }
         RowDivider()
         StorageRow("Raw recordings", "${raws.size} saved · ${bytesText(raws.sumOf { it.length() })}", "Delete all", raws.isNotEmpty() && !RawRecorder.on) { confirm = "raw" }
