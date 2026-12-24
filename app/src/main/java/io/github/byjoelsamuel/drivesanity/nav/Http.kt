@@ -20,6 +20,20 @@ object Http {
 
     fun post(url: String, form: String, timeoutMs: Int = 20_000): ByteArray = request(url, form, timeoutMs)
 
+    /** Where [url] redirects to, or null if it doesn't. The page itself isn't read. */
+    fun redirect(url: String, timeoutMs: Int = 15_000): String? {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.instanceFollowRedirects = false
+            c.connectTimeout = timeoutMs
+            c.readTimeout = timeoutMs
+            c.setRequestProperty("User-Agent", USER_AGENT)
+            return if (c.responseCode in 300..399) c.getHeaderField("Location") else null
+        } finally {
+            c.disconnect()
+        }
+    }
+
     private fun request(url: String, form: String?, timeoutMs: Int): ByteArray {
         val c = URL(url).openConnection() as HttpURLConnection
         try {

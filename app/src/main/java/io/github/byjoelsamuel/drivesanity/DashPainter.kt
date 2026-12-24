@@ -9,7 +9,6 @@ import android.graphics.Typeface
 import android.os.SystemClock
 import androidx.core.content.res.ResourcesCompat
 import io.github.byjoelsamuel.drivesanity.map.MapPainter
-import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
 import kotlin.math.max
 import kotlin.math.min
@@ -217,7 +216,7 @@ class DashPainter(context: Context) {
         drawStatus(c, row(0.03f), s)
         row(0.01f)
         val mapRow = row(0.42f)
-        if (Nav.route != null || Nav.message != null) {
+        if (MapPainter.hasDirections) {
             val boxH = mapRow.height() * 0.3f
             val box = RectF(mapRow.left, mapRow.top, mapRow.right, mapRow.top + boxH)
             map.drawDirections(c, box, units)

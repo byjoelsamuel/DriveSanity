@@ -101,6 +101,16 @@ object Prefs {
         prefs(ctx).edit().putBoolean("lyrics", on).apply()
     }
 
+    /** Whether opening the app carries on with Google Maps' route. */
+    fun googleRoute(ctx: Context): Boolean = prefs(ctx).getBoolean("google_route", true)
+
+    fun setGoogleRoute(ctx: Context, on: Boolean) = prefs(ctx).edit { putBoolean("google_route", on) }
+
+    /** Home, Work and recent destinations, as [io.github.byjoelsamuel.drivesanity.nav.Places] writes them. */
+    fun places(ctx: Context): String? = prefs(ctx).getString("places", null)
+
+    fun setPlaces(ctx: Context, json: String) = prefs(ctx).edit { putString("places", json) }
+
     @Volatile private var theme: CarTheme? = null
 
     /** The colour preset of the car screens' lights. */

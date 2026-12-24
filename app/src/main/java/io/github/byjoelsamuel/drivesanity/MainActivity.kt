@@ -1,6 +1,7 @@
 package io.github.byjoelsamuel.drivesanity
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -13,16 +14,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.core.content.FileProvider
+import io.github.byjoelsamuel.drivesanity.nav.GoogleHandoff
 import io.github.byjoelsamuel.drivesanity.nav.Nav
-import io.github.byjoelsamuel.drivesanity.nav.openSpeech
-import io.github.byjoelsamuel.drivesanity.nav.searchFor
-import io.github.byjoelsamuel.drivesanity.nav.showNavigate
 import io.github.byjoelsamuel.drivesanity.nav.speechIntent
 import io.github.byjoelsamuel.drivesanity.nav.spokenWords
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.obd.showObdPicker
 import io.github.byjoelsamuel.drivesanity.ui.AppTint
 import io.github.byjoelsamuel.drivesanity.ui.DriveTheme
+import io.github.byjoelsamuel.drivesanity.ui.MapSearch
 import io.github.byjoelsamuel.drivesanity.ui.PhoneActions
 import io.github.byjoelsamuel.drivesanity.ui.PhoneApp
 import java.io.File
@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
 
     /** The phone's voice typing, for "Where to?". The words are looked up as if they'd been typed. */
     private val speakDestination = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        spokenWords(r.data)?.let { searchFor(this, it) }
+        spokenWords(r.data)?.let { MapSearch.search(it) }
     }
 
     private val askBluetoothPermission = registerForActivityResult(RequestMultiplePermissions()) {
@@ -60,14 +60,29 @@ class MainActivity : ComponentActivity(), PhoneActions {
         // "tab": open on Home (0), Trips (1) or Settings (2).
         AppTint.refresh(this)
         setContent { DriveTheme { PhoneApp(this, intent.getIntExtra("tab", 0)) } }
-        openSpeech = { speakDestination.launch(speechIntent()) }
-        if (savedInstanceState == null) StartupSound.play(this)
+        if (savedInstanceState == null) {
+            MapSearch.open = false
+            StartupSound.play(this)
+            takeShare(intent)
+        }
         askLocation()
     }
 
     override fun onStart() {
         super.onStart()
         DriveEngine.hold(this, DriveEngine.PHONE)
+        GoogleHandoff.opened(this, DriveEngine.snapshot().position) { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeShare(intent)
+    }
+
+    /** A place or directions shared from Google Maps. */
+    private fun takeShare(intent: Intent) {
+        if (intent.action != Intent.ACTION_SEND) return
+        intent.getStringExtra(Intent.EXTRA_TEXT)?.let { MapSearch.shared(this, it.take(MAX_SHARE)) }
     }
 
     override fun onStop() {
@@ -144,7 +159,11 @@ class MainActivity : ComponentActivity(), PhoneActions {
         Obd.restart()
     }
 
-    override fun navigate() = showNavigate(this)
+    override fun speak() = try {
+        speakDestination.launch(speechIntent())
+    } catch (_: ActivityNotFoundException) {
+        toast("This phone has no voice typing")
+    }
 
     override fun endRoute() = Nav.stop()
 
@@ -174,4 +193,9 @@ class MainActivity : ComponentActivity(), PhoneActions {
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+
+    private companion object {
+        /** Directions can come with every turn written out; the place and the link are well within this. */
+        const val MAX_SHARE = 8_000
+    }
 }

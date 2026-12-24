@@ -473,17 +473,15 @@ private fun SmallStat(label: String, value: String, color: Color = Ui.fg) {
 @Suppress("UNUSED_PARAMETER") // tick: refreshes with the live route
 private fun NavCard(units: Units, tick: Long, actions: PhoneActions) {
     Live.beat() // redraw with the engine's live values
-    val route = Nav.route
-    val msg = Nav.message
-    if (!Nav.active && msg == null) {
-        // Looks like a search field, as Maps' "Search Maps" does; the whole bar opens the search.
+    if (!Nav.active && !MapPainter.hasDirections) {
+        // Looks like a search field, as Maps' "Search Maps" does; the whole bar opens the map page.
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(Radius.control))
                 .background(Ui.fill)
-                .clickable(onClick = actions::navigate)
+                .clickable { MapSearch.open = true }
                 .padding(horizontal = Space.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -499,26 +497,17 @@ private fun NavCard(units: Units, tick: Long, actions: PhoneActions) {
         return
     }
     InfoCard(title = "Navigation") {
-        if (route != null && route.steps.isNotEmpty()) {
-            val step = route.steps[Nav.next]
-            Text(MapPainter.distance(Nav.toNextM, units), fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Ui.fg)
-            Text(step.text, style = MaterialTheme.typography.bodyLarge, color = Ui.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "${MapPainter.distance(Nav.remainingM, units)} left · ${(Nav.remainingS / 60).roundToInt()} min · arrive ${Nav.arrivalTime()}",
-                style = MaterialTheme.typography.bodySmall,
-                color = Ui.dim,
-            )
+        Directions(units)
+        if (Nav.route != null) {
             Spacer(Modifier.height(12.dp))
             AndroidView(
                 factory = { MapView(it) },
                 modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(14.dp)),
             )
-        } else {
-            Text(msg ?: "", style = MaterialTheme.typography.bodyLarge, color = Ui.fg)
         }
-        if (Nav.active) {
-            TintButton("End Route", actions::endRoute, destructive = true)
+        Row {
+            TintButton("Open Map", { MapSearch.open = true })
+            if (Nav.active) TintButton("End Route", actions::endRoute, destructive = true)
         }
     }
 }
