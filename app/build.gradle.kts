@@ -60,6 +60,8 @@ android {
             // Robolectric needs the app's resources and assets (the demo drive is one).
             isIncludeAndroidResources = true
             all {
+                // Say what failed in the build log, not only which line: on GitHub that's all there is to go on.
+                it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
                 // Where there's no network, point ROBOLECTRIC_DIR at a folder that already has the Android jars.
                 System.getenv("ROBOLECTRIC_DIR")?.let { dir ->
                     it.systemProperty("robolectric.offline", "true")

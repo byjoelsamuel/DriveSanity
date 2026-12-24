@@ -7,13 +7,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -209,18 +212,20 @@ private fun ShareEditor(data: CardData?, name: String, extras: @Composable Colum
             value = data?.let { d -> withContext(Dispatchers.Default) { ShareCard.render(ctx, d, config, format, ShareBackground.load(ctx)) } }
         }
         val b = bmp
-        if (b == null) {
-            Text("Making the picture…", style = MaterialTheme.typography.bodyMedium, color = Ui.dim)
-        } else {
-            Image(
-                bitmap = b.asImageBitmap(),
-                contentDescription = "The picture that will be shared",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth(0.66f).aspectRatio(b.width.toFloat() / b.height).clip(RoundedCornerShape(14.dp)).align(Alignment.CenterHorizontally),
-            )
-            Spacer(Modifier.height(12.dp))
-            ShareButtons(b, "$name-${format.name.lowercase()}")
+        // The picture's full space is kept from the start: it takes a moment to draw, and growing into place would push
+        // every button under it down the page as someone reaches for one.
+        Box(
+            Modifier.fillMaxWidth(0.66f).aspectRatio(format.w.toFloat() / format.h).clip(RoundedCornerShape(14.dp)).background(Ui.raised).align(Alignment.CenterHorizontally),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (b == null) {
+                Text("Making the picture…", style = MaterialTheme.typography.bodyMedium, color = Ui.dim)
+            } else {
+                Image(b.asImageBitmap(), contentDescription = "The picture that will be shared", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            }
         }
+        Spacer(Modifier.height(12.dp))
+        ShareButtons(b, "$name-${format.name.lowercase()}")
 
         Text("Background", style = MaterialTheme.typography.labelLarge, color = Ui.dim, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -264,23 +269,30 @@ private fun ShareEditor(data: CardData?, name: String, extras: @Composable Colum
 @Composable
 private fun ColumnScopeBox(content: @Composable ColumnScope.() -> Unit) = androidx.compose.foundation.layout.Column(content = content)
 
-/** Instagram, any app, and the photo library. */
+/** Instagram, any app, and the photo library. They're there while the picture is still being made ([bmp] is null), so nothing moves. */
 @Composable
-fun ShareButtons(bmp: Bitmap, name: String) {
+fun ShareButtons(bmp: Bitmap?, name: String) {
     val ctx = LocalContext.current
+    fun withPicture(use: (Bitmap) -> Unit) {
+        if (bmp != null) use(bmp) else Toast.makeText(ctx, "Still making the picture", Toast.LENGTH_SHORT).show()
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         PrimaryButton("Instagram", {
-            val f = ShareImage.write(ctx, bmp, name)
-            if (!ShareImage.toInstagram(ctx, f)) {
-                Toast.makeText(ctx, "Instagram isn't installed, so here's the share sheet", Toast.LENGTH_SHORT).show()
-                ShareImage.share(ctx, f)
+            withPicture {
+                val f = ShareImage.write(ctx, it, name)
+                if (!ShareImage.toInstagram(ctx, f)) {
+                    Toast.makeText(ctx, "Instagram isn't installed, so here's the share sheet", Toast.LENGTH_SHORT).show()
+                    ShareImage.share(ctx, f)
+                }
             }
         })
-        SecondaryButton("Share…", { ShareImage.share(ctx, ShareImage.write(ctx, bmp, name)) })
+        SecondaryButton("Share…", { withPicture { ShareImage.share(ctx, ShareImage.write(ctx, it, name)) } })
         if (Build.VERSION.SDK_INT >= 29) {
             SecondaryButton("Save", {
-                val ok = ShareImage.saveToPhotos(ctx, bmp, name)
-                Toast.makeText(ctx, if (ok) "Saved to Pictures/DriveSanity" else "Couldn't save it", Toast.LENGTH_SHORT).show()
+                withPicture {
+                    val ok = ShareImage.saveToPhotos(ctx, it, name)
+                    Toast.makeText(ctx, if (ok) "Saved to Pictures/DriveSanity" else "Couldn't save it", Toast.LENGTH_SHORT).show()
+                }
             })
         }
     }
