@@ -186,6 +186,9 @@ class DashPainter(context: Context) {
         c.drawText(alert.text, r.centerX(), top + size * 1.3f, text)
     }
 
+    /** Which of the Music screen's drawn buttons is at ([x], [y]). */
+    fun musicHit(x: Float, y: Float): MusicTouch? = cluster.musicHit(x, y)
+
     private fun drawScreen(c: Canvas, r: RectF, s: Snapshot, units: Units, layout: Prefs.Layout, full: RectF) {
         if (layout == Prefs.Layout.RETRO) return retro.draw(c, r, s, units)
         if (layout == Prefs.Layout.DIAG) return diag.draw(c, r, s, units)
@@ -196,7 +199,7 @@ class DashPainter(context: Context) {
             when (layout) {
                 Prefs.Layout.MAP -> cluster.drawMap(c, r, s, units, full)
                 Prefs.Layout.LAUNCH -> cluster.drawLaunch(c, r, s, units)
-                Prefs.Layout.MUSIC -> cluster.drawMusic(c, r, s, units, full)
+                Prefs.Layout.MUSIC -> cluster.drawMusic(c, r, full)
                 else -> gauges.draw(c, r, s, units)
             }
             return

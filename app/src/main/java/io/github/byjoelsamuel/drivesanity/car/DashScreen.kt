@@ -30,6 +30,7 @@ import io.github.byjoelsamuel.drivesanity.DashPainter
 import io.github.byjoelsamuel.drivesanity.DriveEngine
 import io.github.byjoelsamuel.drivesanity.EightiesPainter
 import io.github.byjoelsamuel.drivesanity.FramePacer
+import io.github.byjoelsamuel.drivesanity.MusicTouch
 import io.github.byjoelsamuel.drivesanity.Prefs
 import io.github.byjoelsamuel.drivesanity.R
 import io.github.byjoelsamuel.drivesanity.RetroPainter
@@ -244,6 +245,20 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
 
     override fun onSurfaceDestroyed(container: SurfaceContainer) {
         surface = null
+    }
+
+    /** A touch on the picture, on cars that report them (Car API 5): the Music screen's drawn buttons. */
+    override fun onClick(x: Float, y: Float) {
+        if (Prefs.layout(carContext) != Prefs.Layout.MUSIC) return
+        when (painter.musicHit(x, y)) {
+            MusicTouch.PREVIOUS -> MediaWatcher.previous()
+            MusicTouch.PLAY_PAUSE -> MediaWatcher.playPause()
+            MusicTouch.NEXT -> MediaWatcher.next()
+            MusicTouch.LYRICS -> Prefs.setLyrics(carContext, !Prefs.lyrics(carContext))
+            null -> return
+        }
+        invalidate()
+        draw()
     }
 
     private val pacer = FramePacer()

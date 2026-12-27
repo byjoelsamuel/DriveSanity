@@ -6,12 +6,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.RectF
-import android.graphics.Shader
 import android.os.SystemClock
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -22,22 +19,18 @@ import io.github.byjoelsamuel.drivesanity.media.Lyrics
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
 import io.github.byjoelsamuel.drivesanity.media.NowPlaying
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.exp
-import kotlin.math.floor
 import kotlin.math.min
-import kotlin.math.sin
+
+/** What a touch on the Music screen landed on. */
+enum class MusicTouch { PREVIOUS, PLAY_PAUSE, NEXT, LYRICS }
 
 /**
- * The Music screen. The cover's own colours fill the whole screen as a soft blur behind everything. In front
- * of that: the cover in a rounded square, the app's icon and name, the song and artist, the song's length drawn
- * as a waveform that fills in as it plays (the bars near the playhead move while it's playing), and the
- * previous, play or pause and next buttons, all part of the same picture.
+ * The Music screen. The cover's own colours fill the whole screen as a soft blur. In front of that: the cover in a
+ * rounded square on the left; on the right the song and artist, previous, play or pause and next, and a thick bar for
+ * how far through the song is. With lyrics on, the words take the place of the song's name and the buttons.
  *
- * The buttons here are drawn, so they're always there; [hit] says which one a touch landed on. On a screen
- * that takes touches they work. Android Auto also puts its own copies of the three buttons down the right
- * edge when the knob is turned or the screen is touched (set up in DashScreen), and on a car that only has a
- * knob those are the ones that can be pressed, so a strip is left free for them at the right.
+ * The buttons are drawn, so only a touch works them ([hit] says which one it landed on). A knob presses Android Auto's
+ * own copies at the corner, set up in DashScreen.
  */
 class MusicPainter(context: Context) {
     private val app = context.applicationContext
@@ -45,7 +38,7 @@ class MusicPainter(context: Context) {
     private val labels = Fonts.dashLabels(context)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
+    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Colors.FG; style = Paint.Style.FILL_AND_STROKE; strokeJoin = Paint.Join.ROUND }
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val backdropPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
         colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(1.35f) })
@@ -54,120 +47,170 @@ class MusicPainter(context: Context) {
     private val glyphPath = Path()
     private val noteGlyph = PathParser.createPathFromPathData("M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z") ?: Path()
 
+    private val lyricsGlyph = PathParser.createPathFromPathData("M3,5h13v2h-13zM3,9h13v2h-13zM3,13h8v2h-8zM18,10v6.27c-0.3,-0.17 -0.64,-0.27 -1,-0.27 -1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2v-6h2v-2z") ?: Path()
+
     // The colours and blur worked out for the cover on screen.
     private var lookFor: Bitmap? = null
     private var lookAspect = 0f
     private var look: CoverLook.Look? = null
 
     /** [r] is where the words and the cover may go; [full] is the whole surface, which the backdrop fills right to its edges. */
-    fun draw(c: Canvas, r: RectF, @Suppress("UNUSED_PARAMETER") s: Snapshot, @Suppress("UNUSED_PARAMETER") units: Units, full: RectF = r) {
+    fun draw(c: Canvas, r: RectF, full: RectF = r) {
         MediaWatcher.poll(app)
         render(c, r, MediaWatcher.now, MediaWatcher.access, SystemClock.uptimeMillis(), full)
     }
 
+    private val targets = ArrayList<Pair<RectF, MusicTouch>>()
+
+    /** What's drawn at ([x], [y]) that can be pressed, or null. */
+    fun hit(x: Float, y: Float): MusicTouch? = targets.firstOrNull { it.first.contains(x, y) }?.second
+
+    private fun target(what: MusicTouch, x: Float, y: Float, halfW: Float, halfH: Float) {
+        targets += RectF(x - halfW, y - halfH, x + halfW, y + halfH) to what
+    }
+
     internal fun render(c: Canvas, r: RectF, np: NowPlaying?, access: Boolean, clockMs: Long, backdrop: RectF = r) {
+        targets.clear()
         val h = r.height()
         val w = r.width()
-
-        // The backdrop: the cover's colours, blurred, darkened enough to keep the words readable. It runs to the
-        // edges of the whole surface, so there's no box where the safe area ends.
         val cover = np?.art?.let { lookOf(it, backdrop.width() / backdrop.height()) }
-        fill.shader = null
-        fill.color = Colors.BG
-        c.drawRect(backdrop, fill)
-        if (cover != null) {
-            c.drawBitmap(cover.backdrop, null, backdrop, backdropPaint)
-            fill.shader = LinearGradient(
-                backdrop.left, backdrop.top, backdrop.left, backdrop.bottom,
-                intArrayOf(Color.argb(120, 8, 10, 12), Color.argb(150, 8, 10, 12), Color.argb(205, 8, 10, 12)),
-                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP,
-            )
-            c.drawRect(backdrop, fill)
-            fill.shader = null
-        }
-        val accent = cover?.palette?.get(0) ?: np?.accent ?: Colors.ACCENT
+        backdrop(c, backdrop, cover)
 
-        // The room: the left edge, a strip kept free at the right for the car's own buttons, and the top.
-        val left = r.left + w * 0.05f
-        val rightEdge = r.right - w * 0.11f
-        // With lyrics on, the cover is a little smaller to leave room for the title under it.
+        val margin = w * 0.057f
         val lyricsOn = np != null && Prefs.lyrics(app)
-        val art = if (lyricsOn) min(h * 0.6f, (rightEdge - left) * 0.34f) else min(h * 0.74f, (rightEdge - left) * 0.36f)
-        val top = if (lyricsOn) r.top + (h - art - h * 0.12f) / 2 else r.top + (h - art) / 2 + h * 0.02f
-        val artRect = RectF(left, top, left + art, top + art)
+        // With lyrics on, the cover is a little smaller to leave room for the title under it.
+        val art = min(h * if (lyricsOn) 0.66f else 0.76f, w * 0.38f)
+        val top = r.centerY() - art / 2 - if (lyricsOn) h * 0.045f else 0f
+        val artRect = RectF(r.left + margin, top, r.left + margin + art, top + art)
+        cover(c, artRect, np?.art)
 
-        if (cover == null && np != null) {
-            fill.shader = RadialGradient(
-                artRect.centerX(), artRect.centerY(), h * 0.95f,
-                intArrayOf((accent and 0x00FFFFFF) or (0x34 shl 24), 0x00000000), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP,
-            )
-            c.drawRect(backdrop, fill)
-            fill.shader = null
-        }
+        // Everything on the right is placed in a column as tall as the cover, or shorter when it's narrow.
+        val col = RectF(artRect.right + margin, 0f, r.right - margin, 0f)
+        val tall = min(h * 0.76f, col.width() * 0.76f)
+        col.top = r.centerY() - tall / 2
+        col.bottom = r.centerY() + tall / 2
+        if (np == null) return nothing(c, col, access)
 
-        // A soft shadow under the cover so it lifts off the colour.
-        fill.setShadowLayer(art * 0.09f, 0f, art * 0.03f, Color.argb(150, 0, 0, 0))
-        fill.color = Colors.BOX
-        val radius = art * 0.13f
-        c.drawRoundRect(artRect, radius, radius, fill)
-        fill.clearShadowLayer()
-
-        if (np?.art != null) {
-            c.save()
-            clip.reset()
-            clip.addRoundRect(artRect, radius, radius, Path.Direction.CW)
-            c.clipPath(clip)
-            c.drawBitmap(np.art, null, artRect, bmpPaint)
-            c.restore()
-        } else {
-            glyph(c, noteGlyph, RectF(artRect).apply { inset(art * 0.3f, art * 0.3f) }, Colors.DIM)
-        }
-
-        val soft = Color.argb(215, 236, 236, 236)
-        if (lyricsOn && np != null) {
-            // The short title in small type under the cover, and the lyrics beside it.
+        val tint = Colors.mix(cover?.palette?.get(0) ?: np.accent, Color.WHITE, 0.5f)
+        corner(c, col, np, lyricsOn, tint)
+        if (lyricsOn) {
             label(h * 0.05f, soft, Paint.Align.CENTER)
             c.drawText(fit(Lyrics.shortTitle(np.title), art), artRect.centerX(), artRect.bottom + h * 0.085f, text)
-            lyrics(c, RectF(artRect.right + w * 0.05f, r.top + h * 0.06f, rightEdge, r.bottom - h * 0.06f), np, clockMs)
-            return
-        }
-
-        // The words.
-        val tx = artRect.right + w * 0.045f
-        val tw = rightEdge - tx
-        val icon = art * 0.105f
-        if (np?.appIcon != null) {
-            val ir = RectF(tx, top, tx + icon, top + icon)
-            c.save()
-            clip.reset()
-            clip.addRoundRect(ir, icon * 0.24f, icon * 0.24f, Path.Direction.CW)
-            c.clipPath(clip)
-            c.drawBitmap(np.appIcon, null, ir, bmpPaint)
-            c.restore()
+            lyrics(c, RectF(col.left, col.top + tall * 0.17f, col.right, col.top + tall * 0.8f), np, clockMs)
         } else {
-            fill.color = Colors.BOX
-            c.drawRoundRect(RectF(tx, top, tx + icon, top + icon), icon * 0.24f, icon * 0.24f, fill)
-            glyph(c, noteGlyph, RectF(tx, top, tx + icon, top + icon).apply { inset(icon * 0.2f, icon * 0.2f) }, Colors.DIM)
+            number(tall * 0.13f, Colors.FG)
+            marquee(c, np.title, col.left, col.top + tall * 0.33f, col.width(), clockMs)
+            label(tall * 0.075f, tint)
+            marquee(c, np.artist.ifEmpty { np.album }, col.left, col.top + tall * 0.435f, col.width(), clockMs)
+            buttons(c, col, tall, np.playing)
         }
-        label(h * 0.046f, soft)
-        c.drawText((np?.appName ?: "NOW PLAYING").uppercase().take(26), tx + icon + w * 0.015f, top + icon * 0.7f, text)
+        bar(c, col, tall, np, tint)
+    }
 
-        if (np == null) {
-            number(h * 0.1f, Colors.FG)
-            c.drawText(fit(if (access) "Nothing playing" else "Allow notification access", tw), tx, top + art * 0.46f, text)
-            label(h * 0.055f, soft)
-            hint(c, if (access) "Play something on the phone." else "Set up on the phone.", tx, top + art * 0.62f, tw)
-            return
+    private val soft = Color.argb(215, 236, 236, 236)
+
+    /** The cover's colours, blurred, to the edges of the whole surface, darkened only as much as white words need. */
+    private fun backdrop(c: Canvas, b: RectF, cover: CoverLook.Look?) {
+        fill.color = Colors.BG
+        c.drawRect(b, fill)
+        if (cover == null) return
+        c.drawBitmap(cover.backdrop, null, b, backdropPaint)
+        fill.color = Color.argb((cover.dim * 255).toInt(), 10, 12, 18)
+        c.drawRect(b, fill)
+    }
+
+    private fun cover(c: Canvas, b: RectF, art: Bitmap?) {
+        // A soft shadow under the cover so it lifts off the colour.
+        val radius = b.width() * 0.055f
+        fill.setShadowLayer(b.width() * 0.1f, 0f, b.width() * 0.03f, Color.argb(140, 0, 0, 0))
+        fill.color = Colors.BOX
+        c.drawRoundRect(b, radius, radius, fill)
+        fill.clearShadowLayer()
+        if (art != null) picture(c, art, b, radius) else glyph(c, noteGlyph, RectF(b).apply { inset(b.width() * 0.3f, b.width() * 0.3f) }, Colors.DIM)
+    }
+
+    private fun picture(c: Canvas, bmp: Bitmap, b: RectF, radius: Float) {
+        c.save()
+        clip.reset()
+        clip.addRoundRect(b, radius, radius, Path.Direction.CW)
+        c.clipPath(clip)
+        c.drawBitmap(bmp, null, b, bmpPaint)
+        c.restore()
+    }
+
+    private fun nothing(c: Canvas, col: RectF, access: Boolean) {
+        val tall = col.height()
+        number(tall * 0.11f, Colors.FG, Paint.Align.CENTER)
+        c.drawText(fit(if (access) "Nothing playing" else "Allow notification access", col.width()), col.centerX(), col.top + tall * 0.48f, text)
+        label(tall * 0.065f, soft, Paint.Align.CENTER)
+        hint(c, if (access) "Play something on the phone." else "Set up on the phone.", col.left, col.top + tall * 0.6f, col.width())
+    }
+
+    /** Top right: the lyrics button, bright while they're on, and the icon of the app that's playing. */
+    private fun corner(c: Canvas, col: RectF, np: NowPlaying, lyricsOn: Boolean, tint: Int) {
+        val size = col.height() * 0.1f
+        val y = col.top + size / 2
+        val app = RectF(col.right - size, y - size / 2, col.right, y + size / 2)
+        if (np.appIcon != null) picture(c, np.appIcon, app, size * 0.24f) else glyph(c, noteGlyph, app, tint)
+        val x = app.left - size * 1.25f
+        val half = size * 0.6f
+        glyph(c, lyricsGlyph, RectF(x - half, y - half, x + half, y + half), if (lyricsOn) Color.WHITE else tint)
+        target(MusicTouch.LYRICS, x, y, size * 1.1f, size * 1.1f)
+    }
+
+    private fun buttons(c: Canvas, col: RectF, tall: Float, playing: Boolean) {
+        val y = col.top + tall * 0.65f
+        val side = col.width() * 0.297f
+        val u = tall * 0.06f // half the height of a skip arrow
+        for ((dir, what) in listOf(-1f to MusicTouch.PREVIOUS, 1f to MusicTouch.NEXT)) {
+            val x = col.centerX() + dir * side
+            arrow(c, x - dir * u * 1.75f, x, y, u)
+            arrow(c, x, x + dir * u * 1.75f, y, u)
+            target(what, x, y, side * 0.48f, tall * 0.15f)
         }
-        // Sized from the cover as well as the screen, so in a narrow space the lines don't run into each other.
-        number(min(h * 0.105f, art * 0.15f), Colors.FG)
-        // The words and the waveform sit in the middle of the cover's height, with room to read.
-        val low = art * 0.07f
-        marquee(c, np.title, tx, top + art * 0.32f + low, tw, clockMs)
-        label(min(h * 0.066f, art * 0.095f), soft)
-        marquee(c, if (np.album.isNotEmpty() && np.artist.isNotEmpty()) "${np.artist} · ${np.album}" else np.artist.ifEmpty { np.album }, tx, top + art * 0.46f + low, tw, clockMs)
+        val x = col.centerX()
+        val big = tall * 0.1f
+        if (playing) {
+            fill.color = Colors.FG
+            for (left in listOf(x - big * 0.75f, x + big * 0.15f)) c.drawRoundRect(RectF(left, y - big, left + big * 0.6f, y + big), big * 0.13f, big * 0.13f, fill)
+        } else {
+            arrow(c, x - big * 0.7f, x + big * 0.95f, y, big)
+        }
+        target(MusicTouch.PLAY_PAUSE, x, y, side * 0.48f, tall * 0.15f)
+    }
 
-        waves(c, np, tx, tw, top + art * 0.595f + low * 2.6f, art * 0.11f, h, accent, clockMs)
+    /** A triangle with rounded corners, from its flat side at [from] to its point at [to]. */
+    private fun arrow(c: Canvas, from: Float, to: Float, y: Float, half: Float) {
+        val round = half * 0.14f
+        val inwards = if (to > from) round else -round
+        glyphPath.reset()
+        glyphPath.moveTo(from + inwards, y - half + round)
+        glyphPath.lineTo(to - inwards, y)
+        glyphPath.lineTo(from + inwards, y + half - round)
+        glyphPath.close()
+        arrowPaint.strokeWidth = round * 2
+        c.drawPath(glyphPath, arrowPaint)
+    }
+
+    /** How far through the song is, with the time so far and the time left under it. Left out for radio, which has no length. */
+    private fun bar(c: Canvas, col: RectF, tall: Float, np: NowPlaying, tint: Int) {
+        if (np.durationMs <= 0) return
+        val at = np.positionNow()
+        val b = RectF(col.left, col.top + tall * 0.852f, col.right, col.top + tall * 0.898f)
+        c.save()
+        clip.reset()
+        clip.addRoundRect(b, b.height() / 2, b.height() / 2, Path.Direction.CW)
+        c.clipPath(clip)
+        fill.color = Color.argb(52, 255, 255, 255)
+        c.drawRect(b, fill)
+        fill.color = Colors.mix(tint, Color.WHITE, 0.6f)
+        c.drawRect(b.left, b.top, b.left + b.width() * (at.toFloat() / np.durationMs).coerceIn(0f, 1f), b.bottom, fill)
+        c.restore()
+        val y = col.top + tall * 0.985f
+        number(tall * 0.062f, tint)
+        c.drawText(clock(at), b.left, y, text)
+        number(tall * 0.062f, tint, Paint.Align.RIGHT)
+        c.drawText("−" + clock(np.durationMs / 1000 * 1000 - at / 1000 * 1000), b.right, y, text)
     }
 
     /**
@@ -203,7 +246,7 @@ class MusicPainter(context: Context) {
             Lyrics.State.None -> return lyricsNote(c, b, "No timed lyrics for this song")
             Lyrics.State.Failed -> return lyricsNote(c, b, "Lyrics need internet")
         }
-        val big = min(b.height() * 0.15f, b.width() * 0.075f)
+        val big = min(b.height() * 0.19f, b.width() * 0.075f)
         val width = b.width().toInt()
         val key = Lyrics.key(np)
         val m = motion?.takeIf { it.key == key && it.width == width && abs(it.big - big) < 0.5f && it.layouts.size == lines.size }
@@ -303,201 +346,17 @@ class MusicPainter(context: Context) {
         c.drawText(fit(s, b.width()), b.left, b.centerY(), text)
     }
 
-    /**
-     * The song's length as a row of bars with a gently rolling shape that's the same for the same song. The
-     * played part is in the cover's colour, the rest pale; with the song playing, the bars around the
-     * playhead rise and fall.
-     */
-    private fun waves(c: Canvas, np: NowPlaying, x: Float, width: Float, cy: Float, maxHalf: Float, h: Float, accent: Int, clockMs: Long, showTimes: Boolean = true) {
-        val n = (width / (h * 0.019f)).toInt().coerceIn(28, 96)
-        val pitch = width / n
-        val seed = np.title.hashCode() xor np.artist.hashCode()
-        val p1 = ((seed ushr 2) and 255) / 40f
-        val p2 = ((seed ushr 9) and 255) / 33f
-        val p3 = ((seed ushr 16) and 255) / 27f
-        val f = if (np.durationMs > 0) (np.positionNow().toFloat() / np.durationMs).coerceIn(0f, 1f) else 0f
-        val head = f * n
-        stroke.strokeWidth = pitch * 0.5f
-        for (i in 0 until n) {
-            var v = 0.52f + 0.26f * sin(i * 0.31f + p1) + 0.17f * sin(i * 0.83f + p2) + 0.09f * sin(i * 1.9f + p3)
-            v = v.coerceIn(0.2f, 1f)
-            val edge = min(i, n - 1 - i) / 4f
-            v *= 0.55f + 0.45f * min(1f, edge)
-            if (np.playing) {
-                val d = abs(i + 0.5f - head)
-                if (d < 7f) v *= 1f + 0.22f * (1f - d / 7f) * sin(clockMs * 0.011f + i * 0.8f)
-            }
-            val half = maxHalf * v.coerceIn(0.12f, 1.2f)
-            val px = x + (i + 0.5f) * pitch
-            stroke.color = if (i + 0.5f <= head) accent else Color.argb(80, 255, 255, 255)
-            c.drawLine(px, cy - half, px, cy + half, stroke)
-        }
-        if (np.durationMs > 0) {
-            // The playhead, a little taller than the bars around it.
-            stroke.color = Colors.FG
-            stroke.strokeWidth = pitch * 0.62f
-            val px = x + f * width
-            c.drawLine(px, cy - maxHalf * 1.3f, px, cy + maxHalf * 1.3f, stroke)
-            if (!showTimes) return
-            label(h * 0.046f, Color.argb(215, 236, 236, 236))
-            c.drawText(clock(np.positionNow()), x, cy + maxHalf * 1.3f + h * 0.055f, text)
-            label(h * 0.046f, Color.argb(215, 236, 236, 236), Paint.Align.RIGHT)
-            c.drawText(clock(np.durationMs), x + width, cy + maxHalf * 1.3f + h * 0.055f, text)
-        }
-    }
-
-    /** The player as a tall card, for the right-hand side of the map screen: cover, song, artist, waveform and buttons. */
-
-    /**
-     * [r] is where the words and the cover may go; [backdrop], when given, is the card itself, which can be taller
-     * and wider than that (it runs from the top of the screen to the bottom, like the map beside it).
-     */
-    fun drawPanel(c: Canvas, r: RectF, backdrop: RectF = r) {
-        MediaWatcher.poll(app)
-        renderPanel(c, r, MediaWatcher.now, MediaWatcher.access, SystemClock.uptimeMillis(), backdrop)
-    }
-
-    internal fun renderPanel(c: Canvas, r: RectF, np: NowPlaying?, access: Boolean, clockMs: Long, card: RectF = r) {
-        val w = r.width()
-        val h = r.height()
-        // A card of its own has rounded corners; one that fills its side of the screen is square, edge to edge.
-        val radius = if (card == r) min(w, h) * 0.07f else 0f
-        c.save()
-        clip.reset()
-        clip.addRoundRect(card, radius, radius, Path.Direction.CW)
-        c.clipPath(clip)
-        fill.shader = null
-        fill.color = Color.rgb(16, 18, 20)
-        c.drawRect(card, fill)
-        val cover = np?.art?.let { lookOf(it, card.width() / card.height()) }
-        if (cover != null) {
-            c.drawBitmap(cover.backdrop, null, card, backdropPaint)
-            fill.shader = LinearGradient(
-                card.left, card.top, card.left, card.bottom,
-                intArrayOf(Color.argb(110, 8, 10, 12), Color.argb(150, 8, 10, 12), Color.argb(210, 8, 10, 12)),
-                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP,
-            )
-            c.drawRect(card, fill)
-            fill.shader = null
-        }
-        val accent = cover?.palette?.get(0) ?: np?.accent ?: Colors.ACCENT
-        val soft = Color.argb(215, 236, 236, 236)
-        val p = w * 0.07f
-        val inner = w - 2 * p
-
-        if (np == null) {
-            val g = min(inner, h * 0.3f)
-            glyph(c, noteGlyph, RectF(r.centerX() - g * 0.25f, r.top + h * 0.25f, r.centerX() + g * 0.25f, r.top + h * 0.25f + g * 0.5f), Colors.DIM)
-            number(min(w * 0.075f, h * 0.05f), Colors.FG, Paint.Align.CENTER)
-            c.drawText(fit(if (access) "Nothing playing" else "Allow notification access", inner), r.centerX(), r.top + h * 0.56f, text)
-            label(min(w * 0.05f, h * 0.034f), soft, Paint.Align.CENTER)
-            hint(c, if (access) "Start a song in any music app." else "Set up on the phone.", r.left + p, r.top + h * 0.62f, inner, centred = true)
-            c.restore()
-            return
-        }
-
-        // Top: the cover on the left; beside it the app, the time in big numbers, and whether it's playing.
-        val art = min(h * 0.47f, inner * 0.5f)
-        val artRect = RectF(r.left + p, r.top + p, r.left + p + art, r.top + p + art)
-        fill.setShadowLayer(art * 0.08f, 0f, art * 0.03f, Color.argb(150, 0, 0, 0))
-        fill.color = Colors.BOX
-        val cr = art * 0.12f
-        c.drawRoundRect(artRect, cr, cr, fill)
-        fill.clearShadowLayer()
-        if (np.art != null) {
-            c.save()
-            clip.reset()
-            clip.addRoundRect(artRect, cr, cr, Path.Direction.CW)
-            c.clipPath(clip)
-            c.drawBitmap(np.art, null, artRect, bmpPaint)
-            c.restore()
-        } else {
-            glyph(c, noteGlyph, RectF(artRect).apply { inset(art * 0.3f, art * 0.3f) }, Colors.DIM)
-        }
-
-        val x0 = artRect.right + p
-        val colW = r.right - p - x0
-        val icon = art * 0.15f
-        if (np.appIcon != null) {
-            val ir = RectF(x0, artRect.top, x0 + icon, artRect.top + icon)
-            c.save()
-            clip.reset()
-            clip.addRoundRect(ir, icon * 0.24f, icon * 0.24f, Path.Direction.CW)
-            c.clipPath(clip)
-            c.drawBitmap(np.appIcon, null, ir, bmpPaint)
-            c.restore()
-        } else {
-            fill.color = Colors.BOX
-            c.drawRoundRect(RectF(x0, artRect.top, x0 + icon, artRect.top + icon), icon * 0.24f, icon * 0.24f, fill)
-            glyph(c, noteGlyph, RectF(x0, artRect.top, x0 + icon, artRect.top + icon).apply { inset(icon * 0.2f, icon * 0.2f) }, Colors.DIM)
-        }
-        // The app's name beside its icon, when it fits whole; a clipped "YOUTUBE MU…" is worse than the icon alone.
-        label(art * 0.085f, soft)
-        val appName = np.appName.uppercase()
-        if (text.measureText(appName) <= colW - icon * 1.3f) c.drawText(appName, x0 + icon * 1.3f, artRect.top + icon * 0.7f, text)
-
-        // The time, big, so it can be read across the car; the length of the song under it.
-        if (np.durationMs > 0) {
-            number(min(art * 0.36f, colW / 3.1f), Colors.FG)
-            c.drawText(clock(np.positionNow()), x0, artRect.top + art * 0.66f, text)
-            label(art * 0.1f, soft)
-            c.drawText("of ${clock(np.durationMs)}", x0, artRect.top + art * 0.8f, text)
-        }
-        // Playing or paused, since the buttons aren't on the picture.
-        val stateY = artRect.bottom - art * 0.02f
-        val sg = art * 0.1f
-        fill.color = accent
-        if (np.playing) {
-            c.drawRoundRect(RectF(x0, stateY - sg, x0 + sg * 0.34f, stateY), sg * 0.08f, sg * 0.08f, fill)
-            c.drawRoundRect(RectF(x0 + sg * 0.62f, stateY - sg, x0 + sg * 0.96f, stateY), sg * 0.08f, sg * 0.08f, fill)
-        } else {
-            glyphPath.reset()
-            glyphPath.moveTo(x0, stateY - sg)
-            glyphPath.lineTo(x0 + sg * 0.95f, stateY - sg / 2)
-            glyphPath.lineTo(x0, stateY)
-            glyphPath.close()
-            c.drawPath(glyphPath, fill)
-        }
-        label(art * 0.095f, accent)
-        c.drawText(if (np.playing) "PLAYING" else "PAUSED", x0 + sg * 1.35f, stateY - sg * 0.1f, text)
-
-        // Below: the song and artist across the whole card, then the waveform. Long names scroll.
-        val tx = r.left + p
-        val titleY = artRect.bottom + h * 0.1f
-        number(min(w * 0.075f, h * 0.068f), Colors.FG)
-        marquee(c, np.title, tx, titleY, inner, clockMs)
-        label(min(w * 0.052f, h * 0.042f), soft)
-        marquee(c, if (np.album.isNotEmpty() && np.artist.isNotEmpty()) "${np.artist} · ${np.album}" else np.artist.ifEmpty { np.album }, tx, titleY + h * 0.07f, inner, clockMs)
-        val maxHalf = h * 0.06f
-        waves(c, np, tx, inner, titleY + h * 0.07f + h * 0.05f + maxHalf * 1.4f, maxHalf, h, accent, clockMs, showTimes = false)
-        c.restore()
-    }
-
-    /** A soft glow in the cover's colour, spilling from the player's edge onto whatever is beside it (the map). */
-    fun drawPanelGlow(c: Canvas, r: RectF, reach: Float) {
-        val np = MediaWatcher.now ?: return
-        val art = np.art ?: return
-        val accent = lookOf(art, r.width() / r.height())?.palette?.get(0) ?: np.accent
-        fill.shader = RadialGradient(
-            r.left, r.centerY(), reach,
-            intArrayOf((accent and 0x00FFFFFF) or (0x5A shl 24), (accent and 0x00FFFFFF) or (0x1E shl 24), 0x00000000),
-            floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP,
-        )
-        c.drawRect(r.left - reach, r.top - reach * 0.2f, r.left, r.bottom + reach * 0.2f, fill)
-        fill.shader = null
-    }
-
     // When each long line was first drawn, so its scrolling starts from the beginning for a new song.
     private val marqueeSeen = HashMap<String, Long>()
 
     /**
-     * Draws [s] on one line. If it's too long for [width] it slowly slides sideways to show all of it,
+     * Draws [s] on one line, centred. If it's too long for [width] it slowly slides sideways to show all of it,
      * waits at the end, then starts again, so the whole name can be read.
      */
     private fun marquee(c: Canvas, s: String, x: Float, y: Float, width: Float, clockMs: Long) {
         val tw = text.measureText(s)
         if (tw <= width) {
-            c.drawText(s, x, y, text)
+            c.drawText(s, x + (width - tw) / 2, y, text)
             return
         }
         if (marqueeSeen.size > 24) marqueeSeen.clear()
@@ -538,18 +397,18 @@ class MusicPainter(context: Context) {
 
     private fun fit(s: String, width: Float): String = TextUtils.ellipsize(s, TextPaint(text), width, TextUtils.TruncateAt.END).toString()
 
-    private fun hint(c: Canvas, s: String, x: Float, y: Float, width: Float, centred: Boolean = false) {
+    private fun hint(c: Canvas, s: String, x: Float, y: Float, width: Float) {
         var line = ""
         var yy = y
         for (word in s.split(' ')) {
             val t = if (line.isEmpty()) word else "$line $word"
             if (text.measureText(t) > width && line.isNotEmpty()) {
-                c.drawText(line, if (centred) x + width / 2 else x, yy, text)
+                c.drawText(line, x + width / 2, yy, text)
                 yy += text.textSize * 1.4f
                 line = word
             } else line = t
         }
-        if (line.isNotEmpty()) c.drawText(line, if (centred) x + width / 2 else x, yy, text)
+        if (line.isNotEmpty()) c.drawText(line, x + width / 2, yy, text)
     }
 
     private fun clock(ms: Long): String {

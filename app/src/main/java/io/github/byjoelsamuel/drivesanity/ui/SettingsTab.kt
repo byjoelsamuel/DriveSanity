@@ -767,7 +767,7 @@ internal fun layoutNote(l: Prefs.Layout) = when (l) {
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash. Its side panel shows g-force or a dot-matrix road."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
     Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. For parked set-up and a closed road; the countdown switch is on Home under 0–60 timer."
-    Prefs.Layout.MUSIC -> "The cover's colours as a soft backdrop, the song, and a waveform of how far through you are."
+    Prefs.Layout.MUSIC -> "The cover on its own blurred colours, with the song, big play and skip buttons and how far through it is. The lyrics button swaps in the words."
     Prefs.Layout.CLOCK -> "The oil, intake and outside temperatures across the top; under them the time, and the weather where you are on a flip board that turns between now, the hours ahead and today. The background takes its colour from the weather. The weather needs an internet connection."
 }
 
@@ -861,7 +861,7 @@ private fun MusicPage(tick: Long) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "In the car, previous, play/pause and next are Android Auto's own buttons. They appear at the corner of the screen when you turn the knob or touch the screen.",
+                "In the car, tap the buttons on the picture if your screen takes touches. A knob can't reach those, so turn it to bring up Android Auto's own copies at the corner of the screen.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Ui.dim,
             )
