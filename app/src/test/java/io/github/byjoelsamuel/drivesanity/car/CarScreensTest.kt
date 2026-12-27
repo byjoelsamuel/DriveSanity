@@ -264,6 +264,22 @@ class CarScreensTest {
     }
 
     @Test
+    fun aTouchOnTheMusicPictureTurnsLyricsOnAndOffAndIsIgnoredElsewhere() {
+        MediaWatcher.now = song(playing = true)
+        Prefs.setLyrics(ctx, false)
+        Prefs.setLayout(ctx, Prefs.Layout.MUSIC)
+        val dash = DashScreen(car)
+        dash.onSurfaceAvailable(androidx.car.app.SurfaceContainer(android.view.Surface(android.graphics.SurfaceTexture(0)), 1600, 640, 160))
+        dash.onClick(300f, 320f) // the cover
+        assertEquals(false, Prefs.lyrics(ctx))
+        val x = (1300..1590 step 10).map { it.toFloat() }.first { dash.onClick(it, 100f); Prefs.lyrics(ctx) }
+        Prefs.setLayout(ctx, Prefs.Layout.GAUGES)
+        dash.onClick(x, 100f)
+        assertEquals("another screen has nothing to touch", true, Prefs.lyrics(ctx))
+        Prefs.setLyrics(ctx, false)
+    }
+
+    @Test
     fun aFrameThatFailsIsRecordedAndTheCarScreenKeepsGoing() {
         ctx.getSharedPreferences("car_health", Context.MODE_PRIVATE).edit().clear().commit()
         io.github.byjoelsamuel.drivesanity.CarHealth.clearError(ctx)

@@ -184,7 +184,9 @@ class ClusterPainter(context: Context) {
     // The 0–60 and Music screens live in their own painters.
     fun drawLaunch(c: Canvas, r: RectF, s: Snapshot, units: Units) = launch.draw(c, r, s, units)
 
-    fun drawMusic(c: Canvas, r: RectF, s: Snapshot, units: Units, full: RectF = r) = music.draw(c, r, s, units, full)
+    fun drawMusic(c: Canvas, r: RectF, full: RectF = r) = music.draw(c, r, full)
+
+    fun musicHit(x: Float, y: Float): MusicTouch? = music.hit(x, y)
 
     /** A caption and a big value on one line, and a row of bar segments under them. */
     private fun barRow(c: Canvas, b: RectF, name: String, value: String, frac: Float?, n: Int, colorOf: (Float) -> Int) {

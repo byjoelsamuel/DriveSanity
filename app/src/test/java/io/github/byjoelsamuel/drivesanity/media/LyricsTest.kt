@@ -195,9 +195,9 @@ class LyricsTest {
 
         // Nothing is drawn past the right edge of the lyrics column.
         val bmp = last!!
-        for (x in (w - w * 0.11f).toInt() + 4 until w step 2) for (y in 0 until h step 3) {
+        for (x in (w - w * 0.057f).toInt() + 4 until w step 2) for (y in 0 until h step 3) {
             val p = bmp.getPixel(x, y)
-            assertTrue("text spilled into the button strip at $x,$y", Color.red(p) + Color.green(p) + Color.blue(p) < 330)
+            assertTrue("text spilled into the margin at $x,$y", Color.red(p) + Color.green(p) + Color.blue(p) < 330)
         }
         System.getenv("SHOTS_DIR")?.let { dir ->
             File(dir).mkdirs()

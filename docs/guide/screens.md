@@ -118,15 +118,15 @@ With the countdown off, that first button just clears the last run.
 
 ![The 0–60 screen, with sample data](../launch-screen.png)
 
-**Music**: only what's playing. The whole screen, right to its edges, takes the colours of the album cover as a soft blur,
-with the cover in a rounded square on top, then the music app's icon and name, the song and artist,
-and the song's length as a waveform that fills in as it plays (the bars near the playhead move while it
-plays). A song or artist name too long to fit slides sideways so you can read all of it. It reads
-whatever the phone is playing, so YouTube Music, Spotify or a podcast app all work.
+**Music**: only what's playing. The whole screen takes the colours of the album cover as a soft blur, darkened just enough
+to read white words on. The cover is on the left. On the right are the song and artist, previous, play/pause and next, and
+a thick bar with the time so far and the time left. The top right has the lyrics button and the music app's icon. A name too
+long to fit slides sideways so you can read all of it. It reads whatever the phone is playing, so YouTube Music,
+Spotify or a podcast app all work.
 
-**Lyrics.** Press the lyrics button (lines and a note), the first one on the Music screen's top row, or turn on **Settings → Extras → Music →
-Lyrics on the Music screen**. The cover moves left with the song's short title under it in small type (no
-"(feat. …)" or "Remaster"), and the words run beside it three lines at a time: the line being sung in full white
+**Lyrics.** Tap the lyrics button (lines and a note) on the picture, press the same one in Android Auto's top row, or turn on **Settings → Extras → Music →
+Lyrics on the Music screen**. The words take the place of the buttons, and the song's short title goes under the cover in small type (no
+"(feat. …)" or "Remaster"). They run three lines at a time: the line being sung in full white
 and a little bigger, the previous and next lines smaller and faded. A long line wraps onto up to three rows (after
 that it ends in "…"), and the lines around it move out of its way. When the song moves on, the lines glide up and
 the next one grows into place on spring physics (the model React Spring uses: tension 170, friction 26), so the
@@ -136,11 +136,9 @@ jumps straight to the right line. Gaps in the singing show as ♪. Pressing it a
 song's title, artist, album and length there once. Songs it has no timed lyrics for say "No timed lyrics for
 this song", and without internet it says so.
 
-**The buttons.** Previous, play/pause and next are Android Auto's own buttons, not part of the picture.
-They appear at the corner of the screen when you turn the knob or touch the screen, and go away again,
-which is how Android Auto shows an app's buttons on every car. The picture itself has no buttons on it,
-so the cover, the song and the waveform get the whole screen. (Buttons drawn in the picture, or kept on
-screen beside it, were tried: a knob can't press the first, and the second took half the screen.)
+**The buttons.** The ones on the picture work by touch, on cars that pass touches on to apps (this hasn't been tried in a
+car yet). A knob can't reach them, so Android Auto's own previous, play/pause and next still appear at the corner when
+you turn the knob or touch the screen, and go away again.
 
 ![The Music screen, with a stand-in song](../music-screen.png)
 

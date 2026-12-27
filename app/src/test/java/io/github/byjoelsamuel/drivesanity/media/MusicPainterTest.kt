@@ -9,6 +9,8 @@ import android.graphics.RectF
 import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.MusicPainter
+import io.github.byjoelsamuel.drivesanity.MusicTouch
+import io.github.byjoelsamuel.drivesanity.Prefs
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -87,9 +89,34 @@ class MusicPainterTest {
     }
 
     @Test
-    fun theMusicScreenDrawsWithNothingToPress() {
-        // The previous, play/pause and next buttons are Android Auto's own, at the corner, so the picture has none.
-        shot("music-playing-1600x640", 1600, 640, playing(cover()))
+    fun theDrawnButtonsAnswerATouchWhereTheyAre() {
+        val p = shot("music-playing-1600x640", 1600, 640, playing(cover()))
+        fun row(y: Float) = (0 until 1600 step 10).mapNotNull { p.hit(it.toFloat(), y) }.distinct()
+        assertEquals(listOf(MusicTouch.PREVIOUS, MusicTouch.PLAY_PAUSE, MusicTouch.NEXT), row(393f))
+        assertEquals(listOf(MusicTouch.LYRICS), row(100f))
+        assertNull("the cover isn't a button", p.hit(300f, 320f))
+        assertTrue("nothing to press with nothing playing", shot("music-empty", 1600, 640, null).let { e -> (0 until 1600 step 10).all { e.hit(it.toFloat(), 393f) == null } })
+    }
+
+    @Test
+    fun aBrightCoverIsDarkenedMoreSoWhiteWordsRead() {
+        fun flat(c: Int) = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888).apply { eraseColor(c) }
+        val white = CoverLook.of(flat(Color.WHITE), 2f)!!.dim
+        val navy = CoverLook.of(flat(Color.rgb(20, 40, 110)), 2f)!!.dim
+        assertTrue("white $white, navy $navy", white > 0.65f && navy < 0.25f)
+        shot("music-white-1600x640", 1600, 640, playing(flat(Color.WHITE)))
+    }
+
+    @Test
+    fun withLyricsOnTheWordsReplaceThePlayButtons() {
+        Prefs.setLyrics(ctx, true)
+        try {
+            val p = shot("music-lyrics-none", 1600, 640, playing(cover()))
+            assertNull(p.hit(1100f, 393f))
+            assertEquals(MusicTouch.LYRICS, (1300 until 1600 step 10).firstNotNullOf { p.hit(it.toFloat(), 100f) })
+        } finally {
+            Prefs.setLyrics(ctx, false)
+        }
     }
 
     @Test
@@ -100,18 +127,6 @@ class MusicPainterTest {
     }
 
     @Test
-    fun thePanelForTheMapScreenDraws() {
-        val painter = MusicPainter(ctx)
-        val bmp = Bitmap.createBitmap(640, 700, Bitmap.Config.ARGB_8888)
-        painter.renderPanel(Canvas(bmp), RectF(0f, 0f, 640f, 700f), playing(cover()), true, 1_000L)
-        System.getenv("SHOTS_DIR")?.let { dir ->
-            File(dir).mkdirs()
-            File(dir, "music-panel.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
-        MusicPainter(ctx).renderPanel(Canvas(Bitmap.createBitmap(640, 700, Bitmap.Config.ARGB_8888)), RectF(0f, 0f, 640f, 700f), null, true, 0L)
-    }
-
-    @Test
     fun aTitleTooLongToFitSlidesAlongToShowAllOfIt() {
         val long = playing(cover()).copy(title = "An Extremely Long Song Title That Could Never Fit On One Line Of The Car Screen At All")
         val painter = MusicPainter(ctx)
@@ -119,7 +134,7 @@ class MusicPainterTest {
             val bmp = Bitmap.createBitmap(1600, 640, Bitmap.Config.ARGB_8888)
             painter.render(Canvas(bmp), RectF(0f, 0f, 1600f, 640f), long, true, clock)
             val px = IntArray(800 * 70)
-            bmp.getPixels(px, 0, 800, 600, 170, 800, 70) // the title's row
+            bmp.getPixels(px, 0, 800, 760, 170, 800, 70) // the title's row
             return px
         }
         val atStart = titleStrip(0L)
@@ -133,7 +148,7 @@ class MusicPainterTest {
             val bmp = Bitmap.createBitmap(1600, 640, Bitmap.Config.ARGB_8888)
             painter.render(Canvas(bmp), RectF(0f, 0f, 1600f, 640f), short, true, clock)
             val px = IntArray(800 * 70)
-            bmp.getPixels(px, 0, 800, 600, 170, 800, 70)
+            bmp.getPixels(px, 0, 800, 760, 170, 800, 70)
             return px
         }
         assertTrue(shortStrip(0L).contentEquals(shortStrip(9_000L)))
@@ -156,25 +171,5 @@ class MusicPainterTest {
         assertTrue("old way left the edges plain", corners(safe).all { it == bg })
         // Painted over the whole surface, they're the cover's colours.
         assertTrue("every edge now has the backdrop: ${corners(full)}", corners(full).none { it == bg })
-    }
-
-    @Test
-    fun thePlayerCardFitsEveryShapeOfSpaceWithoutSpillingOut() {
-        // From a tall narrow card to a short wide one: nothing may be drawn outside the card's own rectangle.
-        val shapes = listOf(400 to 560, 600 to 560, 800 to 520, 900 to 420, 520 to 300)
-        for ((w, h) in shapes) {
-            val pad = 40
-            val bmp = Bitmap.createBitmap(w + 2 * pad, h + 2 * pad, Bitmap.Config.ARGB_8888)
-            val marker = Color.rgb(1, 2, 3)
-            bmp.eraseColor(marker)
-            val long = playing(cover()).copy(title = "A title long enough that it has to scroll rather than fit on one line", artist = "An Artist With A Long Name", album = "And A Long Album Too")
-            MusicPainter(ctx).renderPanel(Canvas(bmp), RectF(pad.toFloat(), pad.toFloat(), (pad + w).toFloat(), (pad + h).toFloat()), long, true, 3_000L)
-            val px = IntArray(bmp.width * bmp.height).also { bmp.getPixels(it, 0, bmp.width, 0, 0, bmp.width, bmp.height) }
-            fun outside(x: Int, y: Int) = x < pad - 1 || x > pad + w || y < pad - 1 || y > pad + h
-            val strays = px.indices.count { outside(it % bmp.width, it / bmp.width) && px[it] != marker }
-            assertEquals("${w}x$h: drew $strays pixels outside the card", 0, strays)
-            // And the card isn't empty: the cover, words and waveform are in it.
-            assertTrue("${w}x$h: something is drawn", px.indices.count { !outside(it % bmp.width, it / bmp.width) && px[it] != marker } > w * h / 2)
-        }
     }
 }

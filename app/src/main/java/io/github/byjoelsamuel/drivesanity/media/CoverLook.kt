@@ -14,8 +14,11 @@ import kotlin.math.min
  * it to use as the backdrop. Worked out once per cover, not every frame.
  */
 object CoverLook {
-    /** [palette] is up to three colours, the strongest first, each lifted to read on a dark screen. */
-    class Look(val palette: IntArray, val backdrop: Bitmap)
+    /**
+     * [palette] is up to three colours, the strongest first, each lifted to read on a dark screen. [dim] is how much black
+     * (0 to 1) to lay over [backdrop] so white words read on it: a little on a dark cover, a lot on a white one.
+     */
+    class Look(val palette: IntArray, val backdrop: Bitmap, val dim: Float)
 
     private const val W = 64
 
@@ -40,10 +43,19 @@ object CoverLook {
         val colours = paletteOf(px)
         repeat(3) { blur(px, W, h, 4) }
         small.setPixels(px, 0, W, 0, 0, W, h)
-        Look(colours, small)
+        Look(colours, small, dimFor(px))
     } catch (_: Exception) {
         null
     }
+
+    /** Enough to bring the brighter parts of the blurred picture down to a dark grey's brightness. */
+    internal fun dimFor(px: IntArray): Float {
+        val light = px.map { 0.299f * Color.red(it) + 0.587f * Color.green(it) + 0.114f * Color.blue(it) }.sorted()
+        val bright = light[light.size * 9 / 10].coerceAtLeast(1f)
+        return (1f - DARK_ENOUGH / bright).coerceIn(0.2f, 0.85f)
+    }
+
+    private const val DARK_ENOUGH = 72f
 
     /** Box blur over [px], rows then columns. Three passes of it come close to a gaussian. */
     internal fun blur(px: IntArray, w: Int, h: Int, radius: Int) {
