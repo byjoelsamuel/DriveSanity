@@ -53,7 +53,7 @@ interface PhoneActions {
     fun setRawRecording(on: Boolean)
     fun playRaw(file: File)
     fun forgetObd()
-    fun navigate()
+    fun speak()
     fun endRoute()
     fun askLocation()
     fun share(file: File)
@@ -77,6 +77,8 @@ fun PhoneApp(actions: PhoneActions, startTab: Int = 0) {
     val tick = Live.tick
     // Look for a newer release once, in the background, when the app opens.
     LaunchedEffect(Unit) { Updater.checkOnOpen(ctx) }
+    // A share from Google Maps or voice typing opens the map, wherever you were.
+    LaunchedEffect(MapSearch.open) { if (MapSearch.open) tab = 0 }
     LaunchedEffect(Unit) {
         while (true) {
             delay(100)
@@ -100,7 +102,10 @@ fun PhoneApp(actions: PhoneActions, startTab: Int = 0) {
                     selected = tab,
                     onSelect = {
                         // The Home tab always brings back Home itself, even if the timer was left open.
-                        if (it == 0) timerOpen = false
+                        if (it == 0) {
+                            timerOpen = false
+                            MapSearch.open = false
+                        }
                         tab = it
                     },
                 )
@@ -109,7 +114,9 @@ fun PhoneApp(actions: PhoneActions, startTab: Int = 0) {
             Box(Modifier.fillMaxSize().padding(pad)) {
                 Crossfade(targetState = tab, animationSpec = tween(180), label = "tab") { t ->
                     when (t) {
-                        0 -> if (timerOpen) {
+                        0 -> if (MapSearch.open) {
+                            MapPage(units, onBack = { MapSearch.open = false }, onSpeak = actions::speak)
+                        } else if (timerOpen) {
                             LaunchTab(s, units, onBack = { timerOpen = false })
                         } else {
                             DriveTab(s, units, tick, actions, openSetup = { tab = 2 }, recordings = recordings, openTrips = { tab = 1 }, openTimer = { timerOpen = true })

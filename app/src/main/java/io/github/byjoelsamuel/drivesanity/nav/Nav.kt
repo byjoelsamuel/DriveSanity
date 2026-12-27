@@ -1,5 +1,6 @@
 package io.github.byjoelsamuel.drivesanity.nav
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -18,6 +19,7 @@ object Nav {
     private const val ROUTE = "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
 
     private const val RETRY_MS = 30_000L
+    private const val THEN_M = 300.0
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -47,6 +49,17 @@ object Nav {
 
     val active get() = destination != null
 
+    /** When the current route was asked for, on the phone's own clock. */
+    var startedMs = 0L
+        private set
+
+    /** The turn after the next one, when it follows so soon that it helps to know now. */
+    val then: Step?
+        get() {
+            val steps = route?.steps ?: return null
+            return steps.getOrNull(next + 1)?.takeIf { steps[next].distanceM < THEN_M }
+        }
+
     /** Clock time you'll get there, e.g. "8:52 PM", from the time left on the route. */
     fun arrivalTime(): String = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
         .format(java.util.Date(System.currentTimeMillis() + (remainingS * 1000).toLong()))
@@ -61,7 +74,14 @@ object Nav {
         }
     }
 
+    /** Starts a route and remembers the place, so it can be picked again. */
+    fun go(ctx: Context, place: Place) {
+        Places.used(ctx, place)
+        start(place)
+    }
+
     fun start(place: Place) {
+        startedMs = SystemClock.elapsedRealtime()
         destination = place
         route = null
         failures = 0
@@ -84,18 +104,21 @@ object Nav {
             val r = runCatching { Osrm.parseRoute(String(Http.get(url))) }
             main.post {
                 if (destination !== dest) return@post // cancelled or changed meanwhile
-                r.onSuccess {
-                    route = it
-                    failures = 0
-                    next = minOf(1, it.steps.size - 1) // step 0 is "head off" from where we are
-                    message = null
-                    lastPos?.let { p -> follow(p) }
-                }.onFailure {
+                r.onSuccess(::take).onFailure {
                     failures++
                     message = "No route: ${it.message}"
                 }
             }
         }
+    }
+
+    /** Follows [r] from here on. */
+    internal fun take(r: Route) {
+        route = r
+        failures = 0
+        next = minOf(1, r.steps.size - 1) // step 0 is "head off" from where we are
+        message = null
+        lastPos?.let { follow(it) }
     }
 
     /** Called with every GPS fix. */

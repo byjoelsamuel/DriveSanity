@@ -18,8 +18,13 @@ import androidx.car.app.testing.TestScreenManager
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import io.github.byjoelsamuel.drivesanity.Prefs
+import io.github.byjoelsamuel.drivesanity.map.LatLon
+import io.github.byjoelsamuel.drivesanity.map.MapCamera
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
 import io.github.byjoelsamuel.drivesanity.media.NowPlaying
+import io.github.byjoelsamuel.drivesanity.nav.Nav
+import io.github.byjoelsamuel.drivesanity.nav.Place
+import io.github.byjoelsamuel.drivesanity.nav.Places
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -102,7 +107,7 @@ class CarScreensTest {
     @Test
     fun theFirstButtonFitsTheScreenAndCalibrateStaysOnThePhone() {
         assertEquals(listOf("ic_record", "ic_screens"), titles(stripOf(screen(Prefs.Layout.GAUGES))))
-        assertEquals(listOf("ic_record", "ic_screens"), titles(stripOf(screen(Prefs.Layout.MAP))))
+        assertEquals(listOf("ic_where_to", "ic_record", "ic_screens"), titles(stripOf(screen(Prefs.Layout.MAP))))
         assertEquals("ic_lyrics", titles(stripOf(screen(Prefs.Layout.MUSIC))).first())
         assertEquals("Read codes", titles(stripOf(screen(Prefs.Layout.DIAG))).first())
         assertEquals("Clear run", titles(stripOf(screen(Prefs.Layout.LAUNCH))).first())
@@ -200,12 +205,53 @@ class CarScreensTest {
         corner.forEach { it.onClickDelegate!!.sendClick(done) } // pressing them with nothing to control must not crash
     }
 
+    private fun corner(t: Template) = titles((t as NavigationTemplate).mapActionStrip!!.actions)
+
+    private fun press(t: Template, icon: String) =
+        (t as NavigationTemplate).mapActionStrip!!.actions[corner(t).indexOf(icon)].onClickDelegate!!.sendClick(done)
+
     @Test
-    fun theMapGetsMusicButtonsOnlyWhileSomethingIsPlaying() {
-        MediaWatcher.now = null
-        assertEquals(0, cornerIcons(screen(Prefs.Layout.MAP)))
+    fun theMapZoomsAndGoesBackToTheCar() {
+        MapCamera.car.follow()
+        Prefs.setLayout(ctx, Prefs.Layout.MAP)
+        val dash = DashScreen(car)
+        assertEquals(listOf("ic_zoom_in", "ic_zoom_out"), corner(dash.onGetTemplate()))
+        press(dash.onGetTemplate(), "ic_zoom_out")
+        assertEquals(-1, MapCamera.car.step)
+        press(dash.onGetTemplate(), "ic_follow")
+        assertTrue(MapCamera.car.following)
+    }
+
+    @Test
+    fun theMapSwapsItsButtonsForTheMusicsWhileSomethingIsPlaying() {
+        MapCamera.car.follow()
+        Prefs.setLayout(ctx, Prefs.Layout.MAP)
         MediaWatcher.now = song(playing = true)
-        assertEquals(3, cornerIcons(screen(Prefs.Layout.MAP)))
+        val dash = DashScreen(car)
+        assertEquals(listOf("ic_zoom_in", "ic_zoom_out", "ic_music"), corner(dash.onGetTemplate()))
+        press(dash.onGetTemplate(), "ic_music")
+        assertEquals(listOf("ic_skip_previous", "ic_pause", "ic_skip_next", "ic_where_to"), corner(dash.onGetTemplate()))
+        press(dash.onGetTemplate(), "ic_where_to")
+        assertEquals("ic_zoom_in", corner(dash.onGetTemplate()).first())
+    }
+
+    @Test
+    fun whereToListsSavedPlacesAndStartsARoute() {
+        Nav.stop()
+        Prefs.setPlaces(ctx, "")
+        assertEquals("an empty list says what to do", 0, titlesOf(WhereToScreen(car).onGetTemplate()).size)
+        val home = Place("1 Main St, Springfield", LatLon(40.0, -75.0))
+        Places.setHome(ctx, home)
+        for (i in 1..9) Places.used(ctx, Place("Place $i, Springfield", LatLon(41.0 + i, -75.0)))
+        val limit = car.getCarService(ConstraintManager::class.java).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
+        val t = WhereToScreen(car).onGetTemplate()
+        assertEquals(listOf("Home", "Place 9", "Place 8"), titlesOf(t).take(3))
+        assertTrue(titlesOf(t).size <= limit)
+        ((t as ListTemplate).singleList!!.items.first() as Row).onClickDelegate!!.sendClick(done)
+        assertEquals(home.at, Nav.destination!!.at)
+        assertEquals("End route", titlesOf(WhereToScreen(car).onGetTemplate()).first())
+        Nav.stop()
+        Prefs.setPlaces(ctx, "")
     }
 
     @Test

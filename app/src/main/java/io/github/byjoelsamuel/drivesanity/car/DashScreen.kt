@@ -35,7 +35,10 @@ import io.github.byjoelsamuel.drivesanity.R
 import io.github.byjoelsamuel.drivesanity.RetroPainter
 import io.github.byjoelsamuel.drivesanity.StartupPainter
 import io.github.byjoelsamuel.drivesanity.StartupSound
+import io.github.byjoelsamuel.drivesanity.map.MapCamera
 import io.github.byjoelsamuel.drivesanity.media.MediaWatcher
+import io.github.byjoelsamuel.drivesanity.nav.GoogleHandoff
+import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.track.Launch
 
@@ -52,6 +55,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
     private var shownRecording = false
     private var shownLayout = Prefs.Layout.GAUGES
     private var shownPlaying: Boolean? = null
+    private var shownRoute = false
     private val intro = StartupPainter(carContext)
     private var introStartMs: Long? = null
     private var introPlayed = false
@@ -77,6 +81,10 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 handler.post(tick)
+                // Coming here from Google Maps ends its route, so carry on with it.
+                GoogleHandoff.opened(carContext, DriveEngine.snapshot().position) {
+                    CarToast.makeText(carContext, it, CarToast.LENGTH_LONG).show()
+                }
             }
 
             override fun onStop(owner: LifecycleOwner) {
@@ -102,6 +110,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         val now = Prefs.layout(carContext)
         shownLayout = now
         shownPlaying = MediaWatcher.now?.playing
+        shownRoute = Nav.route != null
         val onDiag = now == Prefs.Layout.DIAG
         val onLaunch = now == Prefs.Layout.LAUNCH
         val onMusic = now == Prefs.Layout.MUSIC
@@ -113,6 +122,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
                 Prefs.setLyrics(carContext, !Prefs.lyrics(carContext))
                 invalidate()
             }
+            now == Prefs.Layout.MAP -> iconAction(R.drawable.ic_where_to) { screenManager.push(WhereToScreen(carContext)) }
             onDiag -> Action.Builder().setTitle("Read codes").setOnClickListener {
                 Obd.requestReadCodes()
                 CarToast.makeText(carContext, "Reading fault codes…", CarToast.LENGTH_SHORT).show()
@@ -158,25 +168,49 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         return Action.Builder().setIcon(icon).setOnClickListener { press() }.build()
     }
 
+    /** On the map, whether the corner buttons are the music's instead of the map's. */
+    private var musicOnMap = false
+
     /**
-     * The icon buttons over the dashboard, which a knob can press: the music controls on the Music screen, or on
-     * the map while something is playing. They are Android Auto's own and appear at the corner when the knob is
-     * turned or the screen touched.
+     * The icon buttons over the dashboard, which a knob can press. They are Android Auto's own and appear at the corner
+     * when the knob is turned or the screen touched: the music controls on the Music screen; on the map closer, further
+     * and the whole route, with a note that swaps them for the music controls while something is playing (a car shows
+     * four at most).
      */
-    private fun mapActionStrip(now: Prefs.Layout): ActionStrip? {
-        fun ActionStrip.Builder.addMusicButtons() = apply {
-            addAction(iconAction(R.drawable.ic_skip_previous) { MediaWatcher.previous(); invalidate() })
-            addAction(
-                iconAction(if (MediaWatcher.now?.playing == true) R.drawable.ic_pause else R.drawable.ic_play) {
-                    MediaWatcher.playPause(); invalidate()
-                },
-            )
-            addAction(iconAction(R.drawable.ic_skip_next) { MediaWatcher.next(); invalidate() })
-        }
-        return when (now) {
-            Prefs.Layout.MUSIC -> ActionStrip.Builder().addMusicButtons().build()
-            Prefs.Layout.MAP -> if (MediaWatcher.now != null) ActionStrip.Builder().addMusicButtons().build() else null
-            else -> null
+    private fun mapActionStrip(now: Prefs.Layout): ActionStrip? = when (now) {
+        Prefs.Layout.MUSIC -> ActionStrip.Builder().addMusicButtons().build()
+        Prefs.Layout.MAP -> ActionStrip.Builder().apply {
+            val music = MediaWatcher.now != null
+            if (music && musicOnMap) {
+                addMusicButtons()
+                addAction(iconAction(R.drawable.ic_where_to) { musicOnMap = false; invalidate() })
+            } else {
+                addMapButtons()
+                if (music) addAction(iconAction(R.drawable.ic_music) { musicOnMap = true; invalidate() })
+            }
+        }.build()
+        else -> null
+    }
+
+    private fun ActionStrip.Builder.addMusicButtons() = apply {
+        addAction(iconAction(R.drawable.ic_skip_previous) { MediaWatcher.previous(); invalidate() })
+        addAction(
+            iconAction(if (MediaWatcher.now?.playing == true) R.drawable.ic_pause else R.drawable.ic_play) {
+                MediaWatcher.playPause(); invalidate()
+            },
+        )
+        addAction(iconAction(R.drawable.ic_skip_next) { MediaWatcher.next(); invalidate() })
+    }
+
+    /** Closer, further, and the whole route; the last one goes back to following the car once the view has been moved. */
+    private fun ActionStrip.Builder.addMapButtons() = apply {
+        val camera = MapCamera.car
+        addAction(iconAction(R.drawable.ic_zoom_in) { camera.closer(); invalidate() })
+        addAction(iconAction(R.drawable.ic_zoom_out) { camera.further(); invalidate() })
+        if (!camera.following) {
+            addAction(iconAction(R.drawable.ic_follow) { camera.follow(); invalidate() })
+        } else if (Nav.route != null) {
+            addAction(iconAction(R.drawable.ic_route) { camera.toggleOverview(); invalidate() })
         }
     }
 
@@ -233,9 +267,12 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
 
     private fun drawNow() {
         // The phone changed something the buttons show.
-        if (DriveEngine.recording != shownRecording || Prefs.layout(carContext) != shownLayout ||
-            ((Prefs.layout(carContext) == Prefs.Layout.MUSIC || Prefs.layout(carContext) == Prefs.Layout.MAP) && MediaWatcher.now?.playing != shownPlaying)
-        ) invalidate()
+        val layout = Prefs.layout(carContext)
+        val onMap = layout == Prefs.Layout.MAP
+        val music = (onMap || layout == Prefs.Layout.MUSIC) && MediaWatcher.now?.playing != shownPlaying
+        val route = onMap && (Nav.route != null) != shownRoute
+        val changed = listOf(DriveEngine.recording != shownRecording, layout != shownLayout, music, route)
+        if (changed.any { it }) invalidate()
 
         // The OBD2 screen's extra readings are only asked for while it's showing.
         Obd.wantDiagnostics("car", Prefs.layout(carContext) == Prefs.Layout.DIAG)

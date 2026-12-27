@@ -19,6 +19,7 @@ import io.github.byjoelsamuel.drivesanity.demo.RawRecorder
 import io.github.byjoelsamuel.drivesanity.map.Geo
 import io.github.byjoelsamuel.drivesanity.map.LatLon
 import io.github.byjoelsamuel.drivesanity.map.Tiles
+import io.github.byjoelsamuel.drivesanity.nav.GoogleHandoff
 import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
 import io.github.byjoelsamuel.drivesanity.obd.Obd
@@ -662,6 +663,7 @@ object DriveEngine : SensorEventListener, LocationListener {
         if (loc.hasSpeed() && loc.speed > 3f) Obd.wake()
         val p = LatLon(loc.latitude, loc.longitude)
         Nav.onLocation(p)
+        GoogleHandoff.onLocation(p)
         SpeedLimit.onLocation(p, heading)
     }
 

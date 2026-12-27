@@ -55,6 +55,8 @@
         <package android:name="com.google.android.youtube" />
         <!-- So Settings can tell whether Android Auto and Shizuku are there. -->
         <package android:name="com.google.android.projection.gearhead" />
+        <!-- To hand a route to Google Maps. -->
+        <package android:name="com.google.android.apps.maps" />
         <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
@@ -79,6 +81,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share a place or directions from Google Maps, and the route starts here. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <service
@@ -86,7 +94,8 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
-        <!-- Lets the Music screen see and control what's playing, once it's switched on in Settings. -->
+        <!-- Lets the Music screen see and control what's playing, and the map carry on Google Maps' route, once it's
+             switched on in Settings. -->
         <service
             android:name=".media.MediaListener"
             android:exported="true"

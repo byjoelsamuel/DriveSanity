@@ -19,10 +19,10 @@ a set number of rows, often six, so when they don't all fit the car's list has a
 **In the car.** Android Auto's app list has one entry, **DriveSanity**, and it fills the whole display. A Screens button
 at the top opens the list of screens. It has to register as a navigation app to get the whole display, and Android Auto
 runs one navigation app at a time, so opening it ends a route in Google Maps, and starting a route there takes the
-screen back. (Versions up to 1.1 had a second entry, DriveSanity + Maps. It was removed in 1.2.0.)
+screen back. DriveSanity then carries on to the same place with a route of its own; see [Map](map.md). (Versions up to 1.1 had a second entry, DriveSanity + Maps. It was removed in 1.2.0.)
 
 **The top buttons.** Every car screen has a red dot to start recording (a red square while it records). Some
-screens add one more in front: a lyrics button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
+screens add one more in front: a pin for **Where to?** on Map, a lyrics button on Music, **Read codes** on OBD2 Diagnostics, and **Clear run** or **Start 3-2-1** on 0–60. They are icons
 where an icon is clear, because Android Auto draws an app's top buttons itself and an icon gets a small round
 button instead of a wide pill. Calibrate is on the phone only (Settings → Extras → Calibration) and optional: it sets up the
 phone's own motion sensor, which is only used when neither the car's speed nor GPS is coming in.
@@ -146,8 +146,8 @@ screen beside it, were tried: a knob can't press the first, and the second took 
 
 To read what's playing, Android needs you to allow DriveSanity under **notification access**
 (Settings → Extras → Music → Allow notification access). That's how any app is allowed to see another app's
-playback. The app only looks at what's playing: it doesn't read, keep or send your notifications, and
-nothing leaves the phone.
+playback. For music the app only looks at what's playing. The one notification it reads is Google Maps' directions,
+to carry on its route (see [Map](map.md)); that's switched off in Settings → Extras → Google Maps.
 
 **Retro**: everything in Saab green, after early-2000s dashboards.
 
