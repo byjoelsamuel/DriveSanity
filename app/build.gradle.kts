@@ -80,13 +80,13 @@ kotlin {
 
 dependencies {
     implementation("androidx.car.app:app:1.7.0")
-    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     // Starts Android's installer as the shell user, so the app can install itself with the Google Play mark.
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
 
     // The phone screens (Android Auto draws its own, in car/).
-    implementation(platform("androidx.compose:compose-bom:2026.05.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
