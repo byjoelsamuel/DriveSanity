@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -110,7 +111,7 @@ fun DriveTab(
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Ui.bg.copy(alpha = 0.94f))))
                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 28.dp),
             ) {
-                RecordButton(Modifier, tick, actions)
+                RecordButton(Modifier.align(Alignment.Center), tick, actions)
             }
         },
     ) {
@@ -123,8 +124,10 @@ fun DriveTab(
         val shizuku = remember { PlayInstaller.state(ctx) }
         val enable = { PlayInstaller.start(ctx) { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() } }
         val installSteps = { PhoneCheck.fix(ctx, PhoneCheck.Fix.INSTALL_HELP) }
+        var choosingCar by remember { mutableStateOf(false) }
+        if (choosingCar) CarPicker(actions) { choosingCar = false }
         var guideHidden by remember { mutableStateOf(Prefs.guideHidden(ctx)) }
-        val steps = setupSteps(playMark, shizuku, actions, enable, installSteps, adapterPaired = s.obdLive || Prefs.obdDevice(ctx) != null)
+        val steps = setupSteps(playMark, shizuku, actions, enable, installSteps, adapterPaired = s.obdLive || Prefs.obdDevice(ctx) != null, carChosen = Prefs.carChosen(ctx)) { choosingCar = true }
         // Until it's all done or put away, the steps are in one card, and the separate prompts below stay quiet.
         val guide = !guideHidden && steps.any { !it.done }
         if (guide) {
@@ -235,6 +238,25 @@ private fun CarScreenCard(actions: PhoneActions) {
     }
 }
 
+/** The cars the app knows, and the two for any other. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CarPicker(actions: PhoneActions, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    ModalBottomSheet(onDismissRequest = onDone, containerColor = Ui.card) {
+        Text("What do you drive?", style = Type.headline, color = Ui.label, modifier = Modifier.padding(start = Space.l, bottom = Space.s))
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl)) {
+            CarProfiles.all.forEachIndexed { i, p ->
+                if (i > 0) RowDivider(indent = Space.l)
+                ChoiceRow(p.name, p.subtitle, selected = Prefs.carChosen(ctx) && p.id == Prefs.carId(ctx)) {
+                    actions.setCar(p.id)
+                    onDone()
+                }
+            }
+        }
+    }
+}
+
 /** The car lights' colour, changed on the spot: the preview behind the sheet and the car both follow. */
 @Composable
 internal fun LightPicker() {
@@ -301,22 +323,12 @@ private fun TripGlance(units: Units, openTrips: () -> Unit) {
     }
 }
 
-/** The latest recording, summarised; tap to open the Trips tab. */
+/** The latest recording; tap to open the Trips tab. */
 @Composable
 private fun LastDriveCard(recordings: List<File>, units: Units, openTrips: () -> Unit) {
     val f = recordings.firstOrNull() ?: return
-    val session by produceState<Session?>(null, f) { value = withContext(Dispatchers.IO) { Session.read(f) } }
-    Spacer(Modifier.height(12.dp))
-    InfoCard(onClick = openTrips, title = "Last drive") {
-        Text(prettyName(f), style = MaterialTheme.typography.titleSmall, color = Ui.fg)
-        val ses = session
-        Text(
-            if (ses == null || ses.points.isEmpty()) "Reading…" else
-                "${oneDecimal(units.distance(ses.distanceM))} ${units.distanceLabel} · ${hms(ses.durationS)} · top ${units.speed(ses.topKmh / 3.6f).roundToInt()} ${units.label}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Ui.dim,
-        )
-    }
+    SectionTitle("Last drive")
+    DriveCard(f, units, tag = "last drive", onOpen = openTrips)
 }
 
 /**
@@ -325,11 +337,14 @@ private fun LastDriveCard(recordings: List<File>, units: Units, openTrips: () ->
  */
 @Composable
 private fun StatusRow(s: Snapshot, actions: PhoneActions, openSetup: () -> Unit) {
+    val ctx = LocalContext.current
+    val located = remember(SystemClock.elapsedRealtime() / 2000) { DriveEngine.locationOn(ctx) } // the phone's own switch, looked at every two seconds
     data class Part(val name: String, val value: String, val color: Color, val onClick: (() -> Unit)?)
     val gps = when {
         // The demo stands in for the GPS, so don't tell someone trying it that location is off.
         s.demo -> Part("GPS", "Demo drive", Ui.accent, null)
         !s.gpsOn -> Part("GPS", "Off", Ui.red, actions::askLocation)
+        !located -> Part("GPS", "Switched off", Ui.red, actions::askLocation)
         s.accuracyM == null -> Part("GPS", "Finding…", Ui.sand, null)
         else -> Part("GPS", "±${s.accuracyM.roundToInt()} m", Ui.good, null)
     }
@@ -374,6 +389,8 @@ private fun setupSteps(
     enable: () -> Unit,
     installSteps: () -> Unit,
     adapterPaired: Boolean,
+    carChosen: Boolean,
+    chooseCar: () -> Unit,
 ): List<SetupStep> {
     val ready = shizuku == PlayInstaller.State.READY || shizuku == PlayInstaller.State.NEEDS_PERMISSION
     return listOf(
@@ -385,6 +402,13 @@ private fun setupSteps(
             done = playMark != false,
             action = if (ready) "Enable for Android Auto" else "Show the Steps",
             onAction = if (ready) enable else installSteps,
+        ),
+        SetupStep(
+            "Say what you drive",
+            "It sets the gears and the red zone. If your car isn't listed, pick petrol or diesel and the app learns the gears as you drive.",
+            done = carChosen,
+            action = "Choose Your Car",
+            onAction = chooseCar,
         ),
         SetupStep(
             "Connect an OBD2 adapter (optional)",
@@ -705,7 +729,7 @@ private fun RecordButton(modifier: Modifier, tick: Long, actions: PhoneActions) 
     val rec = since != null
     Button(
         onClick = actions::toggleRecording,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.height(54.dp).widthIn(min = 220.dp),
         shape = CircleShape,
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
         colors = ButtonDefaults.buttonColors(

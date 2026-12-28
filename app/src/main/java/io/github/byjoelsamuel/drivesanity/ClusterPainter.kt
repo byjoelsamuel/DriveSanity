@@ -307,33 +307,37 @@ class ClusterPainter(context: Context) {
      * Thin tick bars instead of round dials.
      */
     fun drawMap(c: Canvas, r: RectF, s: Snapshot, units: Units, full: RectF = r) {
+        val g = CarKit.Grid(r)
+        val inner = g.inner
+        val h = inner.height()
+        val w = inner.width()
+        // Where everything goes, worked out first so the map can keep its names out from under it.
+        val cornerW = w * 0.26f
+        val cornerH = h * 0.36f
+        val bottom = inner.bottom - g.minText * 1.2f // room for the map's credit under the bottom row
+        // The next turn, on the right, below where Android Auto shows its buttons.
+        val banner = RectF(inner.right - w * 0.38f, inner.top + h * 0.15f, inner.right, inner.top + h * 0.53f).takeIf { MapPainter.hasDirections }
+        val revs = RectF(inner.left, bottom - cornerH, inner.left + cornerW, bottom)
+        val speed = RectF(inner.right - cornerW, bottom - cornerH, inner.right, bottom)
+        val info = RectF(inner.left + cornerW + g.gap, bottom - h * 0.15f, inner.right - cornerW - g.gap, bottom)
+
         background(c, full)
-        map.draw(c, full, s, units, fadeLeft = false, fadeTop = false, fadeRight = false, fadeBottom = false, limitSign = false, creditCentred = true, carAt = 0.56f, camera = MapCamera.car, fit = mapFit(r))
+        map.draw(
+            c, full, s, units, fadeLeft = false, fadeTop = false, fadeRight = false, fadeBottom = false, limitSign = false, credit = false,
+            carAt = 0.56f, camera = MapCamera.car, fit = mapFit(r), covered = listOfNotNull(banner, RectF(revs), RectF(speed), RectF(info)),
+        )
         // A shade up from the bottom, so the instruments read over a busy map.
         shade.shader = LinearGradient(
             0f, full.bottom - full.height() * 0.45f, 0f, full.bottom,
             Colors.BG and 0x00FFFFFF, (Colors.BG and 0x00FFFFFF) or (0xD8 shl 24), Shader.TileMode.CLAMP,
         )
         c.drawRect(full.left, full.bottom - full.height() * 0.45f, full.right, full.bottom, shade)
+        map.drawCredit(c, inner.centerX(), inner.bottom, full, Paint.Align.CENTER)
 
-        val g = CarKit.Grid(r)
-        val inner = g.inner
-        val h = inner.height()
-        val w = inner.width()
-        // The next turn, on the right, below where Android Auto shows its buttons.
-        if (MapPainter.hasDirections) {
-            val banner = RectF(inner.right - w * 0.38f, inner.top + h * 0.15f, inner.right, inner.top + h * 0.53f)
-            map.drawDirections(c, banner, units, 238)
-        }
-
-        val cornerW = w * 0.26f
-        val cornerH = h * 0.36f
-        val credit = g.minText * 1.2f // room for the map's credit under the bottom row
-        val bottom = inner.bottom - credit
-        revsCorner(c, CarKit.platter(c, RectF(inner.left, bottom - cornerH, inner.left + cornerW, bottom), g, fill), g, s)
-        speedCorner(c, CarKit.platter(c, RectF(inner.right - cornerW, bottom - cornerH, inner.right, bottom), g, fill), g, s, units)
-        val barH = h * 0.15f
-        infoBar(c, RectF(inner.left + cornerW + g.gap, bottom - barH, inner.right - cornerW - g.gap, bottom), g, s, units)
+        if (banner != null) map.drawDirections(c, banner, units, 238)
+        revsCorner(c, CarKit.platter(c, revs, g, fill), g, s)
+        speedCorner(c, CarKit.platter(c, speed, g, fill), g, s, units)
+        infoBar(c, info, g, s, units)
     }
 
     /** The part of the map screen with nothing drawn over it, where the whole route goes: left of the turn, above the instruments. */

@@ -1,6 +1,6 @@
 # First drive
 
-Home opens with a **Getting started** card that walks you through this: Android Auto and the adapter if you have
+Home opens with a **Getting started** card that walks you through this: Android Auto, which car you drive, and the adapter if you have
 one. Each step has its button and ticks itself off when it's done.
 
 1. Mount the phone wherever suits you. There's nothing to calibrate: braking and acceleration come from how fast

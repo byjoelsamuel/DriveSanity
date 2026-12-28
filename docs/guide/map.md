@@ -1,7 +1,7 @@
 # The map
 
-**Look:** OpenStreetMap's standard map, turned dark. It needs mobile data and is credited on the
-map. (CARTO's ready-made dark maps were tried and need an API key, so they're not used.)
+**Look:** OpenStreetMap's roads, water, parks and names, drawn by the app in its own dark colours. The names stay upright
+while the map turns with the car. It needs mobile data and is credited on the map.
 
 **On the car,** the Map screen is the map with revs, speed and the next turn (see [Screens](screens.md)). The pin button
 at the top opens **Where to?**: end the route, Home, Work and the last places you went. These appear at the corner when
@@ -43,22 +43,27 @@ Music screen uses), and is switched off in **Settings → Extras → Google Maps
 usually has the exact position in it, so this doesn't depend on the notification. The app opens the link to read it, and only ever
 opens Google's own addresses.
 
-- **Map:** OpenStreetMap, dark and turning with the car. It needs mobile data. Areas you've driven in the last two months still show without it.
-- **Speed limit:** from OpenStreetMap. Many roads don't have theirs mapped, so the sign only
+- **Map:** OpenStreetMap, from OpenFreeMap, dark and turning with the car. It needs mobile data. Areas you've driven in the last two months still show without it.
+- **Speed limit:** from OpenStreetMap, fetched a few kilometres at a time and kept for a month. Many roads don't have theirs mapped, so the sign only
   shows where one is known.
 - **Gear:** most cars don't report gear over OBD2, so it's worked out from speed and RPM. It
   shows a dash while shifting.
 
-The free services below ask apps to keep traffic light, so they suit personal use.
+OpenFreeMap has no limit on requests. The others are free, shared and small, and ask apps to keep traffic light. If one says it's busy, the app
+leaves it alone for a while and says so where you'd notice. Their addresses are in [`services.json`](../../services.json),
+which the app reads once a day, so a service can be replaced without an update.
 
 | Service | Used for |
 |---|---|
-| [OpenStreetMap tiles](https://www.openstreetmap.org) | The map |
+| [OpenFreeMap](https://openfreemap.org) | The map |
 | [Nominatim](https://nominatim.org) | Address search |
 | [OSRM, run by FOSSGIS](https://routing.openstreetmap.de) | Directions |
 | [Overpass API](https://overpass-api.de) | Speed limits |
 | [Open-Meteo](https://open-meteo.com) | The weather on the Clock screen |
 | [LRCLIB](https://lrclib.net) | Lyrics on the Music screen, when they're on |
 
-Map data © OpenStreetMap contributors. Weather data by Open-Meteo.com (CC BY 4.0).
+[Privacy](../privacy.md) says what each one is sent. Something wrong on the map? Anyone can
+[fix it on OpenStreetMap](https://www.openstreetmap.org/fixthemap).
+
+Map data © OpenStreetMap contributors, © OpenMapTiles. Weather data by Open-Meteo.com (CC BY 4.0).
 

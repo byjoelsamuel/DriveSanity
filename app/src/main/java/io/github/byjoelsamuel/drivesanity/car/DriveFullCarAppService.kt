@@ -12,6 +12,7 @@ import io.github.byjoelsamuel.drivesanity.BuildConfig
 import io.github.byjoelsamuel.drivesanity.CarHealth
 import io.github.byjoelsamuel.drivesanity.CarReport
 import io.github.byjoelsamuel.drivesanity.DriveEngine
+import io.github.byjoelsamuel.drivesanity.Prefs
 
 /**
  * Android Auto's way in: the dashboard over the whole display. It registers as a navigation app, which is the only
@@ -37,6 +38,7 @@ class DriveFullCarAppService : CarAppService() {
 
 class DriveSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
+        Prefs.firstOpen(carContext)
         CarHealth.sessionStarted(carContext)
         CarReport.startSession(
             carContext,

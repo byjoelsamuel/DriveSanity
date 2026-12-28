@@ -1,6 +1,7 @@
 package io.github.byjoelsamuel.drivesanity.media
 
 import io.github.byjoelsamuel.drivesanity.nav.Http
+import io.github.byjoelsamuel.drivesanity.nav.Services
 import java.io.IOException
 import java.net.URLEncoder
 import kotlin.math.abs
@@ -27,7 +28,6 @@ object Lyrics {
         data class Ready(val lines: List<Line>) : State
     }
 
-    private const val BASE = "https://lrclib.net/api"
     private const val RETRY_MS = 60_000L
     private val cache = object : LinkedHashMap<String, State>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, State>?) = size > 20
@@ -81,10 +81,10 @@ object Lyrics {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-    fun getUrl(np: NowPlaying) = "$BASE/get?track_name=${enc(np.title)}&artist_name=${enc(np.artist)}" +
+    fun getUrl(np: NowPlaying) = "${Services.url(Services.Kind.LYRICS)}/get?track_name=${enc(np.title)}&artist_name=${enc(np.artist)}" +
         "&album_name=${enc(np.album)}&duration=${np.durationMs / 1000}"
 
-    fun searchUrl(np: NowPlaying) = "$BASE/search?track_name=${enc(np.title)}&artist_name=${enc(np.artist)}"
+    fun searchUrl(np: NowPlaying) = "${Services.url(Services.Kind.LYRICS)}/search?track_name=${enc(np.title)}&artist_name=${enc(np.artist)}"
 
     /** From search results: timed lyrics from the entry whose length is closest to the song's. */
     fun pick(results: JSONArray, durationMs: Long): List<Line>? {

@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -32,7 +34,12 @@ class MainActivity : ComponentActivity(), PhoneActions {
 
     private val askLocationPermission = registerForActivityResult(RequestMultiplePermissions()) {
         DriveEngine.onPermissionsChanged()
-        if (!hasLocationPermission(this)) toast("Without location there's no speed, only g-force")
+        if (!hasLocationPermission(this)) {
+            // After a second "no" Android stops asking, so the button has to lead somewhere else.
+            val settled = !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
+            if (pressedLocation && settled) openLocationPermission() else toast("Without precise location there's no speed or map")
+        }
+        pressedLocation = false
     }
 
     private val pickSound = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -56,6 +63,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        Prefs.firstOpen(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // "tab": open on Home (0), Trips (1) or Settings (2).
         AppTint.refresh(this)
@@ -65,7 +73,7 @@ class MainActivity : ComponentActivity(), PhoneActions {
             StartupSound.play(this)
             takeShare(intent)
         }
-        askLocation()
+        requestLocation()
     }
 
     override fun onStart() {
@@ -167,7 +175,25 @@ class MainActivity : ComponentActivity(), PhoneActions {
 
     override fun endRoute() = Nav.stop()
 
+    /** The person pressed a button for it, rather than the app asking as it opened. */
+    private var pressedLocation = false
+
+    private fun openLocationPermission() {
+        toast("Turn on Location, with precise location, under Permissions")
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    }
+
     override fun askLocation() {
+        // Allowed already, so it's the phone's own location switch that's off.
+        if (hasLocationPermission(this) && !DriveEngine.locationOn(this)) {
+            runCatching { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+            return
+        }
+        pressedLocation = true
+        requestLocation()
+    }
+
+    private fun requestLocation() {
         val wanted = buildList {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
             add(Manifest.permission.ACCESS_COARSE_LOCATION)

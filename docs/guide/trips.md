@@ -34,7 +34,8 @@ Every recording is a spreadsheet (CSV) with a row **every five seconds**, plus a
 cornering and the highest revs since the last row, so a hard stop between two rows isn't lost.
 That's about 100 KB an hour, instead of several MB at ten rows a second.
 
-Tap a recording in **Trips** to see its distance, time, top and average speed, peaks, the path
-drawn on a plain map and coloured by speed, speed and revs against time with a scrubber you drag
-along the drive. Older recordings still open.
+Each drive in **Trips** is a card with its numbers and the shape of the road it took. Tap one for the path on the map,
+green where you were slow and red where you were fast, its distance, time, top and average speed and peaks, and speed
+and revs against time. Drag along the graph to move the dot on the map. The newest 15 are listed first, with **Show Older Drives** under
+them. A drive joins the list when its recording ends. Older recordings still open.
 

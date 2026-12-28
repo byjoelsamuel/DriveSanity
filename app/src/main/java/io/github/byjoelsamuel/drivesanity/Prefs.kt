@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.edit
+import java.util.Locale
 
 enum class Units(val perMps: Float, val label: String) {
     KMH(3.6f, "km/h"),
@@ -30,6 +31,33 @@ enum class Units(val perMps: Float, val label: String) {
 /** Small things kept between launches: the units, and the calibration (the phone usually stays in its mount). */
 object Prefs {
     private const val FILE = "drive"
+
+    /**
+     * The first time the app is opened on a phone, pick settings that suit whoever that is: the units their country
+     * drives in, and no particular car. Someone updating from an earlier version keeps what they've been using, even
+     * where they never touched the setting. Call it before anything else here.
+     */
+    fun firstOpen(ctx: Context, country: String = Locale.getDefault().country) {
+        val p = prefs(ctx)
+        if (p.contains("opened")) return
+        val fresh = p.all.isEmpty()
+        p.edit {
+            putBoolean("opened", true)
+            if (fresh) {
+                putString("primary_units", (if (country in MILES) Units.MPH else Units.KMH).name)
+                putString("car", CarProfiles.OTHER_PETROL.id)
+            } else {
+                putBoolean("car_chosen", true)
+            }
+        }
+        units = null
+    }
+
+    /** Where road signs are in miles. A phone that doesn't say where it is counts too, as the app always has. */
+    private val MILES = setOf("US", "GB", "LR", "MM", "")
+
+    /** Whether the person has said what they drive. */
+    fun carChosen(ctx: Context): Boolean = prefs(ctx).getBoolean("car_chosen", false)
 
     @Volatile private var units: Units? = null
 
@@ -163,7 +191,7 @@ object Prefs {
 
     fun carId(ctx: Context): String = prefs(ctx).getString("car", CarProfiles.DEFAULT_ID) ?: CarProfiles.DEFAULT_ID
 
-    fun setCarId(ctx: Context, id: String) = prefs(ctx).edit { putString("car", id) }
+    fun setCarId(ctx: Context, id: String) = prefs(ctx).edit { putString("car", id).putBoolean("car_chosen", true) }
 
     /** The owner's own redline for a car, or null to use the profile's. */
     fun redline(ctx: Context, carId: String): Float? = prefs(ctx).getFloat("redline_$carId", 0f).takeIf { it > 0f }

@@ -317,7 +317,7 @@ object ShareCard {
             // OpenStreetMap asks for its credit wherever its map is shown.
             p.label(20f, align = Paint.Align.RIGHT)
             p.text.letterSpacing = 0.04f
-            c.drawText("MAP © OPENSTREETMAP CONTRIBUTORS", box.right - 4f, box.bottom - 2f, p.text)
+            c.drawText("OPENFREEMAP © OPENMAPTILES © OPENSTREETMAP", box.right - 4f, box.bottom - 2f, p.text)
         }
     }
 

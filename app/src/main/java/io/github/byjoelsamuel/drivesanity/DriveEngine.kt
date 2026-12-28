@@ -21,6 +21,7 @@ import io.github.byjoelsamuel.drivesanity.map.LatLon
 import io.github.byjoelsamuel.drivesanity.map.Tiles
 import io.github.byjoelsamuel.drivesanity.nav.GoogleHandoff
 import io.github.byjoelsamuel.drivesanity.nav.Nav
+import io.github.byjoelsamuel.drivesanity.nav.Services
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
 import io.github.byjoelsamuel.drivesanity.obd.Obd
 import io.github.byjoelsamuel.drivesanity.obd.Pid
@@ -239,7 +240,9 @@ object DriveEngine : SensorEventListener, LocationListener {
             loaded = true
             calibration = Prefs.loadRest(app)?.let { Calibration.fromRest(it) }
             loadCar()
+            Services.init(app)
             Tiles.init(app)
+            SpeedLimit.init(app)
             Obd.onSpeed = { t, mps ->
                 Launch.onSpeed(t, mps)
                 summary?.speed(mps)
@@ -317,6 +320,10 @@ object DriveEngine : SensorEventListener, LocationListener {
         mainHandler.postDelayed(autoCheck, AUTO_EVERY_MS)
     }
 
+    /** Whether the phone's own location switch is on. */
+    fun locationOn(ctx: Context): Boolean =
+        runCatching { ctx.getSystemService(LocationManager::class.java).isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(true)
+
     private fun startGps() {
         if (gpsOn || !hasLocationPermission(app)) return
         try {
@@ -354,6 +361,8 @@ object DriveEngine : SensorEventListener, LocationListener {
         trail.clear()
         lastFix = null
         gpsAccelG = null
+        gear = null
+        heading = null
     }
 
     private fun ensureService() {

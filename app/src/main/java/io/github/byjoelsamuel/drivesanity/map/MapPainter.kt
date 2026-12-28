@@ -23,8 +23,8 @@ import io.github.byjoelsamuel.drivesanity.nav.Nav
 import io.github.byjoelsamuel.drivesanity.nav.Route
 import io.github.byjoelsamuel.drivesanity.nav.SpeedLimit
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -41,9 +41,8 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         strokeJoin = Paint.Join.ROUND
     }
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
-    private val tilePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val path = Path()
-    private val dst = RectF()
+    private val layer = TileLayer(labels)
     private val glide = Glide()
 
     private var cachedRoute: Route? = null
@@ -63,37 +62,45 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         fadeRight: Boolean = true,
         fadeBottom: Boolean = true,
         limitSign: Boolean = true,
-        creditCentred: Boolean = false,
+        credit: Boolean = true,
         carAt: Float = 0.66f,
         camera: MapCamera = MapCamera.phone,
+        /** What will be drawn over the map, so no name is left half hidden. */
+        covered: List<RectF> = emptyList(),
         fit: RectF = RectF(r.left + r.width() * 0.1f, r.top + r.height() * 0.14f, r.right - r.width() * 0.1f, r.bottom - r.height() * 0.1f),
     ) {
-        val layer = c.saveLayer(r, null)
+        val saved = c.saveLayer(r, null)
         val pos = s.position
         if (pos == null) {
             label(r.height() * 0.07f, Colors.DIM, Paint.Align.CENTER)
             c.drawText("Waiting for GPS…", r.centerX(), r.centerY(), text)
         } else {
-            drawWorld(c, r, s, pos, carAt, camera, fit)
+            drawWorld(c, r, s, pos, carAt, camera, fit, covered)
         }
         fadeEdges(c, r, fadeLeft, fadeTop, fadeRight, fadeBottom)
-        c.restoreToCount(layer)
+        c.restoreToCount(saved)
         if (pos != null && limitSign) drawLimit(c, r, units)
-        val inset = min(r.width(), r.height()) * 0.05f
-        // The map's credit (OpenStreetMap asks for it): bottom left, or bottom centre when something sits in the corner.
-        label(r.height() * 0.035f, Colors.DIM, if (creditCentred) Paint.Align.CENTER else Paint.Align.LEFT)
-        c.drawText(Tiles.attribution, if (creditCentred) r.centerX() else r.left + inset, r.bottom - inset * 0.6f, text)
+        if (credit) {
+            val inset = min(r.width(), r.height()) * 0.05f
+            drawCredit(c, r.left + inset, r.bottom - inset * 0.6f, r, Paint.Align.LEFT)
+        }
+    }
+
+    /** Whoever made the map is credited wherever it shows. */
+    fun drawCredit(c: Canvas, x: Float, y: Float, r: RectF, align: Paint.Align) {
+        label(min(r.height() * 0.035f, r.width() * 0.03f), Colors.DIM, align)
+        c.drawText(Tiles.attribution, x, y, text)
     }
 
     /** [carAt]: how far down the car sits, as a share of the height; the road ahead fills the rest. */
-    private fun drawWorld(c: Canvas, r: RectF, s: Snapshot, pos: LatLon, carAt: Float, camera: MapCamera, fit: RectF) {
+    private fun drawWorld(c: Canvas, r: RectF, s: Snapshot, pos: LatLon, carAt: Float, camera: MapCamera, fit: RectF, covered: List<RectF>) {
         val (at, heading) = glide.next(pos, s.headingDeg ?: 0f, SystemClock.elapsedRealtime())
         val k = (min(r.width(), r.height()) / 320f).coerceIn(1.1f, 3f)
         val route = Nav.route
         if (camera.overview && route != null) {
             // North up, with the car and all of the route inside [fit].
-            val v = overview(route.points + at, fit.width() / k, fit.height() / k)
-            drawTiles(c, r, View(v.zoom, v.x, v.y, fit.centerX(), fit.centerY(), k, 0f), route)
+            val v = overview(corners(route) + at, fit.width() / k, fit.height() / k)
+            drawTiles(c, r, MapFrame(v.zoom, v.x, v.y, fit.centerX(), fit.centerY(), k, 0f), route, covered)
             val x = fit.centerX() + ((Geo.worldX(at.lon, v.zoom) - v.x) * k).toFloat()
             val y = fit.centerY() + ((Geo.worldY(at.lat, v.zoom) - v.y) * k).toFloat()
             c.save()
@@ -105,31 +112,32 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         val zoom = camera.zoom((s.speedMps ?: 0f) * 3.6f)
         val carX = r.centerX()
         val carY = r.top + r.height() * carAt
-        drawTiles(c, r, View(zoom, Geo.worldX(at.lon, zoom), Geo.worldY(at.lat, zoom), carX, carY, k, heading), route)
+        drawTiles(c, r, MapFrame(zoom, Geo.worldX(at.lon, zoom), Geo.worldY(at.lat, zoom), carX, carY, k, heading), route, covered)
         drawCar(c, carX, carY, 11f * k)
     }
 
-    /** World point ([wx], [wy]) at ([sx], [sy]) on screen, [k] screen pixels to a world one, turned so [heading] is up. */
-    private data class View(val zoom: Int, val wx: Double, val wy: Double, val sx: Float, val sy: Float, val k: Float, val heading: Float)
+    private var corners: Pair<Route, List<LatLon>>? = null
+
+    /** Two opposite corners of the box round [route], worked out once. */
+    private fun corners(route: Route): List<LatLon> {
+        corners?.let { (r, c) -> if (r === route) return c }
+        val lats = route.points.map { it.lat }
+        val lons = route.points.map { it.lon }
+        val c = if (route.points.isEmpty()) emptyList() else listOf(LatLon(lats.min(), lons.min()), LatLon(lats.max(), lons.max()))
+        corners = route to c
+        return c
+    }
 
     /** The tiles, the route and the destination. */
-    private fun drawTiles(c: Canvas, r: RectF, view: View, route: Route?) {
+    private fun drawTiles(c: Canvas, r: RectF, view: MapFrame, route: Route?, covered: List<RectF>) {
+        layer.tiles(c, r, view)
         c.save()
         c.rotate(-view.heading, view.sx, view.sy)
-        val reach = hypot(r.width(), r.height()) / view.k
-        val t = Geo.TILE
-        for (tx in floor((view.wx - reach) / t).toInt()..floor((view.wx + reach) / t).toInt()) {
-            for (ty in floor((view.wy - reach) / t).toInt()..floor((view.wy + reach) / t).toInt()) {
-                val left = view.sx + ((tx * t - view.wx) * view.k).toFloat()
-                val top = view.sy + ((ty * t - view.wy) * view.k).toFloat()
-                dst.set(left, top, left + t * view.k, top + t * view.k)
-                if (view.heading == 0f && !RectF.intersects(dst, r)) continue // off the screen for certain when nothing is turned
-                val bmp = Tiles.get(view.zoom, tx, ty) ?: continue
-                c.drawBitmap(bmp, null, dst, tilePaint)
-            }
-        }
-        route?.let { drawRoute(c, it, view.zoom, view.wx, view.wy, view.sx, view.sy, view.k) }
+        val reach = hypot(r.width(), r.height())
+        route?.let { drawRoute(c, it, view.zoom, view.wx, view.wy, view.sx, view.sy, view.k, reach) }
         c.restore()
+        val clear = 26f * view.k
+        layer.names(c, r, view, min(r.width(), r.height()) * 0.036f, covered + RectF(view.sx - clear, view.sy - clear, view.sx + clear, view.sy + clear) + RectF(r.left, r.bottom - r.height() * 0.09f, r.right, r.bottom))
         // The pin stands upright however the map is turned.
         val end = Nav.destination?.at ?: return
         val dx = ((Geo.worldX(end.lon, view.zoom) - view.wx) * view.k).toFloat()
@@ -170,21 +178,28 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         if (bottom) edge(0f, r.bottom, 0f, r.bottom - f, RectF(r.left - 2, r.bottom - f, r.right + 2, r.bottom + 2))
     }
 
-    private fun drawRoute(c: Canvas, route: Route, zoom: Int, wx: Double, wy: Double, cx: Float, cy: Float, k: Float) {
+    private fun drawRoute(c: Canvas, route: Route, zoom: Int, wx: Double, wy: Double, cx: Float, cy: Float, k: Float, reach: Float) {
         if (route !== cachedRoute || zoom != cachedZoom) {
-            routeWorld = DoubleArray(route.points.size * 2)
-            route.points.forEachIndexed { i, p ->
-                routeWorld[i * 2] = Geo.worldX(p.lon, zoom)
-                routeWorld[i * 2 + 1] = Geo.worldY(p.lat, zoom)
-            }
+            routeWorld = thinned(route.points, zoom)
             cachedRoute = route
             cachedZoom = zoom
         }
+        // Only the stretches near the screen: a route across a country has tens of thousands of points.
         path.reset()
+        var px = 0f
+        var py = 0f
+        var drawing = false
         for (i in 0 until routeWorld.size / 2) {
             val x = cx + ((routeWorld[i * 2] - wx) * k).toFloat()
             val y = cy + ((routeWorld[i * 2 + 1] - wy) * k).toFloat()
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            if (i > 0) {
+                val near = min(px, x) < cx + reach && max(px, x) > cx - reach && min(py, y) < cy + reach && max(py, y) > cy - reach
+                if (near && !drawing) path.moveTo(px, py)
+                if (near) path.lineTo(x, y)
+                drawing = near
+            }
+            px = x
+            py = y
         }
         stroke.color = Colors.BG
         stroke.strokeWidth = 9f * k
@@ -192,6 +207,21 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         stroke.color = Colors.ACCENT
         stroke.strokeWidth = 6f * k
         c.drawPath(path, stroke)
+    }
+
+    /** The route in map pixels at [zoom], x, y, x, y…, without points closer together than anyone could see. */
+    internal fun thinned(points: List<LatLon>, zoom: Int): DoubleArray {
+        val out = DoubleArray(points.size * 2)
+        var n = 0
+        points.forEachIndexed { i, p ->
+            val x = Geo.worldX(p.lon, zoom)
+            val y = Geo.worldY(p.lat, zoom)
+            if (n == 0 || i == points.size - 1 || hypot(x - out[n - 2], y - out[n - 1]) >= 1.5) {
+                out[n++] = x
+                out[n++] = y
+            }
+        }
+        return out.copyOf(n)
     }
 
     private fun drawCar(c: Canvas, x: Float, y: Float, size: Float) {

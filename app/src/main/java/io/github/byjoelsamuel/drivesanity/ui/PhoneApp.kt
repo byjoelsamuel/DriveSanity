@@ -90,7 +90,9 @@ fun PhoneApp(actions: PhoneActions, startTab: Int = 0) {
     val s = remember(tick) { DriveEngine.snapshot() }
     val units = Prefs.units(ctx)
     val recordings = remember(tick / 10) {
-        TripLog.dir(ctx.filesDir).listFiles { f -> f.name.endsWith(".csv") }?.sortedByDescending { it.name }.orEmpty() // names are timestamps
+        // The one being recorded now joins the list when it's finished: until then its numbers would be half a drive's.
+        val running = DriveEngine.recordingFile
+        TripLog.dir(ctx.filesDir).listFiles { f -> f.name.endsWith(".csv") && f != running }?.sortedByDescending { it.name }.orEmpty() // names are timestamps
     }
 
     Box(Modifier.fillMaxSize()) {

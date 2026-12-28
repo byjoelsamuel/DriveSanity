@@ -38,8 +38,7 @@ testing is the track that works without Google judging whether DriveSanity fits 
 1. Register a Google Play developer account (USD 25, once) and complete the identity check.
 2. Create the app in Play Console with the same package name, `io.github.byjoelsamuel.drivesanity`.
 3. Fill in the store listing basics, the data safety form (location, Bluetooth, notification access) and a privacy
-   policy page. The policy could be a page in this repo saying what the app stores: everything stays on the phone, and
-   it contacts OpenStreetMap services, Open-Meteo and lrclib.net.
+   policy page. [Privacy](../privacy.md) is written for this.
 4. Add a **play** build of the app that leaves out the Shizuku installer (`install/`), the in-app updater (`update/`)
    and the `REQUEST_INSTALL_PACKAGES` permission. Play restricts that permission, and Play updates the app itself, so
    neither belongs in a Play build. The GitHub build keeps them.

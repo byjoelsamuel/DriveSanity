@@ -23,10 +23,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -37,15 +36,13 @@ import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.hms
 import io.github.byjoelsamuel.drivesanity.oneDecimal
 import java.io.File
-import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * One recording opened up: the numbers, the path on a plain map coloured by speed, speed and RPM
+ * One recording opened up: the path on the map coloured by speed, the numbers, speed and RPM
  * against time with a scrubber (drag to move along the drive, and the dot on the path moves with
  * it).
  */
@@ -70,43 +67,31 @@ fun SessionScreen(file: File, units: Units, onBack: () -> Unit, onShare: () -> U
             return@NavPage
         }
 
-        SettingsGroup("The drive") {
-            GroupBody {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
-                    Column {
-                        Text("Distance", style = Type.footnote, color = Ui.secondaryLabel)
-                        BigValue(oneDecimal(units.distance(s.distanceM)), units.distanceLabel)
-                    }
-                    Column {
-                        Text("Time", style = Type.footnote, color = Ui.secondaryLabel)
-                        BigValue(hms(s.durationS), "")
-                    }
-                }
-            }
-            for (
-            (label, value) in listOf(
-                "Top speed" to "${units.speed(s.topKmh / 3.6f).roundToInt()} ${units.label}",
-                "Average while moving" to "${units.speed(s.avgMovingKmh / 3.6f).roundToInt()} ${units.label}",
-                "Highest revs" to if (s.maxRpm > 0) "%,d".format(s.maxRpm.roundToInt()) else "–",
-                "Hardest braking" to "%.2f g".format(s.peakBrakeG),
-                "Hardest acceleration" to "%.2f g".format(s.peakAccelG),
-                "Hardest corner" to "%.2f g".format(s.peakLatG),
+        Spacer(Modifier.height(Space.m))
+        if (s.path.size > 1) {
+            DriveMap(s.path, s.topKmh, pointAt(s, at), Modifier.fillMaxWidth().height(340.dp).clip(CardShape))
+            Spacer(Modifier.height(Space.m))
+        }
+        InfoCard {
+            BigValue(oneDecimal(units.distance(s.distanceM)), units.distanceLabel, size = 46)
+            Spacer(Modifier.height(Space.m))
+            StatGrid(
+                listOf(
+                    "Time" to hms(s.durationS),
+                    "Top speed" to "${units.speed(s.topKmh / 3.6f).roundToInt()} ${units.label}",
+                    "Average moving" to "${units.speed(s.avgMovingKmh / 3.6f).roundToInt()} ${units.label}",
+                    "Highest revs" to if (s.maxRpm > 0) "%,d".format(s.maxRpm.roundToInt()) else "–",
+                    "Hardest braking" to "%.2f g".format(s.peakBrakeG),
+                    "Hardest corner" to "%.2f g".format(s.peakLatG),
+                ),
+                columns = 2,
             )
-            ) {
-                RowDivider(indent = Space.l)
-                ValueRow(label, value)
+            if (s.path.size > 1) {
+                Text("The line on the map is green where you were slow and red where you were fast.", style = Type.footnote, color = Ui.secondaryLabel, modifier = Modifier.padding(top = Space.m))
             }
         }
 
         loaded?.second?.let { sum -> SummaryGroup(sum, units) }
-
-        if (s.path.size > 1) {
-            SectionTitle("Path")
-            InfoCard {
-                PathMap(s, at)
-                Text("Coloured by speed: slow is green, fast is red.", style = MaterialTheme.typography.bodySmall, color = Ui.dim, modifier = Modifier.padding(top = 6.dp))
-            }
-        }
 
         SectionTitle("Speed and revs")
         InfoCard {
@@ -143,43 +128,6 @@ private fun Readout(label: String, value: String) {
     Column {
         Text(label, style = MaterialTheme.typography.labelSmall, color = Ui.dim)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = Ui.fg)
-    }
-}
-
-private fun speedColor(f: Float): Color = when {
-    f < 0.35f -> Ui.good
-    f < 0.65f -> Ui.sand
-    f < 0.85f -> Ui.clay
-    else -> Ui.red
-}
-
-/** The recorded path, fitted into the box with the right proportions, coloured by speed; the dot is where the scrubber is. */
-@Composable
-private fun PathMap(s: Session, at: Float) {
-    val path = s.path
-    val top = max(1f, s.topKmh)
-    Canvas(Modifier.fillMaxWidth().height(220.dp)) {
-        val lat0 = path.map { it.lat!! }.average()
-        val mLon = cos(Math.toRadians(lat0))
-        val xs = path.map { it.lon!! * mLon }
-        val ys = path.map { it.lat!! }
-        val minX = xs.min(); val maxX = xs.max(); val minY = ys.min(); val maxY = ys.max()
-        val spanX = max(maxX - minX, 1e-6)
-        val spanY = max(maxY - minY, 1e-6)
-        val pad = 14.dp.toPx()
-        val k = min((size.width - 2 * pad) / spanX, (size.height - 2 * pad) / spanY).toFloat()
-        val offX = (size.width - (spanX * k).toFloat()) / 2
-        val offY = (size.height - (spanY * k).toFloat()) / 2
-        fun pt(i: Int) = Offset(offX + ((xs[i] - minX) * k).toFloat(), size.height - offY - ((ys[i] - minY) * k).toFloat())
-        for (i in 1 until path.size) {
-            if (path[i].t - path[i - 1].t > 30.0) continue
-            drawLine(speedColor(((path[i].kmh ?: 0f) / top)), pt(i - 1), pt(i), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
-        }
-        drawCircle(Ui.good, 5.dp.toPx(), pt(0))
-        drawCircle(Ui.red, 5.dp.toPx(), pt(path.size - 1))
-        val here = pointAt(s, at)
-        val idx = path.indexOfFirst { it.t >= here.t }.takeIf { it >= 0 } ?: (path.size - 1)
-        drawCircle(Ui.fg, 6.dp.toPx(), pt(idx))
     }
 }
 

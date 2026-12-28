@@ -94,7 +94,7 @@ than a word, so the hour columns stay apart however narrow the screen is. Until 
 the card doesn't flip and says it's loading.
 
 The weather is from [Open-Meteo](https://open-meteo.com), which needs no account: the app
-sends your position rounded to two decimal places (about 1 km) at most every 15 minutes while the Clock
+sends your position rounded to two decimal places (about 1 km) at most every half hour while the Clock
 screen is showing, and shows "Needs an internet connection" when it can't reach it.
 
 ![The Gauges screen, with sample data](../car-screen.png)
