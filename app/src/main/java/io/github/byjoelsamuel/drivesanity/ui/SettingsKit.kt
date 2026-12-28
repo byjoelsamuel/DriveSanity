@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -422,7 +424,7 @@ fun ConfirmDialog(
         containerColor = Ui.card,
         shape = RoundedCornerShape(24.dp),
         title = { Text(title, style = MaterialTheme.typography.titleLarge, color = Ui.fg) },
-        text = content,
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { content() } }, // a long list still fits a small phone
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = onConfirm) {
                 Text(confirmLabel, color = if (destructive) Ui.red else Ui.accent, fontWeight = FontWeight.SemiBold)
