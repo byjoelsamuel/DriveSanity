@@ -111,7 +111,7 @@ object MapSearch {
             busy = false
             results = found?.ifEmpty { null }
             note = when {
-                r.isFailure -> "Search didn't work: ${r.exceptionOrNull()?.message ?: "no connection"}"
+                r.isFailure -> "Search didn't work: ${Http.words(r.exceptionOrNull())}. Try again in a moment."
                 found.isNullOrEmpty() -> "Nothing found for \"$query\". Try the street and town."
                 else -> null
             }

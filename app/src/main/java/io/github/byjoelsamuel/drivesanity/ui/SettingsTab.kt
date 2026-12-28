@@ -239,6 +239,39 @@ private fun PageFrame(title: String, backLabel: String, onBack: () -> Unit, bott
     }
 }
 
+@Composable
+private fun MazdaGroups(actions: PhoneActions) {
+    val ctx = LocalContext.current
+    SettingsGroup(
+        "Mazda-specific readings",
+        footer = "Not confirmed on your car. Only the ones it answers with a believable number are used.",
+    ) {
+        GroupBody {
+            val found = Obd.mazdaFound
+            val text = when {
+                !Prefs.advancedReads(ctx) -> "Off. With \"Manufacturer-specific reads\" on, the app asks for transmission fluid and engine oil temperature once each time it connects, and keeps reading the ones that answer."
+                found.isEmpty() -> "Tried once the adapter connects."
+                else -> MazdaReads.describe(found).joinToString("\n")
+            }
+            Text(text, style = MaterialTheme.typography.bodySmall, color = Ui.dim)
+        }
+    }
+    SettingsGroup(
+        "Fuel and tires",
+        footer = if (!Prefs.advancedReads(ctx)) "Turn on \"Manufacturer-specific reads\" under Battery and read-only first." else null,
+    ) {
+        GroupBody {
+            Text(
+                "Fuel level and tire pressure aren't in the standard data your Mazda shares. This asks the instrument cluster for the few readings other Mazdas have answered with. It only reads, and changes nothing. Do it parked with the engine running; the replies appear in Diagnostics above.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Ui.dim,
+            )
+            Spacer(Modifier.height(10.dp))
+            PrimaryButton("Ask the Car for Fuel and Tires", actions::probeCar, enabled = Obd.status.link == Obd.Link.LIVE && Prefs.advancedReads(ctx))
+        }
+    }
+}
+
 // --- The list ---------------------------------------------------------------------------------
 
 @Composable
@@ -549,34 +582,8 @@ private fun AdapterPage(obdName: String?, tick: Long, actions: PhoneActions) {
             Text(Obd.report(), style = MaterialTheme.typography.bodySmall, color = Ui.dim)
         }
     }
-    SettingsGroup(
-        "Mazda-specific readings",
-        footer = "Not confirmed on your car. Only the ones it answers with a believable number are used.",
-    ) {
-        GroupBody {
-            val found = Obd.mazdaFound
-            val text = when {
-                !Prefs.advancedReads(ctx) -> "Off. With \"Manufacturer-specific reads\" on, the app asks for transmission fluid and engine oil temperature once each time it connects, and keeps reading the ones that answer."
-                found.isEmpty() -> "Tried once the adapter connects."
-                else -> MazdaReads.describe(found).joinToString("\n")
-            }
-            Text(text, style = MaterialTheme.typography.bodySmall, color = Ui.dim)
-        }
-    }
-    SettingsGroup(
-        "Fuel and tires",
-        footer = if (!Prefs.advancedReads(ctx)) "Turn on \"Manufacturer-specific reads\" under Battery and read-only first." else null,
-    ) {
-        GroupBody {
-            Text(
-                "Fuel level and tire pressure aren't in the standard data your Mazda shares. This asks the instrument cluster for the few readings other Mazdas have answered with. It only reads, and changes nothing. Do it parked with the engine running; the replies appear in Diagnostics above.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Ui.dim,
-            )
-            Spacer(Modifier.height(10.dp))
-            PrimaryButton("Ask the Car for Fuel and Tires", actions::probeCar, enabled = Obd.status.link == Obd.Link.LIVE && Prefs.advancedReads(ctx))
-        }
-    }
+    // Only a Mazda is known to answer these, so other cars aren't offered them.
+    if (CarProfiles.byId(Prefs.carId(ctx)) == CarProfiles.MAZDA3) MazdaGroups(actions)
     if (confirmForget) {
         ConfirmDialog(
             title = "Forget this adapter?",
@@ -933,7 +940,7 @@ private fun StoragePage(actions: PhoneActions) {
     val tiles = remember(rev) { Tiles.cacheBytes(ctx) }
     val recording = DriveEngine.recordingFile
 
-    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are map tiles, directions, search results, speed limits, links you share from Google Maps, the weather on the Clock screen, lyrics when they're on, and app updates.") {
+    SettingsGroup(footer = "Everything stays on this phone. The only things fetched from the internet are the map, directions, search results, speed limits, links you share from Google Maps, the weather on the Clock screen, lyrics when they're on, app updates, and once a day the addresses of those services.") {
         StorageRow("Trips", "${trips.size} recorded · ${bytesText(trips.sumOf { it.length() })}", "Delete all", trips.isNotEmpty()) { confirm = "trips" }
         RowDivider()
         StorageRow("Raw recordings", "${raws.size} saved · ${bytesText(raws.sumOf { it.length() })}", "Delete all", raws.isNotEmpty() && !RawRecorder.on) { confirm = "raw" }
@@ -1061,6 +1068,10 @@ private fun AboutPage() {
     SettingsGroup("Help") {
         SettingsRow(SettingsIcon.LINK, "Report a problem", "Opens GitHub", Ui.clay) { open("$REPO/issues/new") }
         RowDivider()
+        SettingsRow(SettingsIcon.SHIELD, "Privacy", "What stays on the phone and what doesn't", Ui.good) { open("$REPO/blob/main/docs/privacy.md") }
+        RowDivider()
+        SettingsRow(SettingsIcon.LINK, "Fix the map", "A road missing or wrong? OpenStreetMap is edited by anyone", Ui.clay) { open("https://www.openstreetmap.org/fixthemap") }
+        RowDivider()
         SettingsRow(SettingsIcon.LINK, "What's new", "Release notes and downloads", Ui.accent) { open("$REPO/releases") }
         RowDivider()
         SettingsRow(SettingsIcon.LINK, "Source code", "github.com/byjoelsamuel/DriveSanity", Ui.dim) { open(REPO) }
@@ -1068,7 +1079,7 @@ private fun AboutPage() {
     SettingsGroup("Credits") {
         GroupBody {
             Text(
-                "Map data © OpenStreetMap contributors. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0), lyrics from LRCLIB. Font: Chakra Petch (SIL Open Font License). Midnight's footage: recorded in TORCS and changed to night-time, with a track by Andrew Sumner and a car by Eric Espié, Jean-Christophe Durieu and Bernhard Wymann (Free Art License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
+                "Map data © OpenStreetMap contributors, © OpenMapTiles, served by OpenFreeMap. Directions by OSRM (FOSSGIS), search by Nominatim, speed limits via Overpass, weather by Open-Meteo.com (CC BY 4.0), lyrics from LRCLIB. Font: Chakra Petch (SIL Open Font License). Midnight's footage: recorded in TORCS and changed to night-time, with a track by Andrew Sumner and a car by Eric Espié, Jean-Christophe Durieu and Bernhard Wymann (Free Art License). Startup sound: \"JDM Toyota ETC card reader turning on\" by qopsinonstudios, from Freesound.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Ui.dim,
             )

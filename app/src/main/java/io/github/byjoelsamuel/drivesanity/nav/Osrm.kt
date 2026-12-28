@@ -27,10 +27,13 @@ data class Place(val name: String, val at: LatLon)
 
 /** Reading replies from OSRM (routes) and Nominatim (address search). */
 object Osrm {
+    /** The server answered, and there's no way to drive there. */
+    class NoRoute : IOException("No route found")
+
     fun parseRoute(json: String): Route {
         val o = JSONObject(json)
-        if (o.optString("code") != "Ok") throw IOException(o.optString("message", o.optString("code", "No route")))
-        val r = o.getJSONArray("routes").optJSONObject(0) ?: throw IOException("No route found")
+        if (o.optString("code") != "Ok") throw NoRoute()
+        val r = o.getJSONArray("routes").optJSONObject(0) ?: throw NoRoute()
         val coords = r.getJSONObject("geometry").getJSONArray("coordinates")
         val points = (0 until coords.length()).map { lonLat(coords.getJSONArray(it)) }
         val steps = mutableListOf<Step>()

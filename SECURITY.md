@@ -1,10 +1,10 @@
 # Security
 
 DriveSanity reads your car's data over a read-only OBD2 link and your phone's location. It sends nothing to
-any account, and only fetches map tiles, routes, addresses and speed limits from OpenStreetMap-based services, the
+any account, and only fetches the map from OpenFreeMap, routes, addresses and speed limits from OpenStreetMap-based services, the
 weather for the Clock screen from Open-Meteo (with the position rounded to about 1 km), lyrics from LRCLIB while
-they're switched on (the song's title, artist, album and length), and release notes and
-updates from GitHub.
+they're switched on (the song's title, artist, album and length), and release notes,
+updates and the list of service addresses (`services.json`) from GitHub. [Privacy](docs/privacy.md) lists what each one is sent.
 
 The one exception is voice search. Pressing **Speak** in "Where to?" on the phone records you and hands that recording to whatever speech recogniser your phone uses, which on most
 phones is Google's and sends the audio to Google. The phone's own speech screen does the recording, and only while it's open; the app itself has no microphone

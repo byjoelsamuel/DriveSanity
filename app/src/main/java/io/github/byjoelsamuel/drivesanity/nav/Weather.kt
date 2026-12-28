@@ -7,7 +7,7 @@ import org.json.JSONObject
 /**
  * The weather where the car is, for the Clock screen: now, today's high and low, and the next six hours.
  * From Open-Meteo, which needs no account or key. The position sent is rounded to two decimal places (about
- * 1 km), and it's asked for at most every 15 minutes while the Clock screen is showing.
+ * 1 km), and it's asked for at most every half hour while the Clock screen is showing.
  */
 object Weather {
     data class Hour(val hour: Int, val tempC: Float, val code: Int)
@@ -25,18 +25,18 @@ object Weather {
 
     @Volatile private var triedMs = 0L
 
-    private const val EVERY_MS = 15 * 60_000L
-    private const val RETRY_MS = 2 * 60_000L
+    private const val EVERY_MS = 30 * 60_000L
+    private const val RETRY_MS = 10 * 60_000L
 
     fun url(at: LatLon): String = String.format(
         Locale.US,
-        "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f" +
+        "%s?latitude=%.2f&longitude=%.2f" +
             "&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code" +
             "&daily=temperature_2m_max,temperature_2m_min&forecast_days=2&timezone=auto",
-        at.lat, at.lon,
+        Services.url(Services.Kind.WEATHER), at.lat, at.lon,
     )
 
-    /** Asks for the weather in the background if what's held is older than 15 minutes. Cheap to call every frame. */
+    /** Asks for the weather in the background if what's held is older than half an hour. Cheap to call every frame. */
     fun want(at: LatLon?, nowMs: Long = System.currentTimeMillis()) {
         if (at == null || busy) return
         val have = current

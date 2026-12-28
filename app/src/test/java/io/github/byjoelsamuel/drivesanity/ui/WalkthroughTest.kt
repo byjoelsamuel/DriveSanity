@@ -272,7 +272,7 @@ class WalkthroughTest {
         rule.onNodeWithText("Calibrate").assertDoesNotExist()
         rule.onNodeWithText("Not calibrated").assertDoesNotExist()
         // A test build can't tell how it was installed, so the Android Auto step counts as done.
-        rule.onNodeWithText("Getting started · 1 of 2 done").assertExists()
+        rule.onNodeWithText("Getting started · 1 of 3 done").assertExists()
         rule.onNodeWithText("Allow Location").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Not connected").performSemanticsAction(SemanticsActions.OnClick) // a direct press: scrolling it into view can park it under the Record bar
         rule.onNodeWithText("Start Recording").performClick()
@@ -309,11 +309,16 @@ class WalkthroughTest {
         record(false) // the Start Recording press above began one with nothing in it
         record(true)
         drive(20) // long enough to be kept
-        record(false)
         rule.onNodeWithTag("tab:Trips").performClick()
         drive(2)
+        val before = rule.onAllNodesWithTag("recording").fetchSemanticsNodes().size
+        record(false) // it joins the list once it's finished
+        drive(2)
         rule.mainClock.advanceTimeBy(1200)
-        rule.onNodeWithText("Reset Trip").performClick()
+        org.junit.Assert.assertEquals(before + 1, rule.onAllNodesWithTag("recording").fetchSemanticsNodes().size)
+        drive(2)
+        rule.mainClock.advanceTimeBy(1200)
+        rule.onNodeWithText("Reset Trip").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithText("Cancel").performClick()
         rule.mainClock.advanceTimeBy(300)

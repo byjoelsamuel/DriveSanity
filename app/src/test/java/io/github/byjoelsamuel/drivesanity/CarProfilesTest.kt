@@ -1,7 +1,6 @@
 package io.github.byjoelsamuel.drivesanity
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -20,7 +19,7 @@ class CarProfilesTest {
     @Test
     fun `only the mazda has a known gear table and the rest learn theirs`() {
         assertEquals(6, CarProfiles.MAZDA3.gears!!.kmhPer1000Rpm.size)
-        for (p in listOf(CarProfiles.ALCAZAR_PETROL, CarProfiles.ALCAZAR_DIESEL, CarProfiles.AMAZE)) {
+        for (p in CarProfiles.all - CarProfiles.MAZDA3) {
             assertNull(p.name, p.gears)
         }
     }
@@ -49,9 +48,8 @@ class CarProfilesTest {
     }
 
     @Test
-    fun `only the diesel is excluded from the fuel economy estimate`() {
-        assertFalse(CarProfiles.ALCAZAR_DIESEL.petrol)
-        assertTrue(CarProfiles.all.filter { it !== CarProfiles.ALCAZAR_DIESEL }.all { it.petrol })
+    fun `only diesels are excluded from the fuel economy estimate`() {
+        assertEquals(listOf(CarProfiles.ALCAZAR_DIESEL, CarProfiles.OTHER_DIESEL), CarProfiles.all.filter { !it.petrol })
     }
 
     @Test

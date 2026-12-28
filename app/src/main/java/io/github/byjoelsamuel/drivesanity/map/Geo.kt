@@ -35,13 +35,18 @@ object Geo {
     fun distanceToSegmentM(p: LatLon, a: LatLon, b: LatLon): Double {
         val ky = EARTH_R * PI / 180
         val kx = ky * cos(Math.toRadians(p.lat))
-        val ax = (a.lon - p.lon) * kx
-        val ay = (a.lat - p.lat) * ky
-        val dx = (b.lon - p.lon) * kx - ax
-        val dy = (b.lat - p.lat) * ky - ay
+        val t = shareAlong(p, a, b)
+        return hypot((a.lon + (b.lon - a.lon) * t - p.lon) * kx, (a.lat + (b.lat - a.lat) * t - p.lat) * ky)
+    }
+
+    /** How far along the segment [a]–[b] the nearest point to [p] is, from 0 at [a] to 1 at [b]. */
+    fun shareAlong(p: LatLon, a: LatLon, b: LatLon): Double {
+        val squash = cos(Math.toRadians(p.lat))
+        val dx = (b.lon - a.lon) * squash
+        val dy = b.lat - a.lat
         val len2 = dx * dx + dy * dy
-        val t = if (len2 == 0.0) 0.0 else (-(ax * dx + ay * dy) / len2).coerceIn(0.0, 1.0)
-        return hypot(ax + t * dx, ay + t * dy)
+        if (len2 == 0.0) return 0.0
+        return (((p.lon - a.lon) * squash * dx + (p.lat - a.lat) * dy) / len2).coerceIn(0.0, 1.0)
     }
 
     /** Compass bearing from [a] to [b], 0–360 degrees. */

@@ -1,12 +1,14 @@
 package io.github.byjoelsamuel.drivesanity.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +38,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -55,19 +64,30 @@ import androidx.compose.ui.unit.dp
  * that shrinks into a thin bar as you scroll, and pages that open with a "‹ Back" label naming where you came from.
  */
 
-/** The bar at the bottom: an icon and a word for each tab. The chosen one is in the tint colour; there's no pill behind it. */
+/** The bar at the bottom: a rounded strip with an icon and a word for each tab, the one you're on lit up. */
 @Composable
 fun TabBar(items: List<Pair<String, TabIcon>>, selected: Int, onSelect: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Ui.bg.copy(alpha = 0.97f))) {
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(Ui.separator))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(56.dp).selectableGroup()) {
+    Box(Modifier.fillMaxWidth().background(Ui.bg).navigationBarsPadding().padding(horizontal = Space.margin).padding(top = Space.xs, bottom = Space.s)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .clip(CircleShape)
+                .background(Ui.card)
+                .border(0.5.dp, Ui.fillSelected, CircleShape)
+                .padding(Space.xs)
+                .selectableGroup(),
+        ) {
             items.forEachIndexed { i, (label, icon) ->
                 val on = i == selected
-                val color = if (on) Ui.tint else Ui.secondaryLabel
+                val color by animateColorAsState(if (on) Ui.tint else Ui.secondaryLabel, tween(180), label = "tab")
+                val pill by animateColorAsState(if (on) Ui.fill else Ui.fill.copy(alpha = 0f), tween(180), label = "pill")
                 Column(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(pill)
                         .testTag("tab:$label")
                         .selectable(
                             selected = on,
@@ -80,12 +100,20 @@ fun TabBar(items: List<Pair<String, TabIcon>>, selected: Int, onSelect: (Int) ->
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                 ) {
                     TabGlyph(icon, color)
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(label, style = Type.caption2.copy(fontWeight = FontWeight.Medium), color = color)
                 }
             }
         }
     }
+}
+
+/** The app's colour, faint, falling from the top of a tab into the dark. It scrolls away with the title. */
+private fun Modifier.glow(scroll: ScrollState) = drawBehind {
+    val h = 260.dp.toPx()
+    val top = -scroll.value.toFloat()
+    if (top <= -h) return@drawBehind
+    drawRect(Brush.verticalGradient(listOf(Ui.tint.copy(alpha = 0.17f), Color.Transparent), startY = top, endY = top + h), Offset(0f, top), Size(size.width, h))
 }
 
 /**
@@ -104,7 +132,7 @@ fun TabScreen(
 ) {
     val threshold = with(LocalDensity.current) { 48.dp.toPx() }
     val collapsed by remember { derivedStateOf { scroll.value > threshold } }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().glow(scroll)) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.margin)) {
             Spacer(Modifier.height(Space.l))
             Text(

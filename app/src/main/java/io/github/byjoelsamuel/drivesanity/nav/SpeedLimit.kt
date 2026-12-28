@@ -1,10 +1,14 @@
 package io.github.byjoelsamuel.drivesanity.nav
 
+import android.content.Context
 import android.os.SystemClock
 import io.github.byjoelsamuel.drivesanity.map.Geo
 import io.github.byjoelsamuel.drivesanity.map.LatLon
+import java.io.File
 import java.net.URLEncoder
+import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
@@ -18,33 +22,59 @@ data class Limit(val value: Int, val mph: Boolean) {
 data class Road(val limit: Limit, val points: List<LatLon>)
 
 /**
- * The speed limit of the road you're on, from OpenStreetMap's maxspeed tags via the public
- * Overpass API. It downloads every road with a limit within 1.5 km in one go, then matches the
- * car to the nearest one going the same way on every GPS fix, so the sign changes as soon as
- * you turn. A new area is fetched when you get near the edge of the old one. Many roads have
- * no limit mapped; then nothing shows.
+ * The speed limit of the road you're on, from OpenStreetMap's maxspeed tags via the public Overpass server. That server
+ * is shared by everyone, so roads are asked for one square of about 3 km at a time and kept on the phone for a month:
+ * the usual drives need nothing from it. Many roads have no maxspeed in OpenStreetMap, so it's often blank.
  */
 object SpeedLimit {
-    private const val OVERPASS = "https://overpass-api.de/api/interpreter"
-    private const val RADIUS_M = 1500
-    private const val REFETCH_FROM_M = 900.0
+    private const val LAT_STEP = 0.03
+    private const val LON_STEP = 0.04
 
+    /** Roads just outside a square count too, so one along its edge is found from either side. */
+    private const val EDGE = 0.0005
+    private const val MONTH_MS = 30L * 24 * 3600 * 1000
+    private const val HELD = 4
+
+    /** One square of the map: how many steps north and east of 0°, 0° it is. */
+    data class Square(val north: Int, val east: Int) {
+        val file get() = "$north,$east.txt"
+
+        /** South, west, north, east, as Overpass wants them. */
+        val box get() = String.format(
+            Locale.US, "%.4f,%.4f,%.4f,%.4f",
+            north * LAT_STEP - EDGE, east * LON_STEP - EDGE, (north + 1) * LAT_STEP + EDGE, (east + 1) * LON_STEP + EDGE,
+        )
+    }
+
+    /** The limit here, or null when it isn't known. */
     @Volatile var current: Limit? = null
         private set
 
-    @Volatile private var roads: List<Road> = emptyList()
-    private var areaCenter: LatLon? = null
-    private var askedMs = 0L
+    private var dir: File? = null
+
+    /** The squares in memory, newest last. Replaced whole, since the fetch runs on another thread. */
+    @Volatile private var held: List<Pair<Square, List<Road>>> = emptyList()
 
     @Volatile private var busy = false
+
+    @Volatile private var failures = 0
+
+    @Volatile private var askedMs = 0L
     private var lastMatch: LatLon? = null
 
-    fun onLocation(p: LatLon, headingDeg: Float?) {
-        val center = areaCenter
-        val now = SystemClock.elapsedRealtime()
-        if (!busy && now - askedMs > 30_000 && (center == null || Geo.distanceM(center, p) > REFETCH_FROM_M)) fetch(p)
+    fun init(ctx: Context) {
+        if (dir == null) dir = File(ctx.cacheDir, "limits")
+    }
 
-        val hit = match(roads, p, headingDeg)
+    internal fun squareAt(p: LatLon) = Square(floor(p.lat / LAT_STEP).toInt(), floor(p.lon / LON_STEP).toInt())
+
+    fun onLocation(p: LatLon, headingDeg: Float?) {
+        val here = squareAt(p)
+        val roads = held
+        val due = failures == 0 || Nav.retryDue(failures, askedMs, SystemClock.elapsedRealtime())
+        if (due && !busy && roads.none { it.first == here }) load(here)
+
+        val hit = match(roads.flatMap { it.second }, p, headingDeg)
         if (hit != null) {
             current = hit
             lastMatch = p
@@ -54,21 +84,50 @@ object SpeedLimit {
         }
     }
 
-    private fun fetch(p: LatLon) {
+    private fun load(square: Square) {
         busy = true
         askedMs = SystemClock.elapsedRealtime()
-        val q = "[out:json][timeout:20];way(around:$RADIUS_M,${p.lat},${p.lon})[highway][maxspeed];out tags geom;"
         Http.io.execute {
             try {
-                roads = parseRoads(String(Http.post(OVERPASS, "data=" + URLEncoder.encode(q, "UTF-8"))))
-                areaCenter = p
+                val roads = saved(square) ?: fetch(square)
+                held = (held.filter { it.first != square } + (square to roads)).takeLast(HELD)
+                failures = 0
             } catch (_: Exception) {
-                // Keep what we had; try again in 30 s.
+                failures++ // keep what we had, and wait longer each time before asking again
             } finally {
                 busy = false
             }
         }
     }
+
+    private fun saved(square: Square): List<Road>? {
+        val f = File(dir ?: return null, square.file)
+        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > MONTH_MS) return null
+        return runCatching { decode(f.readText()) }.getOrNull()
+    }
+
+    private fun fetch(square: Square): List<Road> {
+        val q = "[out:json][timeout:20];way[highway][maxspeed](${square.box});out tags geom;"
+        val roads = parseRoads(String(Http.post(Services.url(Services.Kind.LIMITS), "data=" + URLEncoder.encode(q, "UTF-8"))))
+        // A full disk only means asking again next time.
+        runCatching {
+            val d = dir ?: return@runCatching
+            d.mkdirs()
+            d.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > MONTH_MS }?.forEach { it.delete() }
+            File(d, square.file).writeText(encode(roads))
+        }
+        return roads
+    }
+
+    /** Roads as text, one to a line: the limit, its unit, then the points. */
+    internal fun encode(roads: List<Road>): String = roads.joinToString("\n") { r ->
+        "${r.limit.value} ${if (r.limit.mph) "mph" else "kmh"} " + r.points.joinToString(" ") { "${it.lat},${it.lon}" }
+    }
+
+    internal fun decode(text: String): List<Road> = text.lineSequence().filter { it.isNotBlank() }.map { line ->
+        val w = line.split(' ')
+        Road(Limit(w[0].toInt(), w[1] == "mph"), w.drop(2).map { p -> p.split(',').let { LatLon(it[0].toDouble(), it[1].toDouble()) } })
+    }.toList()
 
     fun parseRoads(json: String): List<Road> {
         val els = JSONObject(json).optJSONArray("elements") ?: return emptyList()

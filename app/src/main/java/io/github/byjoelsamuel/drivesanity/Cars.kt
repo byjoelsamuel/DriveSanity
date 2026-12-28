@@ -86,7 +86,30 @@ object CarProfiles {
         note = "88 hp at 6,000 rpm; about 2,950 rpm at 100 km/h in 5th (Team-BHP's measurement). Honda doesn't publish the gear ratios, so the app learns the gears as you drive through them.",
     )
 
-    val all = listOf(MAZDA3, ALCAZAR_PETROL, ALCAZAR_DIESEL, AMAZE)
+    val OTHER_PETROL = CarProfile(
+        id = "other-petrol",
+        name = "Another petrol car",
+        subtitle = "Learns the gears as you drive",
+        gears = null,
+        redline = 6200f,
+        revMax = 8000f,
+        redlineChecked = false,
+        note = "For a car that isn't listed, hybrids included. Set the redline to match your tachometer. The app learns the gears as you drive through them; with a CVT there are none to learn, so the gear stays blank or wanders.",
+    )
+
+    val OTHER_DIESEL = CarProfile(
+        id = "other-diesel",
+        name = "Another diesel car",
+        subtitle = "Learns the gears as you drive",
+        gears = null,
+        redline = 4500f,
+        revMax = 6000f,
+        redlineChecked = false,
+        note = "For a diesel that isn't listed. Set the redline to match your tachometer. The app learns the gears as you drive through them. The fuel economy estimate is for petrol engines only.",
+        petrol = false,
+    )
+
+    val all = listOf(MAZDA3, ALCAZAR_PETROL, ALCAZAR_DIESEL, AMAZE, OTHER_PETROL, OTHER_DIESEL)
     val default = MAZDA3
 
     fun byId(id: String?): CarProfile = all.firstOrNull { it.id == id } ?: default
