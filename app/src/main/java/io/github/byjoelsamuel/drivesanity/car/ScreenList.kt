@@ -23,7 +23,8 @@ object ScreenList {
     }
 
     private fun blurb(l: Prefs.Layout) = when (l) {
-        Prefs.Layout.GAUGES -> "Revs, throttle, temperatures"
+        Prefs.Layout.GAUGES -> "Plain: revs, speed, readings"
+        Prefs.Layout.CLUSTER -> "Experimental: revs around the speed"
         Prefs.Layout.MIDNIGHT -> "Night-drive footage, speed, revs"
         Prefs.Layout.EIGHTIES -> "Round dials lit magenta"
         Prefs.Layout.MAP -> "Map, speed, next turn"

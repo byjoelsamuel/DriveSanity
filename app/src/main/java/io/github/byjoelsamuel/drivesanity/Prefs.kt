@@ -78,6 +78,7 @@ object Prefs {
     /** Which dashboard the car and phone show. The switch button cycles through them. */
     enum class Layout(val title: String) {
         GAUGES("Gauges"),
+        CLUSTER("Cluster"),
         MAP("Map"),
         RETRO("Retro"),
         DIAG("OBD2"),
@@ -90,8 +91,8 @@ object Prefs {
         val next get() = byUse[(byUse.indexOf(this) + 1) % byUse.size]
 
         companion object {
-            /** The main screens: three kinds of gauges, the map and the clock, then OBD2 for parked moments. */
-            val main = listOf(GAUGES, MIDNIGHT, EIGHTIES, MAP, CLOCK, DIAG)
+            /** The main screens: four kinds of gauges, the map and the clock, then OBD2 for parked moments. */
+            val main = listOf(GAUGES, CLUSTER, MIDNIGHT, EIGHTIES, MAP, CLOCK, DIAG)
 
             /** Kept, but listed after the main ones: see docs/guide/extras.md. */
             val extras = listOf(MUSIC, RETRO, LAUNCH)
@@ -127,6 +128,26 @@ object Prefs {
     fun setLyrics(ctx: Context, on: Boolean) {
         lyrics = on
         prefs(ctx).edit().putBoolean("lyrics", on).apply()
+    }
+
+    @Volatile private var songOnScreens: Boolean? = null
+
+    /** Whether Gauges, Cluster and Map show the song that's playing. */
+    fun songOnScreens(ctx: Context): Boolean = songOnScreens ?: prefs(ctx).getBoolean("song_on_screens", true).also { songOnScreens = it }
+
+    fun setSongOnScreens(ctx: Context, on: Boolean) {
+        songOnScreens = on
+        prefs(ctx).edit { putBoolean("song_on_screens", on) }
+    }
+
+    @Volatile private var dayMap: Boolean? = null
+
+    /** Whether the map turns light when the car asks its map apps for daytime colours. */
+    fun dayMap(ctx: Context): Boolean = dayMap ?: prefs(ctx).getBoolean("day_map", true).also { dayMap = it }
+
+    fun setDayMap(ctx: Context, on: Boolean) {
+        dayMap = on
+        prefs(ctx).edit { putBoolean("day_map", on) }
     }
 
     /** Whether opening the app carries on with Google Maps' route. */

@@ -16,7 +16,8 @@ libraries. See `SECURITY.md` for reporting a problem.
 |---|---|
 | `DriveMath.kt` | Calibration, braking levels and trip stats |
 | `DriveEngine.kt` | Reads GPS and the motion sensor |
-| `DashPainter.kt`, `ClusterPainter.kt` | Draw the dashboards for the phone and the car |
+| `DashPainter.kt`, the other `…Painter.kt` files | Draw the dashboards for the phone and the car |
+| `CarKit.kt`, `DashKit.kt`, `Readings.kt` | What they share: the layout for each shape of display, the big speed, a reading with its bar, the song and the next turn, and when a reading is a warning |
 | `MainActivity.kt`, `ui/` | The phone app (Jetpack Compose) |
 | `car/` | The Android Auto screen |
 | `obd/` | The OBD2 Bluetooth connection |

@@ -52,14 +52,14 @@ class ClockPainter(context: Context) {
         }
         val g = CarKit.Grid(r)
         val inner = g.inner
-        val wide = inner.width() > inner.height() * 1.2f
+        val wide = g.pane != CarKit.Pane.TALL
         // The engine's temperatures in a slim strip across the top, then the clock and the weather side by side
         // (stacked on a tall screen).
         val stripH = inner.height() * if (wide) 0.2f else 0.1f
         temps(c, glass(c, RectF(inner.left, inner.top, inner.right, inner.top + stripH), g, padY = g.pad * 0.5f), s, units)
         val rest = RectF(inner.left, inner.top + stripH + g.gap, inner.right, inner.bottom)
         if (wide) {
-            val clockW = (rest.width() - g.gap) * 0.4f
+            val clockW = (rest.width() - g.gap) * if (g.pane == CarKit.Pane.SPLIT) 0.52f else 0.4f
             clock(c, glass(c, RectF(rest.left, rest.top, rest.left + clockW, rest.bottom), g), nowMs)
             weather(c, RectF(rest.left + clockW + g.gap, rest.top, rest.right, rest.bottom), g, units, nowMs)
         } else {

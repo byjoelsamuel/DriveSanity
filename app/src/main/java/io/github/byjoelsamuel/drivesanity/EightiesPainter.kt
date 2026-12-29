@@ -45,7 +45,7 @@ class EightiesPainter(context: Context) {
 
     fun draw(c: Canvas, r: RectF, s: Snapshot, units: Units, full: RectF = r, clockMs: Long = SystemClock.uptimeMillis()) {
         smooth.frame()
-        val g = CarKit.Grid(r)
+        val g = CarKit.Grid(r, larger = false)
         minText = g.minText
         val scales = Scales(units)
         val key = "$r $full $units ${Revs.REDLINE} ${Revs.MAX}"

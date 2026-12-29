@@ -3,6 +3,8 @@ package io.github.byjoelsamuel.drivesanity.map
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -28,6 +30,19 @@ class TileShapes(val areas: List<Drawn>, val lines: List<Drawn>, val labels: Lis
  */
 object TileArt {
     val LAND = Color.rgb(21, 24, 27)
+
+    // The same map by day. The tiles are the dark ones with [dayFilter] over them, so nothing is fetched or drawn twice.
+    val DAY_LAND = Color.rgb(224, 228, 231)
+    val DAY_ROAD_NAME = Color.rgb(74, 79, 86)
+    val DAY_ROUTE = Color.rgb(52, 104, 138)
+
+    /** Turns light to dark and back, keeping each colour's hue: grey land goes pale, water a soft blue, roads grey. */
+    fun dayFilter(): ColorMatrixColorFilter {
+        val hue = 2f
+        val (r, g, b) = Triple(0.3f, 0.59f, 0.11f)
+        fun row(own: Int) = floatArrayOf(-r * (1 + hue) + if (own == 0) hue else 0f, -g * (1 + hue) + if (own == 1) hue else 0f, -b * (1 + hue) + if (own == 2) hue else 0f, 0f, 252f)
+        return ColorMatrixColorFilter(ColorMatrix(row(0) + row(1) + row(2) + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
+    }
     private val EDGE = Color.rgb(15, 17, 19)
 
     /** What each kind of thing looks like. [width] is in map pixels at zoom 14; [from] is the furthest-out zoom it's drawn at. */

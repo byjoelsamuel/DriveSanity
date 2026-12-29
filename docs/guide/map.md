@@ -1,6 +1,6 @@
 # The map
 
-**Look:** OpenStreetMap's roads, water, parks and names, drawn by the app in its own dark colours. The names stay upright
+**Look:** OpenStreetMap's roads, water, parks and names, drawn by the app in its own dark colours, or light ones by day on the car screen. The names stay upright
 while the map turns with the car. It needs mobile data and is credited on the map.
 
 **On the car,** the Map screen is the map with revs, speed and the next turn (see [Screens](screens.md)). The pin button

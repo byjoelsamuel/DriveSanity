@@ -28,6 +28,13 @@ data class MapFrame(val zoom: Int, val wx: Double, val wy: Double, val sx: Float
 /** The map itself: the tiles, and the names of roads and places written upright on top however the map is turned. */
 class TileLayer(face: Typeface) {
     private val tilePaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    /** The light colours, for daylight. */
+    var day = false
+        set(on) {
+            if (on != field) tilePaint.colorFilter = if (on) TileArt.dayFilter() else null
+            field = on
+        }
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = face
         textAlign = Paint.Align.CENTER
@@ -91,10 +98,14 @@ class TileLayer(face: Typeface) {
             text.textSize = s
             text.style = Paint.Style.STROKE
             text.strokeWidth = s * 0.22f
-            text.color = TileArt.LAND
+            text.color = if (day) TileArt.DAY_LAND else TileArt.LAND
             c.drawText(l.text, at[0], at[1] + s * 0.35f, text)
             text.style = Paint.Style.FILL
-            text.color = if (l.road) Colors.DIM else Colors.FG
+            text.color = when {
+                day -> if (l.road) TileArt.DAY_ROAD_NAME else Colors.BG
+                l.road -> Colors.DIM
+                else -> Colors.FG
+            }
             c.drawText(l.text, at[0], at[1] + s * 0.35f, text)
             taken += box
             said += l.text

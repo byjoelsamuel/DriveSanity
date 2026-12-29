@@ -72,9 +72,11 @@ class LaunchPainter(context: Context) {
         }
         val (text0, color, size) = big
         number(size, color)
+        text.textSize = min(size, size * (right - left) / text.measureText(text0)) // whole on a narrow screen too
         c.drawText(text0, cx, r.top + h * 0.44f, text)
         if (sub.isNotEmpty()) {
             label(max(h * 0.05f, g.minText), Colors.DIM, Paint.Align.CENTER)
+            text.textSize = min(text.textSize, text.textSize * (right - left) / text.measureText(sub))
             c.drawText(sub, cx, r.top + h * 0.53f, text)
         }
 

@@ -49,6 +49,16 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
     private var cachedZoom = -1
     private var routeWorld = DoubleArray(0)
 
+    /** Light colours, for daylight. Android Auto tells its map apps when to change, and this follows it. */
+    var day = false
+        set(on) {
+            field = on
+            layer.day = on
+        }
+
+    /** What's under the map until its tiles arrive. */
+    val ground get() = if (day) TileArt.DAY_LAND else Colors.BG
+
     private val fadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
 
     /** The map, with its edges fading into whatever is behind it. The speed limit sign stays crisp on top. */
@@ -72,7 +82,7 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         val saved = c.saveLayer(r, null)
         val pos = s.position
         if (pos == null) {
-            label(r.height() * 0.07f, Colors.DIM, Paint.Align.CENTER)
+            label(min(r.height() * 0.07f, r.width() * 0.06f), if (day) TileArt.DAY_ROAD_NAME else Colors.DIM, Paint.Align.CENTER)
             c.drawText("Waiting for GPS…", r.centerX(), r.centerY(), text)
         } else {
             drawWorld(c, r, s, pos, carAt, camera, fit, covered)
@@ -88,7 +98,7 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
 
     /** Whoever made the map is credited wherever it shows. */
     fun drawCredit(c: Canvas, x: Float, y: Float, r: RectF, align: Paint.Align) {
-        label(min(r.height() * 0.035f, r.width() * 0.03f), Colors.DIM, align)
+        label(min(r.height() * 0.035f, r.width() * 0.03f), if (day) TileArt.DAY_ROAD_NAME else Colors.DIM, align)
         c.drawText(Tiles.attribution, x, y, text)
     }
 
@@ -201,10 +211,10 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
             px = x
             py = y
         }
-        stroke.color = Colors.BG
+        stroke.color = if (day) Color.WHITE else Colors.BG
         stroke.strokeWidth = 9f * k
         c.drawPath(path, stroke)
-        stroke.color = Colors.ACCENT
+        stroke.color = if (day) TileArt.DAY_ROUTE else Colors.ACCENT
         stroke.strokeWidth = 6f * k
         c.drawPath(path, stroke)
     }
@@ -231,9 +241,9 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         path.lineTo(x, y + size * 0.4f)
         path.lineTo(x - size * 0.75f, y + size * 0.8f)
         path.close()
-        fill.color = Colors.FG
+        fill.color = if (day) Colors.BG else Colors.FG
         c.drawPath(path, fill)
-        stroke.color = Colors.BG
+        stroke.color = if (day) Color.WHITE else Colors.BG
         stroke.strokeWidth = size * 0.18f
         c.drawPath(path, stroke)
     }
@@ -264,6 +274,33 @@ class MapPainter(private val labels: Typeface, private val numbers: Typeface) {
         val step = route.steps[Nav.next]
         val trip = "${distance(Nav.remainingM, units)} · ${(Nav.remainingS / 60).roundToInt()} min · ${Nav.arrivalTime()}"
         turnBox(c, b, step.arrow, distance(Nav.toNextM, units), step.text, trip, Nav.then?.arrow, if (Nav.then == null) "" else "then")
+    }
+
+    /** The next turn on a single line, for a strip or a narrow pane: the arrow, the distance and as much of the instruction as fits. */
+    fun drawTurnLine(c: Canvas, b: RectF, units: Units) {
+        val google = GoogleNav.current()
+        val step = Nav.route?.steps?.getOrNull(Nav.next)
+        val (arrow, far, what) = when {
+            google != null -> Triple(google.arrow, google.toTurn ?: "", google.instruction)
+            step != null -> Triple(step.arrow, distance(Nav.toNextM, units), step.text)
+            else -> Triple(null, "", Nav.message ?: return)
+        }
+        val h = b.height()
+        fill.color = Colors.BOX
+        c.drawRoundRect(b, h * 0.2f, h * 0.2f, fill)
+        var x = b.left + h * 0.25f
+        if (arrow != null) {
+            drawArrow(c, arrow, x + h * 0.32f, b.centerY(), h * 0.64f)
+            x += h * 0.85f
+        }
+        if (far.isNotEmpty()) {
+            value(min(h * 0.46f, b.width() * 0.08f), Colors.FG, Paint.Align.LEFT)
+            c.drawText(far, x, b.centerY() + text.textSize * 0.35f, text)
+            x += text.measureText(far) + h * 0.28f
+        }
+        label(min(h * 0.34f, b.width() * 0.055f), if (arrow == null) Colors.FG else Colors.DIM, Paint.Align.LEFT)
+        val fitted = TextUtils.ellipsize(what, text, b.right - h * 0.25f - x, TextUtils.TruncateAt.END)
+        c.drawText(fitted, 0, fitted.length, x, b.centerY() + text.textSize * 0.35f, text)
     }
 
     /** The arrow and distance on top, then the whole instruction over two lines if it needs them, then what's left. [corner]: a few small words at the top right. */
