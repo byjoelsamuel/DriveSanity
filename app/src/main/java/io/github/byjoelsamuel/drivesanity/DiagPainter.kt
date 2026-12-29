@@ -50,10 +50,16 @@ class DiagPainter(context: Context) {
         header(c, RectF(inner.left, inner.top, inner.right, inner.top + headH))
         val body = RectF(inner.left, inner.top + headH + g.gap, inner.right, inner.bottom)
         // Three platters: fault codes, live readings, the car and the adapter.
-        if (r.width() > r.height() * 1.2f) {
+        if (g.pane == CarKit.Pane.SPLIT) {
+            // No room for the car and the adapter's details beside other cards; the full screen and the phone have them.
+            val top = body.height() * 0.38f
+            faults(c, section(c, RectF(body.left, body.top, body.right, body.top + top), "FAULT CODES"))
+            liveData(c, section(c, RectF(body.left, body.top + top + g.gap, body.right, body.bottom), "LIVE DATA"), units)
+        } else if (g.pane != CarKit.Pane.TALL) {
             val w = body.width() - 2 * g.gap
-            val w1 = w * 0.38f
-            val w2 = w * 0.31f
+            val narrow = g.pane == CarKit.Pane.NORMAL
+            val w1 = w * if (narrow) 0.29f else 0.38f
+            val w2 = w * if (narrow) 0.34f else 0.31f
             val x2 = body.left + w1 + g.gap
             val x3 = x2 + w2 + g.gap
             faults(c, section(c, RectF(body.left, body.top, body.left + w1, body.bottom), "FAULT CODES"))
@@ -178,8 +184,11 @@ class DiagPainter(context: Context) {
             note(c, b, top, if (Obd.status.link == Obd.Link.LIVE) "Waiting for readings…" else "Not connected.")
             return
         }
-        val rowH = (b.bottom - top) / max(rows.size, 6)
-        rows.forEachIndexed { i, (name, value) -> kv(c, b, top + i * rowH, rowH, name, value) }
+        // As many as there's room for without one row running into the next.
+        val fit = max(1, ((b.bottom - top) / (g.minText * 1.35f)).toInt())
+        val shown = rows.take(fit)
+        val rowH = (b.bottom - top) / max(shown.size, min(fit, 6))
+        shown.forEachIndexed { i, (name, value) -> kv(c, b, top + i * rowH, rowH, name, value) }
     }
 
     // ---- car and adapter ----
@@ -193,8 +202,8 @@ class DiagPainter(context: Context) {
         row("PROTOCOL", Obd.protocol.ifEmpty { "–" })
         row("BATTERY", s.volts?.let { "%.1f V".format(it) } ?: "–")
         row("VIN", Obd.vin ?: "–")
-        row("READINGS", if (live) "${Obd.supported.size} supported" else "–")
-        row("LINK RESTARTS", Obd.reconnects.toString())
+        row("READINGS", if (live) Obd.supported.size.toString() else "–")
+        row("RESTARTS", Obd.reconnects.toString())
 
         // Tires, as on the other screens.
         val ty = top + i * rowH + rowH * 0.1f
@@ -221,9 +230,11 @@ class DiagPainter(context: Context) {
     private fun kv(c: Canvas, b: RectF, y: Float, rowH: Float, name: String, value: String) {
         label(max(rowH * 0.32f, g.minText))
         c.drawText(name, b.left, y + rowH * 0.6f, text)
+        val room = b.width() - text.measureText(name) - g.minText * 0.5f
         number(max(rowH * 0.44f, g.minText * 1.1f), if (value == "–") Colors.DIM else Colors.FG, Paint.Align.RIGHT)
-        val room = b.width() - text.measureText("$name   ") * 1.1f
-        val v = TextUtils.ellipsize(value, text, max(room, b.width() * 0.3f), TextUtils.TruncateAt.MIDDLE)
+        // A long value is written smaller before it's cut short.
+        if (text.measureText(value) > room) text.textSize = max(g.minText * 0.9f, text.textSize * room / text.measureText(value))
+        val v = TextUtils.ellipsize(value, text, room, TextUtils.TruncateAt.MIDDLE)
         c.drawText(v, 0, v.length, b.right, y + rowH * 0.62f, text)
     }
 }

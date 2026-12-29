@@ -76,6 +76,8 @@ class MusicPainter(context: Context) {
         val cover = np?.art?.let { lookOf(it, backdrop.width() / backdrop.height()) }
         backdrop(c, backdrop, cover)
 
+        val pane = CarKit.Pane.of(r)
+        if (pane == CarKit.Pane.SPLIT || pane == CarKit.Pane.TALL) return stacked(c, r, np, access, clockMs, cover)
         val margin = w * 0.057f
         val lyricsOn = np != null && Prefs.lyrics(app)
         // With lyrics on, the cover is a little smaller to leave room for the title under it.
@@ -91,20 +93,56 @@ class MusicPainter(context: Context) {
         col.bottom = r.centerY() + tall / 2
         if (np == null) return nothing(c, col, access)
 
-        val tint = Colors.mix(cover?.palette?.get(0) ?: np.accent, Color.WHITE, 0.5f)
+        val tint = tint(cover, np)
         corner(c, col, np, lyricsOn, tint)
         if (lyricsOn) {
             label(h * 0.05f, soft, Paint.Align.CENTER)
             c.drawText(fit(Lyrics.shortTitle(np.title), art), artRect.centerX(), artRect.bottom + h * 0.085f, text)
             lyrics(c, RectF(col.left, col.top + tall * 0.17f, col.right, col.top + tall * 0.8f), np, clockMs)
         } else {
-            number(tall * 0.13f, Colors.FG)
-            marquee(c, np.title, col.left, col.top + tall * 0.33f, col.width(), clockMs)
-            label(tall * 0.075f, tint)
-            marquee(c, np.artist.ifEmpty { np.album }, col.left, col.top + tall * 0.435f, col.width(), clockMs)
-            buttons(c, col, tall, np.playing)
+            song(c, col, tall, np, tint, clockMs)
         }
         bar(c, col, tall, np, tint)
+    }
+
+    private fun tint(cover: CoverLook.Look?, np: NowPlaying) = Colors.mix(cover?.palette?.get(0) ?: np.accent, Color.WHITE, 0.5f)
+
+    /** The same screen for an upright display or a pane beside other cards: the cover over everything else, or the lyrics in its place. */
+    private fun stacked(c: Canvas, r: RectF, np: NowPlaying?, access: Boolean, clockMs: Long, cover: CoverLook.Look?) {
+        val margin = min(r.width(), r.height()) * 0.06f
+        val lyricsOn = np != null && Prefs.lyrics(app)
+        val wide = r.width() - margin * 2
+        val art = if (lyricsOn) 0f else min(wide * 0.9f, (r.height() - margin * 3) * 0.42f)
+        val room = r.height() - margin * 2 - if (lyricsOn) 0f else art + margin
+        val tall = if (lyricsOn) room else min(room, wide * 0.8f)
+        val top = r.centerY() - (tall + if (lyricsOn) 0f else art + margin) / 2
+        if (!lyricsOn) cover(c, RectF(r.centerX() - art / 2, top, r.centerX() + art / 2, top + art), np?.art)
+        val col = RectF(r.left + margin, r.bottom - margin - tall, r.right - margin, r.bottom - margin)
+        if (!lyricsOn) col.offsetTo(col.left, top + art + margin)
+        if (np == null) return nothing(c, col, access)
+        val tint = tint(cover, np)
+        // The corner, the song and the buttons are sized from the column's height, so on a tall one they're held to its width.
+        val unit = min(tall, wide * 0.8f)
+        corner(c, RectF(col.left, col.top, col.right, col.top + unit), np, lyricsOn, tint)
+        if (lyricsOn) {
+            label(unit * 0.075f, soft)
+            c.drawText(fit(Lyrics.shortTitle(np.title), col.width() * 0.7f), col.left, col.top + unit * 0.075f, text)
+            val foot = RectF(col.left, col.bottom - unit, col.right, col.bottom)
+            lyrics(c, RectF(col.left, col.top + unit * 0.17f, col.right, col.bottom - unit * 0.2f), np, clockMs)
+            bar(c, foot, unit, np, tint)
+        } else {
+            song(c, col, unit, np, tint, clockMs)
+            bar(c, col, unit, np, tint)
+        }
+    }
+
+    /** The title, the artist and the buttons. */
+    private fun song(c: Canvas, col: RectF, tall: Float, np: NowPlaying, tint: Int, clockMs: Long) {
+        number(tall * 0.13f, Colors.FG)
+        marquee(c, np.title, col.left, col.top + tall * 0.33f, col.width(), clockMs)
+        label(tall * 0.075f, tint)
+        marquee(c, np.artist.ifEmpty { np.album }, col.left, col.top + tall * 0.435f, col.width(), clockMs)
+        buttons(c, col, tall, np.playing)
     }
 
     private val soft = Color.argb(215, 236, 236, 236)

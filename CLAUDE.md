@@ -14,11 +14,10 @@ car screens, for a Mazda3. Read `README.md` (a short map) and `docs/guide/` for 
   crash in the test JVM. Rerun failed jobs; if it fails the same way twice, wait a few minutes (Maven Central rate limits).
 
 ## Where things are (`app/src/main/java/io/github/byjoelsamuel/drivesanity/`)
-- `DashPainter` picks a screen by `Prefs.Layout`; each screen is a Canvas painter (`GaugesPainter`, `MidnightPainter`, `EightiesPainter`, `ClusterPainter`
-  for map/launch/music, `MusicPainter`, `DiagPainter`, `RetroPainter`, `LaunchPainter`, `ClockPainter`). The lights' colour comes from
+- `DashPainter` picks a screen by `Prefs.Layout`; each screen is a Canvas painter (`GaugesPainter`, `BracketPainter` for Cluster, `MidnightPainter`, `EightiesPainter`, `MapScreenPainter`, `MusicPainter`, `DiagPainter`, `RetroPainter`, `LaunchPainter`, `ClockPainter`). The lights' colour comes from
   `CarTheme` (seven presets and the user's own colour, `Colors.LIGHT`; the phone's accent is `AppColour`/`AppTint`); warnings use `Colors.SAND`/`RED` in every preset. Midnight draws over footage
   (`NightFootage`, `assets/midnight.frames`, recorded in TORCS; Free Art License, credit in `licenses/Midnight-footage.txt`). Painters take the safe area `r` and the
-  whole surface `full`.
+  whole surface `full`, and pick a layout by `CarKit.Pane` (wide, normal, split screen, tall). `DashKit` has the shared parts and `Readings` the warning limits.
 - `car/` is the Android Auto side (`DashScreen` draws onto the surface and builds the buttons). There is one entry, `DriveFullCarAppService`; keep its class name. `ui/` is the phone app
   (Compose); settings are staged in `SettingsDraft` and only take effect on Apply.
 - `DriveEngine` (GPS, sensors, recording), `obd/` (read-only OBD2 over Bluetooth; `CommandGuard` blocks anything that writes),

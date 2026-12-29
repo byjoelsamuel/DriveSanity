@@ -11,10 +11,10 @@ that it shows the screen the car is showing, live; tap **Screen** under it to pi
 
 The phone app follows Apple's Human Interface Guidelines, in the app's own colours: each tab opens on a large title that shrinks into a thin bar as you scroll, settings and stats sit in grouped lists with values on the right, the tab bar marks the open tab in the tint colour, and anything that is simply on or off is a switch.
 
-The car shows one of nine dashboards. Pick it in Settings → Car screens, or in the car's list of screens. Both list
-Gauges, Midnight, 80s Digital, Map, Clock and OBD2 first, then the extras: Music, Retro and 0–60. The car's list leaves
-out 0–60, which is set up on the phone: pick 0–60 on the phone and the car lists it while it's showing. A car only shows
-a set number of rows, often six, so when they don't all fit the car's list has an **Extras** button at the top for the rest.
+The car shows one of ten dashboards. Pick it in Settings → Car screens, or in the car's list of screens. Both list
+Gauges, Cluster, Midnight, 80s Digital, Map, Clock and OBD2 first, then the extras: Music, Retro and 0–60. The car's
+list leaves out 0–60, which is set up on the phone: pick 0–60 on the phone and the car lists it while it's showing. A car only shows
+a set number of rows, often six, so when they don't all fit the car's list has a **More** button at the top for the rest.
 
 **In the car.** Android Auto's app list has one entry, **DriveSanity**, and it fills the whole display. A Screens button
 at the top opens the list of screens. It has to register as a navigation app to get the whole display, and Android Auto
@@ -38,23 +38,49 @@ phone's own motion sensor, which is only used when neither the car's speed nor G
 A colour too dark to read on the near-black background is lightened a little. Warnings stay amber and red whatever you
 pick. Retro and 80s Digital keep their own colours.
 
-**Layout**: the car screens follow the same rules as Apple's guidelines for in-car screens, in the app's own
-fonts and colours. Every screen keeps one margin from the edge and one gap between parts. Readings that belong
-together sit on a platter, a rounded card a step lighter than the background. No caption is smaller than a set
-size, so it can be read at arm's length, and colour only marks state: your lights, amber and red. Gauges puts the
-temperatures and the bottom row on platters; Clock, OBD2 and the 0–60 results use them too. Music and Map
-already worked this way, and Retro keeps its own look.
+**Layout**: every screen keeps one margin from the edge and one gap between parts, no caption is smaller than a set size,
+and colour only marks state: your lights, amber and red. What a screen shows depends on the shape of the space it gets,
+the way Android Auto and CarPlay arrange their own:
 
-**Gauges**: after the track mode of the Toyota GR86's digital cluster, with no round dials. One long rev bar
-of leaning ticks runs across the top, growing taller towards the redline; it lights in your colour and turns
-red over the last stretch before the redline, with a marker that holds your highest recent revs. In the
-middle: the gear in a frame outlined in your colour, a very large speed, and the oil and coolant
-temperatures with bars on a platter. Along the bottom, on one platter split by thin lines: the throttle as a
-wide bar, then engine load, intake air temperature and fuel level. Everything on it comes from the car and the GPS speed; nothing from the phone's motion sensor.
-Everything is sized from the space it's given, so it fills any shape of screen. The numbers meant for
-restyling it are together at the top of `GaugesPainter.kt`.
+| Shape | Typical display | What changes |
+|---|---|---|
+| Ultra-wide | 1920 × 720, 1280 × 480 | Three columns, with six readings on Gauges |
+| Ordinary | 800 × 480, 1280 × 720 | Two columns, with three readings |
+| Split screen | Beside Android Auto's own cards | The speed, the revs and two readings, in larger type |
+| Upright | 720 × 1280 | One column |
 
-While the engine is still cold (coolant under 70 °C, or oil under 60 °C when the car reports oil), that reading's name says **COLD** and its bar turns sand. Go easy on the revs until it changes.
+Where there isn't room for every reading, one that's out of range always gets a place. A reading your car doesn't report
+gives its place to the next one.
+
+**While you're navigating or playing music.** Gauges, Cluster and Map make room for what's going on: the next turn first,
+then the song (its cover, title, artist and how far through it is), then the ordinary readings. The song goes away when
+you pause it. In a split screen it isn't shown, because Android Auto has its own card for it there. On cars that pass
+touches on to apps, a tap on the song opens the Music screen. **Settings → Car screens → Song on the driving screens**
+turns it off. The song needs notification access, like the Music screen.
+
+None of these layouts have been seen in a car yet. They were checked in tests and as pictures at the usual display sizes.
+
+**Gauges**: plain and flat, with nothing on it that isn't a reading. One bar of upright ticks shows the revs across the
+top, in your colour, turning red over the last stretch before the redline; the highest recent revs stay lit for a moment.
+Under it are a very large speed and the gear, with the unit, the posted limit when it's known and the speed in the other
+unit in small type below. The readings are in columns split by thin lines: oil, water and fuel on an ordinary display, with
+intake air, battery and economy added on an ultra-wide one. The strip along the bottom shows the throttle, plus the
+engine load on a wide display, until there's a turn or a song to show. The top-right corner only says something when it
+needs to: no GPS, no OBD2 adapter, or recording. Everything on it comes from the car and the GPS speed, nothing from the
+phone's motion sensor.
+
+![The Gauges screen, with sample data](../car-screen.png)
+
+While the engine is still cold (coolant under 70 °C, or oil under 60 °C when the car reports oil), that reading's name says **COLD** and it turns sand. Go easy on the revs until it changes.
+
+**Cluster** (experimental): the revs climb both sides of the speed at once and close over the top of it. The red part is in
+the middle of the top, so the gap between the two sides is how far you are from the redline. The speed is in the middle
+with the gear under it. The columns of readings come from the first digital Gauges screen (0.8), the lights over the top
+from the old Sport screen (0.9), and the tick bars from 0.27. The panel at the side is new. It shows your next
+turn or the song, and otherwise the last 20 seconds of driving: the throttle as ticks, with your speed as a line over them.
+It may change or go, depending on how it works out on the road.
+
+![The Cluster screen, with sample data](../cluster-screen.png)
 
 **Midnight**: ten seconds of night driving, on a loop, across the whole screen. The footage was recorded in
 [TORCS](https://torcs.sourceforge.net), an open-source racing game, and changed from day to night for this app. It moves
@@ -97,15 +123,17 @@ The weather is from [Open-Meteo](https://open-meteo.com), which needs no account
 sends your position rounded to two decimal places (about 1 km) at most every half hour while the Clock
 screen is showing, and shows "Needs an internet connection" when it can't reach it.
 
-![The Gauges screen, with sample data](../car-screen.png)
-
 **Map**: laid out like the map view of a digital cockpit (Audi's and VW's put the map between the
 instruments). The map fills the screen with your car in the middle and the road ahead above it. In the
 bottom-left corner: the revs as a number over a bar of leaning ticks, and the gear. In the bottom-right:
-the speed, with the posted limit when it's known and a thin bar under it. Between them, one row with the time,
+the speed, with the posted limit when it's known. Between them, one row with the time,
 the outside temperature (from the car, or the weather when the car doesn't say) and the fuel. The next turn
 shows as a card on the right when you've set a destination in the app. Tick bars instead of round dials, in your colour. While something is playing, previous, play/pause and next appear at the corner when you turn the knob.
-What's playing has the Music screen to itself.
+While a song plays, it takes the place of the outside temperature, and of the fuel
+on an ordinary display unless the fuel is low. In a split screen only the next turn, the speed and one reading are left.
+
+**By day** the map turns light and its corners stay dark. It follows the day and night setting in Android Auto, which most
+cars switch with the headlights. **Settings → Car screens → Light map by day** keeps it dark all the time.
 
 
 **0–60**: one big thing at a time, with room around it. It says **READY** when the car is stopped,

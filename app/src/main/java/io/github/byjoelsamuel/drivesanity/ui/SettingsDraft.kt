@@ -34,6 +34,8 @@ class SettingsDraft(context: Context) {
         val appColour: AppColour,
         val ownApp: Int,
         val retroPanel: Prefs.RetroPanel,
+        val songOnScreens: Boolean,
+        val dayMap: Boolean,
         val alerts: Boolean,
         val startupAnim: Boolean,
         val sound: StartupSoundMode,
@@ -59,6 +61,8 @@ class SettingsDraft(context: Context) {
         appColour = Prefs.appColour(ctx),
         ownApp = Prefs.ownAppColour(ctx),
         retroPanel = Prefs.retroPanel(ctx),
+        songOnScreens = Prefs.songOnScreens(ctx),
+        dayMap = Prefs.dayMap(ctx),
         alerts = Prefs.alerts(ctx),
         startupAnim = Prefs.startupAnim(ctx),
         sound = Prefs.startupSound(ctx),
@@ -120,6 +124,8 @@ class SettingsDraft(context: Context) {
         appColour = AppColour.BLUE,
         ownApp = values.ownApp,
         retroPanel = Prefs.RetroPanel.GFORCE,
+        songOnScreens = true,
+        dayMap = true,
         alerts = true,
         startupAnim = true,
         sound = StartupSoundMode.READER,
@@ -135,7 +141,7 @@ class SettingsDraft(context: Context) {
         return when (g) {
             Group.CAR -> v.copy(carId = d.carId, redline = d.redline)
             Group.UNITS -> v.copy(units = d.units)
-            Group.SCREEN -> v.copy(layout = d.layout, retroPanel = d.retroPanel)
+            Group.SCREEN -> v.copy(layout = d.layout, retroPanel = d.retroPanel, songOnScreens = d.songOnScreens, dayMap = d.dayMap)
             Group.COLOURS -> v.copy(theme = d.theme, appColour = d.appColour)
             Group.ALERTS -> v.copy(alerts = d.alerts)
             Group.STARTUP -> v.copy(startupAnim = d.startupAnim, sound = d.sound)
@@ -163,6 +169,7 @@ class SettingsDraft(context: Context) {
         if (v.appColour != a.appColour) add(Change("App colour", a.appColour.title, v.appColour.title))
         else if (v.appColour == AppColour.OWN && v.ownApp != a.ownApp) add(Change("App colour", hex(a.ownApp), hex(v.ownApp)))
         if (v.retroPanel != a.retroPanel) add(Change("Retro side panel", a.retroPanel.title, v.retroPanel.title))
+        addAll(drivingSwitches(a, v))
         if (v.alerts != a.alerts) add(Change("Alerts and shift light", onOff(a.alerts), onOff(v.alerts)))
         if (v.startupAnim != a.startupAnim) add(Change("Startup animation", onOff(a.startupAnim), onOff(v.startupAnim)))
         if (v.sound != a.sound) add(Change("Startup sound", a.sound.title, v.sound.title))
@@ -173,6 +180,11 @@ class SettingsDraft(context: Context) {
             add(Change("Fuel price", a.fuelPricePerL?.let { fuelPriceText(it, a.units) } ?: "Not set", v.fuelPricePerL?.let { fuelPriceText(it, v.units) } ?: "Not set"))
         }
     }
+
+    private fun drivingSwitches(a: Values, v: Values) = listOf(
+        Triple("Song on the driving screens", a.songOnScreens, v.songOnScreens),
+        Triple("Light map by day", a.dayMap, v.dayMap),
+    ).filter { (_, was, now) -> was != now }.map { (name, was, now) -> Change(name, onOff(was), onOff(now)) }
 
     /** Makes the draft real. Returns how many things changed. */
     fun apply(actions: PhoneActions): Int {
@@ -192,6 +204,8 @@ class SettingsDraft(context: Context) {
         if (v.appColour != a.appColour) Prefs.setAppColour(ctx, v.appColour)
         AppTint.refresh(ctx)
         if (v.retroPanel != a.retroPanel) Prefs.setRetroPanel(ctx, v.retroPanel)
+        if (v.songOnScreens != a.songOnScreens) Prefs.setSongOnScreens(ctx, v.songOnScreens)
+        if (v.dayMap != a.dayMap) Prefs.setDayMap(ctx, v.dayMap)
         if (v.alerts != a.alerts) actions.setAlerts(v.alerts)
         if (v.startupAnim != a.startupAnim) actions.setStartupAnim(v.startupAnim)
         if (v.sound != a.sound) actions.setStartupSound(v.sound)

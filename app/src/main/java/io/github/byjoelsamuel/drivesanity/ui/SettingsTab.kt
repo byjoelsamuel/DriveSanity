@@ -707,6 +707,14 @@ private fun ScreensPage(draft: SettingsDraft) {
             }
         }
     }
+    SettingsGroup(
+        "While you drive",
+        footer = "The song shows on Gauges, Cluster and Map while something is playing, and goes away when you pause. The map turns light when your car switches Android Auto to its daytime colours, the way other map apps do.",
+    ) {
+        SwitchRow("Song on the driving screens", null, draft.values.songOnScreens) { on -> draft.edit { it.copy(songOnScreens = on) } }
+        RowDivider()
+        SwitchRow("Light map by day", null, draft.values.dayMap) { on -> draft.edit { it.copy(dayMap = on) } }
+    }
     SettingsGroup("Preview", footer = EXAMPLE_NOTE) {
         ScreenPreview(draft.values)
     }
@@ -767,7 +775,8 @@ internal fun retroPanelNote(p: Prefs.RetroPanel) = when (p) {
 }
 
 internal fun layoutNote(l: Prefs.Layout) = when (l) {
-    Prefs.Layout.GAUGES -> "After the GR86's track mode: a rev bar lit in your colour, a big gear and speed, oil and coolant beside them, and throttle, fuel, battery, trip and economy along the bottom."
+    Prefs.Layout.GAUGES -> "Plain and flat: one rev bar across the top, a big speed and gear, and the readings in columns. The strip at the bottom shows your next turn or the song when there is one, and the throttle when there isn't."
+    Prefs.Layout.CLUSTER -> "Experimental. The revs climb both sides of the speed and meet over it at the redline. Beside it are the readings, and a panel with your next turn, the song, or the last 20 seconds of throttle and speed."
     Prefs.Layout.MIDNIGHT -> "Night-time footage from TORCS, an open-source racing game, fills the screen. It speeds up with your car and stops when you stop. Speed, gear, oil, water, intake and volts sit along the bottom, with the revs in your colour."
     Prefs.Layout.EIGHTIES -> "Round dials lit magenta, with red needles: revs and speed on two large ones, water, oil and intake on three small ones, and fuel and volts on green wedges. Two LCDs show your exact speed and the trip distance. Keeps its own colours."
     Prefs.Layout.MAP -> "A live map across the screen, with revs and gear in one corner, speed in the other, and the next turn on the right."

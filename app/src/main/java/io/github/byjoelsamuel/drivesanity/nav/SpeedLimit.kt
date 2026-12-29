@@ -2,6 +2,7 @@ package io.github.byjoelsamuel.drivesanity.nav
 
 import android.content.Context
 import android.os.SystemClock
+import io.github.byjoelsamuel.drivesanity.Units
 import io.github.byjoelsamuel.drivesanity.map.Geo
 import io.github.byjoelsamuel.drivesanity.map.LatLon
 import java.io.File
@@ -27,6 +28,15 @@ data class Road(val limit: Limit, val points: List<LatLon>)
  * the usual drives need nothing from it. Many roads have no maxspeed in OpenStreetMap, so it's often blank.
  */
 object SpeedLimit {
+    /** The posted limit in [units], when it's known. */
+    fun shown(units: Units): Int? = current?.let { if (units == Units.MPH) it.inMph() else it.inKmh() }
+
+    /** More than 5 mph (8 km/h) over the posted limit, when one is known. */
+    fun over(mps: Float?, units: Units): Boolean {
+        val limit = shown(units) ?: return false
+        return mps != null && units.speed(mps) > limit + if (units == Units.MPH) 5 else 8
+    }
+
     private const val LAT_STEP = 0.03
     private const val LON_STEP = 0.04
 
@@ -48,7 +58,7 @@ object SpeedLimit {
 
     /** The limit here, or null when it isn't known. */
     @Volatile var current: Limit? = null
-        private set
+        internal set
 
     private var dir: File? = null
 

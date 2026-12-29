@@ -121,7 +121,7 @@ class CarScreensTest {
 
     private fun titlesOf(t: Template) = (t as ListTemplate).singleList!!.items.map { (it as Row).title.toString() }
 
-    private fun picker(extrasOnly: Boolean = false) = ScreenPickerScreen(car, extrasOnly).onGetTemplate()
+    private fun picker(more: Boolean = false) = ScreenPickerScreen(car, more).onGetTemplate()
 
     @Test
     fun theListNeverHoldsMoreRowsThanTheCarShows() {
@@ -130,7 +130,7 @@ class CarScreensTest {
         for (now in Prefs.Layout.entries) {
             Prefs.setLayout(ctx, now)
             val first = titlesOf(picker())
-            val second = titlesOf(picker(extrasOnly = true))
+            val second = titlesOf(picker(more = true))
             assertTrue("$now: $first", first.size <= limit && second.size <= limit)
             assertTrue("$now is on one of them", now.title in first + second)
             assertEquals("$now: every screen can be reached", ScreenList.shown(now).map { it.title }.toSet(), (first + second).toSet())
@@ -175,7 +175,7 @@ class CarScreensTest {
         val dash = DashScreen(car)
         screens.push(dash)
         screens.push(ScreenPickerScreen(car))
-        val extras = ScreenPickerScreen(car, extrasOnly = true)
+        val extras = ScreenPickerScreen(car, more = true)
         screens.push(extras)
         val rows = (extras.onGetTemplate() as ListTemplate).singleList!!.items.map { it as Row }
         rows.first { it.title.toString() == "Retro" }.onClickDelegate!!.sendClick(done)
@@ -277,6 +277,18 @@ class CarScreensTest {
         dash.onClick(x, 100f)
         assertEquals("another screen has nothing to touch", true, Prefs.lyrics(ctx))
         Prefs.setLyrics(ctx, false)
+    }
+
+    @Test
+    fun aTouchOnTheSongOnADrivingScreenOpensMusic() {
+        MediaWatcher.now = song(playing = true)
+        Prefs.setLayout(ctx, Prefs.Layout.GAUGES)
+        val dash = DashScreen(car)
+        dash.onSurfaceAvailable(androidx.car.app.SurfaceContainer(android.view.Surface(android.graphics.SurfaceTexture(0)), 800, 480, 160))
+        dash.onClick(200f, 200f) // the speed
+        assertEquals(Prefs.Layout.GAUGES, Prefs.layout(ctx))
+        dash.onClick(200f, 430f)
+        assertEquals(Prefs.Layout.MUSIC, Prefs.layout(ctx))
     }
 
     @Test

@@ -1,6 +1,6 @@
 # Extras
 
-The app's main job is its driving screens: **Gauges** (the default), **Midnight**, **80s Digital**, **Map** (with the speed
+The app's main job is its driving screens: **Gauges** (the default), **Cluster** (experimental), **Midnight**, **80s Digital**, **Map** (with the speed
 limit), **Clock** and **OBD2**. Everything else still works, but it's listed after those, under **Extras**: in
 **Settings → Car screens**, in the car's own Screens list, at the bottom of Home, and on **Settings → Extras**. Nothing
 was removed in 0.54.0.

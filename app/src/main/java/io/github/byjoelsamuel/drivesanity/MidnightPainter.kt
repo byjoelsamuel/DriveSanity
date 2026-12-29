@@ -39,7 +39,7 @@ class MidnightPainter(context: Context) {
         val dt = if (lastMs == 0L) 0f else ((clockMs - lastMs) / 1000f).coerceIn(0f, 0.25f)
         lastMs = clockMs
         val step = NightFootage.rate(s.speedMps) * dt
-        val g = CarKit.Grid(r)
+        val g = CarKit.Grid(r, larger = false)
         val b = g.inner
         val h = b.height()
         val w = b.width()

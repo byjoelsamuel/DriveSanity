@@ -17,7 +17,7 @@ Nothing in the app has been checked in a real car yet, so every answer helps, in
 ## Drive (about 6 minutes)
 
 1. Pull away gently and drive at town speed for two minutes. Stop once at a light or a stop sign.
-2. Tap **Screens** on the car screen and switch through Gauges, Midnight, 80s Digital, Map, Clock and OBD2. Do this while
+2. Tap **Screens** on the car screen and switch through Gauges, Cluster, Midnight, 80s Digital, Map, Clock and OBD2. Do this while
    stopped.
 3. If it's safe and legal where you are, do one firm (not hard) stop from about 50 km/h.
 

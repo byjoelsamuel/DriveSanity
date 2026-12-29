@@ -121,7 +121,7 @@ class RetroPainter(context: Context) {
 
     /** The big speed, km/h small under it, and the gear in a box. */
     private fun drawSpeed(c: Canvas, b: RectF, s: Snapshot, units: Units) {
-        val big = min(b.height() * 0.62f, b.width() / 2.6f)
+        val big = min(b.height() * 0.62f, b.width() / 3.5f)
         val gearW = big * 0.75f
         val speedW = cellsWidth(3, big)
         val total = speedW + big * 0.5f + gearW

@@ -25,9 +25,40 @@ object CarKit {
     /** A platter: one step lighter than [Colors.BG]. */
     val PLATTER = Color.rgb(27, 30, 34)
 
-    /** Spacing for a screen whose safe area is [r]. */
-    class Grid(r: RectF) {
+    /**
+     * The shape of the space a screen has. Android Auto and CarPlay lay a screen out by this rather than by its size in
+     * pixels, and so does every screen here.
+     */
+    enum class Pane {
+        /** An ultra-wide display (21:9 and wider): three columns. */
+        WIDE,
+
+        /** The usual 5:3 to 16:9 display: two columns. */
+        NORMAL,
+
+        /** Nearly square: this app beside Android Auto's own cards. Only what matters most, in larger type. */
+        SPLIT,
+
+        /** Upright: one column. */
+        TALL;
+
+        companion object {
+            fun of(r: RectF): Pane {
+                val shape = if (r.height() <= 0f) 1f else r.width() / r.height()
+                return when {
+                    shape >= 2.05f -> WIDE
+                    shape >= 1.2f -> NORMAL
+                    shape >= 0.8f -> SPLIT
+                    else -> TALL
+                }
+            }
+        }
+    }
+
+    /** Spacing for a screen whose safe area is [r]. [larger] is for screens that show less, in bigger type, in a split screen. */
+    class Grid(r: RectF, larger: Boolean = true) {
         private val unit = min(r.width(), r.height())
+        val pane = Pane.of(r)
 
         /** Between the screen's edge and everything on it. */
         val margin = unit * 0.05f
@@ -42,7 +73,7 @@ object CarKit {
         val pad = unit * 0.045f
 
         /** The smallest text on a car screen: captions and units are this size, never smaller. */
-        val minText = max(unit * 0.042f, 11f)
+        val minText = max(unit * if (larger && pane == Pane.SPLIT) 0.05f else 0.042f, 11f)
 
         /** [r] less the margin. */
         val inner = RectF(r.left + margin, r.top + margin, r.right - margin, r.bottom - margin)

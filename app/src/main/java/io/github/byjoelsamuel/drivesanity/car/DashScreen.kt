@@ -247,9 +247,16 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
         surface = null
     }
 
-    /** A touch on the picture, on cars that report them (Car API 5): the Music screen's drawn buttons. */
+    /** A touch on the picture, on cars that report them (Car API 5): the Music screen's drawn buttons, or the song on a driving screen, which opens Music. */
     override fun onClick(x: Float, y: Float) {
-        if (Prefs.layout(carContext) != Prefs.Layout.MUSIC) return
+        val layout = Prefs.layout(carContext)
+        if (layout != Prefs.Layout.MUSIC) {
+            if (!painter.songHit(layout, x, y)) return
+            Prefs.setLayout(carContext, Prefs.Layout.MUSIC)
+            invalidate()
+            draw()
+            return
+        }
         when (painter.musicHit(x, y)) {
             MusicTouch.PREVIOUS -> MediaWatcher.previous()
             MusicTouch.PLAY_PAUSE -> MediaWatcher.playPause()
@@ -330,7 +337,7 @@ class DashScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
             // Android Auto's "visible area" leaves room at the top for the button strip even while it's
             // hidden, which left a blank band. Draw up to the top edge; the buttons float over it when shown.
             val area = if (visible.isEmpty) full else Rect(visible.left, full.top, visible.right, visible.bottom)
-            painter.draw(canvas, RectF(area), DriveEngine.snapshot(), Prefs.units(carContext), Prefs.layout(carContext), RectF(full))
+            painter.draw(canvas, RectF(area), DriveEngine.snapshot(), Prefs.units(carContext), Prefs.layout(carContext), RectF(full), day = !carContext.isDarkMode && Prefs.dayMap(carContext))
             introStartMs?.let { start ->
                 val t = (SystemClock.elapsedRealtime() - start) / 1000f
                 if (t >= StartupPainter.DURATION) introStartMs = null else intro.draw(canvas, RectF(full), t)
