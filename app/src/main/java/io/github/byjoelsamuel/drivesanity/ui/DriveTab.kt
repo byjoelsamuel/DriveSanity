@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -191,8 +192,21 @@ fun DriveTab(
     }
 }
 
-/** The screen the car is showing, drawn live, and a row that opens a list of screens to switch to. */
+/**
+ * A sheet that slides up with choices under a title. The choices scroll, since they can be taller than the phone. The text
+ * colour is given because Material decides from it whether the phone's own bars are dark, and its guess for this
+ * background turned them white.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PickSheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ui.card, contentColor = Ui.label) {
+        Text(title, style = Type.headline, color = Ui.label, modifier = Modifier.padding(start = Space.l, bottom = Space.s))
+        Column(Modifier.testTag("sheet").verticalScroll(rememberScrollState()).padding(bottom = Space.xl)) { content() }
+    }
+}
+
+/** The screen the car is showing, drawn live, and a row that opens a list of screens to switch to. */
 @Composable
 private fun CarScreenCard(actions: PhoneActions) {
     Live.beat() // follows the car's own Screens button too
@@ -220,38 +234,31 @@ private fun CarScreenCard(actions: PhoneActions) {
         modifier = Modifier.padding(start = Space.l, end = Space.l, top = 6.dp),
     )
     if (picking) {
-        ModalBottomSheet(onDismissRequest = { picking = false }, containerColor = Ui.card) {
-            Text("Car screen", style = Type.headline, color = Ui.label, modifier = Modifier.padding(start = Space.l, bottom = Space.s))
-            Column(Modifier.padding(bottom = Space.xl)) {
-                Prefs.Layout.byUse.forEachIndexed { i, l ->
-                    if (i > 0) RowDivider(indent = Space.l)
-                    ChoiceRow(l.title, layoutNote(l), selected = l == current) {
-                        actions.setCarLayout(l)
-                        picking = false
-                    }
+        PickSheet("Car screen", onDismiss = { picking = false }) {
+            Prefs.Layout.byUse.forEachIndexed { i, l ->
+                if (i > 0) RowDivider(indent = Space.l)
+                ChoiceRow(l.title, layoutNote(l), selected = l == current) {
+                    actions.setCarLayout(l)
+                    picking = false
                 }
             }
         }
     }
     if (pickingColour) {
-        ModalBottomSheet(onDismissRequest = { pickingColour = false }, containerColor = Ui.card) { LightPicker() }
+        PickSheet("Colours", onDismiss = { pickingColour = false }) { LightPicker() }
     }
 }
 
 /** The cars the app knows, and the two for any other. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CarPicker(actions: PhoneActions, onDone: () -> Unit) {
     val ctx = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDone, containerColor = Ui.card) {
-        Text("What do you drive?", style = Type.headline, color = Ui.label, modifier = Modifier.padding(start = Space.l, bottom = Space.s))
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.xl)) {
-            CarProfiles.all.forEachIndexed { i, p ->
-                if (i > 0) RowDivider(indent = Space.l)
-                ChoiceRow(p.name, p.subtitle, selected = Prefs.carChosen(ctx) && p.id == Prefs.carId(ctx)) {
-                    actions.setCar(p.id)
-                    onDone()
-                }
+    PickSheet("What do you drive?", onDismiss = onDone) {
+        CarProfiles.all.forEachIndexed { i, p ->
+            if (i > 0) RowDivider(indent = Space.l)
+            ChoiceRow(p.name, p.subtitle, selected = Prefs.carChosen(ctx) && p.id == Prefs.carId(ctx)) {
+                actions.setCar(p.id)
+                onDone()
             }
         }
     }
@@ -263,8 +270,7 @@ internal fun LightPicker() {
     val ctx = LocalContext.current
     var theme by remember { mutableStateOf(Prefs.carTheme(ctx)) }
     var own by remember { mutableStateOf(Prefs.ownLight(ctx)) }
-    Column(Modifier.padding(horizontal = Space.l).padding(bottom = Space.xl)) {
-        Text("Colours", style = Type.headline, color = Ui.label, modifier = Modifier.padding(bottom = Space.s))
+    Column(Modifier.padding(horizontal = Space.l)) {
         Swatches(lightSwatches(own), theme.ordinal) { i ->
             theme = CarTheme.entries[i]
             Prefs.setCarTheme(ctx, theme)
