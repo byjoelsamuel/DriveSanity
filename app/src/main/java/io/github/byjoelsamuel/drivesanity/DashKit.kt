@@ -215,17 +215,39 @@ class DashKit(context: Context) {
         progress(c, RectF(x, y, b.right, y + bar), np)
     }
 
+    /** A few words in the middle of [b]. */
+    fun note(c: Canvas, b: RectF, g: CarKit.Grid, words: String) {
+        label(g.minText, Colors.DIM, Paint.Align.CENTER)
+        fitted(c, words, b.centerX(), b.centerY() + g.minText * 0.35f, b.width())
+    }
+
     private fun cover(c: Canvas, b: RectF, np: NowPlaying) {
         val round = b.width() * 0.1f
         fill.color = Colors.BOX
         c.drawRoundRect(b, round, round, fill)
-        val art = np.art ?: return
+        val art = np.art
+        if (art != null) picture(c, b, art, round)
+        if (!np.playing) paused(c, b)
+    }
+
+    private fun picture(c: Canvas, b: RectF, art: android.graphics.Bitmap, round: Float) {
         c.save()
         clip.reset()
         clip.addRoundRect(b, round, round, Path.Direction.CW)
         c.clipPath(clip)
         c.drawBitmap(art, null, b, picture)
         c.restore()
+    }
+
+    /** Two bars over a dimmed cover while the song is paused. */
+    private fun paused(c: Canvas, b: RectF) {
+        val round = b.width() * 0.1f
+        fill.color = (0xA0 shl 24) or (Colors.BG and 0x00FFFFFF)
+        c.drawRoundRect(b, round, round, fill)
+        fill.color = Colors.FG
+        val w = b.width() * 0.11f
+        val h = b.height() * 0.2f
+        for (x in listOf(b.centerX() - w * 1.6f, b.centerX() + w * 0.6f)) c.drawRect(x, b.centerY() - h, x + w, b.centerY() + h, fill)
     }
 
     /** Left out for radio, which has no length. */

@@ -61,6 +61,8 @@ object MediaWatcher {
     private var lastPollMs = 0L
     private var artKey = ""
     private var artBitmap: Bitmap? = null
+    private var artUri: String? = null
+    private var songSinceMs = 0L
     private var accent = Colors.ACCENT
     private var iconPkg = ""
     private var iconBitmap: Bitmap? = null
@@ -83,6 +85,7 @@ object MediaWatcher {
             access = true
             // Prefer what's playing; otherwise whatever was last used and has something loaded.
             val c = sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+                ?: sessions.firstOrNull { it.metadata != null && underWay(it.playbackState) }
                 ?: sessions.firstOrNull { it.metadata != null }
             controller = c
             now = c?.let { read(app, it) }
@@ -96,6 +99,18 @@ object MediaWatcher {
         }
     }
 
+    /** Forgets everything, as if the app had just started. */
+    internal fun resetForTest() {
+        holdForTest = false
+        controller = null
+        now = null
+        access = false
+        lastPollMs = -1_000
+        artKey = ""
+        artBitmap = null
+        artUri = null
+    }
+
     private fun read(app: Context, c: MediaController): NowPlaying? {
         val m = c.metadata ?: return null
         val st = c.playbackState
@@ -103,11 +118,21 @@ object MediaWatcher {
         val artist = m.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: m.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: ""
         val album = m.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
         val key = "${c.packageName}|$title|$artist|$album"
-        // Players often send the title first and the cover a moment later, so keep looking until there is one.
-        if (key != artKey || artBitmap == null) {
+        // Players often send the title first and the cover a moment later, or the new title with the last song's cover
+        // still on it, so keep looking until there is one and for a few seconds after the song changes.
+        val t = SystemClock.elapsedRealtime()
+        if (key != artKey) {
             artKey = key
-            artBitmap = cover(app, m)
-            accent = artBitmap?.let(::accentOf) ?: Colors.ACCENT
+            songSinceMs = t
+            artBitmap = null
+            artUri = null
+            accent = Colors.ACCENT
+        }
+        if (artBitmap == null || t - songSinceMs < COVER_SETTLES_MS) {
+            cover(app, m)?.takeIf { artBitmap?.sameAs(it) != true }?.let {
+                artBitmap = it
+                accent = accentOf(it)
+            }
         }
         if (c.packageName != iconPkg) {
             iconPkg = c.packageName
@@ -119,7 +144,7 @@ object MediaWatcher {
         return NowPlaying(
             title = title, artist = artist, album = album, art = artBitmap, accent = accent,
             appIcon = iconBitmap, appName = iconName,
-            playing = st?.state == PlaybackState.STATE_PLAYING || st?.state == PlaybackState.STATE_BUFFERING,
+            playing = underWay(st),
             positionMs = st?.position ?: 0L,
             durationMs = m.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0),
             basedAtMs = st?.lastPositionUpdateTime ?: SystemClock.elapsedRealtime(),
@@ -130,6 +155,14 @@ object MediaWatcher {
         )
     }
 
+    /** Playing, or on its way to it: loading, or between two songs. */
+    private fun underWay(st: PlaybackState?) = when (st?.state) {
+        PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING, PlaybackState.STATE_SKIPPING_TO_NEXT,
+        PlaybackState.STATE_SKIPPING_TO_PREVIOUS, PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM,
+        -> true
+        else -> false
+    }
+
     private fun cover(app: Context, m: MediaMetadata): Bitmap? {
         listOf(MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON)
             .firstNotNullOfOrNull { m.getBitmap(it) }?.let { return it }
@@ -137,9 +170,13 @@ object MediaWatcher {
         for (k in listOf(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)) {
             val uri = m.getString(k) ?: continue
             if (!uri.startsWith("content:") && !uri.startsWith("file:")) continue
+            if (uri == artUri) return artBitmap // read already
             runCatching {
                 app.contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()?.let { return it }
+            }.getOrNull()?.let {
+                artUri = uri
+                return it
+            }
         }
         return null
     }
@@ -157,6 +194,9 @@ object MediaWatcher {
         draw(c)
         return b
     }
+
+    /** How long after a song starts its cover may still change. */
+    private const val COVER_SETTLES_MS = 6_000L
 
     // --- controls -------------------------------------------------------------------------------
 

@@ -102,6 +102,9 @@ class DashPainter(context: Context) {
     /** Screens without the shift strip along the top edge. */
     private val noStrip = setOf(Prefs.Layout.RETRO, Prefs.Layout.EIGHTIES, Prefs.Layout.MIDNIGHT)
 
+    /** The driving screens that show what's playing. */
+    private val withSong = setOf(Prefs.Layout.GAUGES, Prefs.Layout.CLUSTER, Prefs.Layout.MAP)
+
     /**
      * [r] is the area Android Auto says is clear; [full] is the whole surface, for backdrops that should reach its
      * edges. [day] is whether the car asks for its daytime colours, which only the map has.
@@ -189,13 +192,17 @@ class DashPainter(context: Context) {
     }?.contains(x, y) == true
 
     private fun drawScreen(c: Canvas, r: RectF, s: Snapshot, units: Units, layout: Prefs.Layout, full: RectF, day: Boolean) {
-        val song = MediaWatcher.now?.takeIf { it.playing && Prefs.songOnScreens(appContext) }
+        // Asked for here, or the song would only ever be the one the Music screen last saw.
+        val wanted = layout in withSong && Prefs.songOnScreens(appContext)
+        if (wanted) MediaWatcher.poll(appContext)
+        val loaded = MediaWatcher.now?.takeIf { wanted }
+        val song = loaded?.takeIf { it.playing }
         when (layout) {
             Prefs.Layout.GAUGES -> gauges.draw(c, r, s, units, song)
             Prefs.Layout.CLUSTER -> bracket.draw(c, r, s, units, song)
             Prefs.Layout.MIDNIGHT -> midnight.draw(c, r, s, units, full)
             Prefs.Layout.EIGHTIES -> eighties.draw(c, r, s, units, full)
-            Prefs.Layout.MAP -> map.draw(c, r, s, units, full, song, day)
+            Prefs.Layout.MAP -> map.draw(c, r, s, units, full, loaded, day, noAccess = wanted && !MediaWatcher.access)
             Prefs.Layout.CLOCK -> clock.draw(c, r, s, units, full)
             Prefs.Layout.DIAG -> diag.draw(c, r, s, units)
             Prefs.Layout.MUSIC -> music.draw(c, r, full)

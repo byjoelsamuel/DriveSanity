@@ -53,8 +53,9 @@ Where there isn't room for every reading, one that's out of range always gets a 
 gives its place to the next one.
 
 **While you're navigating or playing music.** Gauges, Cluster and Map make room for what's going on: the next turn first,
-then the song (its cover, title, artist and how far through it is), then the ordinary readings. The song goes away when
-you pause it. In a split screen it isn't shown, because Android Auto has its own card for it there. On cars that pass
+then the song (its cover, title, artist and how far through it is), then the ordinary readings. It follows
+the music app, so it changes when the song does. On Gauges and Cluster the song goes away when you pause it; on Map it
+stays, with a pause mark on the cover. In a split screen it isn't shown, because Android Auto has its own card for it there. On cars that pass
 touches on to apps, a tap on the song opens the Music screen. **Settings → Car screens → Song on the driving screens**
 turns it off. The song needs notification access, like the Music screen.
 
@@ -126,11 +127,10 @@ screen is showing, and shows "Needs an internet connection" when it can't reach 
 **Map**: laid out like the map view of a digital cockpit (Audi's and VW's put the map between the
 instruments). The map fills the screen with your car in the middle and the road ahead above it. In the
 bottom-left corner: the revs as a number over a bar of leaning ticks, and the gear. In the bottom-right:
-the speed, with the posted limit when it's known. Between them, one row with the time,
-the outside temperature (from the car, or the weather when the car doesn't say) and the fuel. The next turn
-shows as a card on the right when you've set a destination in the app. Tick bars instead of round dials, in your colour. While something is playing, previous, play/pause and next appear at the corner when you turn the knob.
-While a song plays, it takes the place of the outside temperature, and of the fuel
-on an ordinary display unless the fuel is low. In a split screen only the next turn, the speed and one reading are left.
+the speed, with the posted limit when it's known. Between them, a bar with what's playing: the
+cover, title, artist and how far through it is. With nothing loaded there's no bar, and it says so if the app hasn't been
+given notification access. The next turn shows as a card on the right when you've set a destination in the app. Tick bars instead of round dials, in your colour. While something is playing, previous, play/pause and next appear at the corner when you turn the knob.
+In a split screen only the next turn and the speed are left.
 
 **By day** the map turns light and its corners stay dark. It follows the day and night setting in Android Auto, which most
 cars switch with the headlights. **Settings → Car screens → Light map by day** keeps it dark all the time.
