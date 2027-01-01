@@ -49,11 +49,13 @@ class CarScreensTest {
     fun setUp() {
         car = TestCarContext.createCarContext(ctx)
         newAndroidAuto(7)
+        MediaWatcher.holdForTest = true
         MediaWatcher.now = null
     }
 
     @After
     fun tearDown() {
+        MediaWatcher.holdForTest = false
         MediaWatcher.now = null
         Prefs.setLayout(ctx, Prefs.Layout.GAUGES)
     }

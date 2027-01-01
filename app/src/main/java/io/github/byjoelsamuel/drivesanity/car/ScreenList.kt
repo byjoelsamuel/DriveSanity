@@ -27,7 +27,7 @@ object ScreenList {
         Prefs.Layout.CLUSTER -> "Experimental: revs around the speed"
         Prefs.Layout.MIDNIGHT -> "Night-drive footage, speed, revs"
         Prefs.Layout.EIGHTIES -> "Round dials lit magenta"
-        Prefs.Layout.MAP -> "Map, speed, next turn"
+        Prefs.Layout.MAP -> "Map, speed, song, next turn"
         Prefs.Layout.RETRO -> "Extra: green digital dash"
         Prefs.Layout.DIAG -> "Parked: fault codes, live readings"
         Prefs.Layout.LAUNCH -> "Extra, closed road: 0–60 timer"

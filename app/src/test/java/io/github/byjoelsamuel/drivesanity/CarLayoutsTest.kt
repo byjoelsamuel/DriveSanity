@@ -138,7 +138,7 @@ class CarLayoutsTest {
             assertFalse("$l in a split screen", songShown(520, 440, l))
         }
         MediaWatcher.now = song(playing = false)
-        for (l in driving) assertFalse("$l paused", songShown(800, 480, l))
+        for (l in driving) assertEquals("$l paused: the map keeps its bar", l == Prefs.Layout.MAP, songShown(800, 480, l))
         MediaWatcher.now = song()
         Prefs.setSongOnScreens(ctx, false)
         for (l in driving) assertFalse("$l switched off", songShown(800, 480, l))

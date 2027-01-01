@@ -779,7 +779,7 @@ internal fun layoutNote(l: Prefs.Layout) = when (l) {
     Prefs.Layout.CLUSTER -> "Experimental. The revs climb both sides of the speed and meet over it at the redline. Beside it are the readings, and a panel with your next turn, the song, or the last 20 seconds of throttle and speed."
     Prefs.Layout.MIDNIGHT -> "Night-time footage from TORCS, an open-source racing game, fills the screen. It speeds up with your car and stops when you stop. Speed, gear, oil, water, intake and volts sit along the bottom, with the revs in your colour."
     Prefs.Layout.EIGHTIES -> "Round dials lit magenta, with red needles: revs and speed on two large ones, water, oil and intake on three small ones, and fuel and volts on green wedges. Two LCDs show your exact speed and the trip distance. Keeps its own colours."
-    Prefs.Layout.MAP -> "A live map across the screen, with revs and gear in one corner, speed in the other, and the next turn on the right."
+    Prefs.Layout.MAP -> "A live map across the screen, with revs and gear in one corner, speed in the other, what's playing between them, and the next turn on the right."
     Prefs.Layout.RETRO -> "Everything in Saab green, with an early-2000s digital dash. Its side panel shows g-force or a dot-matrix road."
     Prefs.Layout.DIAG -> "The check-engine lamp, fault codes, live engine readings and car info. For parked moments."
     Prefs.Layout.LAUNCH -> "READY, an optional 3-2-1, then your 0–60 mph and 0–100 km/h time. For parked set-up and a closed road; the countdown switch is on Home under 0–60 timer."
